@@ -316,6 +316,12 @@ class AttendanceApp {
       const existingCard = sidebar.querySelector('.sidebar-pro-card');
       if (existingCard) existingCard.remove();
     }
+
+    // Ensure hero KPI banner only displays on Students Roster tab on initial load
+    const heroStatsGrid = document.querySelector('.pro-stats-grid');
+    if (heroStatsGrid) {
+      heroStatsGrid.style.display = (this.currentTab === 'students') ? '' : 'none';
+    }
   }
 
   // Real-Time Live Clock & Date Widget
@@ -1059,6 +1065,12 @@ class AttendanceApp {
     document.querySelectorAll('.tab-pane').forEach(pane => {
       pane.classList.toggle('active', pane.id === `${tabId}-pane`);
     });
+
+    // Show top hero KPI banner ONLY on Students Roster tab
+    const heroStatsGrid = document.querySelector('.pro-stats-grid');
+    if (heroStatsGrid) {
+      heroStatsGrid.style.display = (tabId === 'students') ? '' : 'none';
+    }
 
     if (tabId === 'checkin') {
       this.startScannerCamera();
