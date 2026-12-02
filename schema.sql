@@ -66,3 +66,51 @@ CREATE INDEX IF NOT EXISTS idx_logs_date ON attendance_logs(date);
 CREATE INDEX IF NOT EXISTS idx_logs_student ON attendance_logs(student_id);
 CREATE INDEX IF NOT EXISTS idx_students_class ON students(class);
 CREATE INDEX IF NOT EXISTS idx_students_branch ON students(branch);
+
+-- 6. Create Class Session Logbook Table
+CREATE TABLE IF NOT EXISTS class_logbook (
+  id VARCHAR(80) PRIMARY KEY,
+  date DATE NOT NULL,
+  session_time VARCHAR(50),
+  branch VARCHAR(50) DEFAULT 'Funmall',
+  course_level VARCHAR(100) NOT NULL,
+  session_number INT DEFAULT 1,
+  lesson_topic VARCHAR(200) NOT NULL,
+  instructor VARCHAR(150) NOT NULL,
+  assistant_teacher VARCHAR(150),
+  room_lab VARCHAR(100),
+  students_present INT DEFAULT 0,
+  students_total INT DEFAULT 0,
+  lesson_summary TEXT,
+  activities_completed TEXT,
+  homework_assigned TEXT,
+  materials_status TEXT,
+  remarks TEXT,
+  status VARCHAR(30) DEFAULT 'completed',
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  created_by VARCHAR(50)
+);
+
+CREATE INDEX IF NOT EXISTS idx_logbook_date ON class_logbook(date);
+CREATE INDEX IF NOT EXISTS idx_logbook_branch ON class_logbook(branch);
+
+-- 7. Create Individual Student Logbook Table (1-Student-by-1-Student)
+CREATE TABLE IF NOT EXISTS student_logbook (
+  id VARCHAR(80) PRIMARY KEY,
+  student_id VARCHAR(30) REFERENCES students(id) ON DELETE CASCADE,
+  session_number INT NOT NULL,
+  date DATE,
+  lesson_topic VARCHAR(200),
+  attendance_status VARCHAR(30) DEFAULT 'present',
+  rating INT DEFAULT 5,
+  project_built TEXT,
+  homework_status VARCHAR(50) DEFAULT 'completed',
+  remarks TEXT,
+  teacher VARCHAR(150),
+  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_logbook_student ON student_logbook(student_id);
+CREATE INDEX IF NOT EXISTS idx_student_logbook_session ON student_logbook(student_id, session_number);
+
+

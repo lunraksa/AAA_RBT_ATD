@@ -21,7 +21,13 @@ const NAME_MAP = {
   'kimhuoy': 'CHOU KIMHUOY',
   'choukimhuoy': 'CHOU KIMHUOY',
   'runsokheng': 'RUN SOKHENG',
-  'sokheng': 'RUN SOKHENG'
+  'sokheng': 'RUN SOKHENG',
+  'seanmonyneath': 'SEAN MONYNEATH',
+  'monyneath': 'SEAN MONYNEATH',
+  'sronsovannary': 'SRON SOVANNARY',
+  'sovannary': 'SRON SOVANNARY',
+  'uongvoleak': 'UONG VOLEAK',
+  'voleak': 'UONG VOLEAK'
 };
 
 async function updateFirebaseAdmins() {

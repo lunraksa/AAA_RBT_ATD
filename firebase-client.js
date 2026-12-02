@@ -613,6 +613,12 @@ class FirebaseClient {
       updatedAt: Date.now()
     };
 
+    if (payload.username === 'lunraksa' || (payload.name && payload.name.toUpperCase().includes('RAKSA'))) {
+      if (!payload.photo || payload.photo.startsWith('data:image') || payload.photo.includes('robot') || payload.photo.includes('favicon')) {
+        payload.photo = 'assets/lun_raksa.jpg';
+      }
+    }
+
     if (this.db) {
       try {
         await this.db.ref('admin_profile').set(payload);
@@ -762,6 +768,12 @@ class FirebaseClient {
         username: cleanKey,
         updatedAt: Date.now()
       };
+
+      if (cleanKey === 'lunraksa' || (payload.name && payload.name.toUpperCase().includes('RAKSA'))) {
+        if (!payload.photo || payload.photo.startsWith('data:image') || payload.photo.includes('robot') || payload.photo.includes('favicon')) {
+          payload.photo = 'assets/lun_raksa.jpg';
+        }
+      }
 
       if (this.db) {
         try {

@@ -3,7 +3,9 @@
  * Handles API communication with server.js (http://localhost:5000/api)
  */
 
-let PG_API_BASE = 'http://localhost:5000/api';
+let PG_API_BASE = (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.protocol))
+  ? `${window.location.origin}/api`
+  : 'http://localhost:5000/api';
 
 class PostgresClient {
   constructor() {
@@ -11,21 +13,35 @@ class PostgresClient {
     this.checkConnection();
   }
 
-  // Ping backend server health across candidate ports
+  getAuthHeaders(extra = {}) {
+    const headers = { ...extra };
+    try {
+      const token = sessionStorage.getItem('aaa_rbt_auth_token');
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    } catch (e) {}
+    return headers;
+  }
+
+  // Ping backend server health across current origin or local candidate ports
   async checkConnection() {
-    const ports = [5000, 5001, 5002];
-    for (const port of ports) {
+    const candidates = [];
+    if (typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.protocol)) {
+      candidates.push(`${window.location.origin}/api`);
+    }
+    candidates.push('http://localhost:5000/api', 'http://localhost:5001/api', 'http://localhost:5002/api');
+    const uniqueCandidates = Array.from(new Set(candidates));
+
+    for (const candidateUrl of uniqueCandidates) {
       try {
-        const candidateUrl = `http://localhost:${port}/api`;
-        const res = await fetch(`${candidateUrl}/health`, { method: 'GET' });
+        const res = await fetch(`${candidateUrl}/health`, { method: 'GET', credentials: 'same-origin' });
         if (res.ok) {
           PG_API_BASE = candidateUrl;
           this.isConnected = true;
-          console.log(`[PostgresClient] Connected to PostgreSQL API server (${candidateUrl})`);
+          console.log(`[PostgresClient] Connected to API server (${candidateUrl})`);
           return true;
         }
       } catch (e) {
-        // try next port
+        // try next candidate
       }
     }
     this.isConnected = false;
@@ -36,7 +52,7 @@ class PostgresClient {
   // Fetch all students from PostgreSQL database
   async fetchStudents() {
     try {
-      const res = await fetch(`${PG_API_BASE}/students`);
+      const res = await fetch(`${PG_API_BASE}/students`, { credentials: 'same-origin', headers: this.getAuthHeaders() });
       if (res.ok) return await res.json();
     } catch (e) {
       console.warn('[PostgresClient] Fetch students failed:', e.message);
@@ -49,7 +65,8 @@ class PostgresClient {
     try {
       const res = await fetch(`${PG_API_BASE}/students`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(studentData)
       });
       if (res.ok) return await res.json();
@@ -62,7 +79,11 @@ class PostgresClient {
   // Delete student from PostgreSQL database
   async deleteStudent(studentId) {
     try {
-      const res = await fetch(`${PG_API_BASE}/students/${studentId}`, { method: 'DELETE' });
+      const res = await fetch(`${PG_API_BASE}/students/${encodeURIComponent(studentId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: this.getAuthHeaders()
+      });
       if (res.ok) return await res.json();
     } catch (e) {
       console.warn('[PostgresClient] Delete student failed:', e.message);
@@ -73,7 +94,7 @@ class PostgresClient {
   // Fetch attendance logs from PostgreSQL database
   async fetchLogs() {
     try {
-      const res = await fetch(`${PG_API_BASE}/logs`);
+      const res = await fetch(`${PG_API_BASE}/logs`, { credentials: 'same-origin', headers: this.getAuthHeaders() });
       if (res.ok) return await res.json();
     } catch (e) {
       console.warn('[PostgresClient] Fetch logs failed:', e.message);
@@ -86,7 +107,8 @@ class PostgresClient {
     try {
       const res = await fetch(`${PG_API_BASE}/logs`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(logEntry)
       });
       if (res.ok) return await res.json();
@@ -99,7 +121,7 @@ class PostgresClient {
   // Fetch Admin Profile from API
   async fetchProfile() {
     try {
-      const res = await fetch(`${PG_API_BASE}/profile`);
+      const res = await fetch(`${PG_API_BASE}/profile`, { credentials: 'same-origin', headers: this.getAuthHeaders() });
       if (res.ok) return await res.json();
     } catch (e) {
       console.warn('[PostgresClient] Fetch profile failed:', e.message);
@@ -112,7 +134,8 @@ class PostgresClient {
     try {
       const res = await fetch(`${PG_API_BASE}/profile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(profileData)
       });
       if (res.ok) return await res.json();

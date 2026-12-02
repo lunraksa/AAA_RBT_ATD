@@ -15,7 +15,9 @@ const STORAGE_KEYS = {
   ADMINS: 'face_attendance_admins',
   ADMIN_LOGS: 'face_attendance_admin_logs',
   BRANCHES: 'face_attendance_branches',
-  COURSES: 'face_attendance_courses'
+  COURSES: 'face_attendance_courses',
+  LOGBOOK: 'face_attendance_logbook',
+  STUDENT_LOGBOOK: 'face_attendance_student_logbook'
 };
 
 // Default Pre-Configured Branches Directory
@@ -202,6 +204,66 @@ const DEFAULT_ADMINS = [
     password: 'admin123',
     pin: '1234',
     isAdmin: true
+  },
+  {
+    username: 'seanmonyneath',
+    name: 'SEAN MONYNEATH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sean_monyneath.jpg',
+    email: 'seanmonyneath@robotics.edu',
+    phone: '+855 12 666 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'monyneath',
+    name: 'SEAN MONYNEATH',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sean_monyneath.jpg',
+    email: 'seanmonyneath@robotics.edu',
+    phone: '+855 12 666 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sronsovannary',
+    name: 'SRON SOVANNARY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sron_sovannary.jpg',
+    email: 'sronsovannary@robotics.edu',
+    phone: '+855 12 555 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'sovannary',
+    name: 'SRON SOVANNARY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sron_sovannary.jpg',
+    email: 'sronsovannary@robotics.edu',
+    phone: '+855 12 555 888',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'uongvoleak',
+    name: 'UONG VOLEAK',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/uong_voleak.jpg',
+    email: 'voleak.uong@robotics.edu',
+    phone: '+855 12 333 777',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
   }
 ];
 
@@ -220,7 +282,13 @@ const KNOWN_ADMIN_NAMES = {
   'kimhuoy': 'CHOU KIMHUOY',
   'choukimhuoy': 'CHOU KIMHUOY',
   'runsokheng': 'RUN SOKHENG',
-  'sokheng': 'RUN SOKHENG'
+  'sokheng': 'RUN SOKHENG',
+  'seanmonyneath': 'SEAN MONYNEATH',
+  'monyneath': 'SEAN MONYNEATH',
+  'sronsovannary': 'SRON SOVANNARY',
+  'sovannary': 'SRON SOVANNARY',
+  'uongvoleak': 'UONG VOLEAK',
+  'voleak': 'UONG VOLEAK'
 };
 
 // 5 Recognized Branches across AAA Robotics Academy
@@ -265,10 +333,18 @@ class StorageManager {
     return clean;
   }
 
-  // Authentication & Session Management (Per-Tab Isolation via sessionStorage)
+  // Authentication & Session Management (Persisted across tabs and refreshes)
   getSession() {
     try {
-      return JSON.parse(sessionStorage.getItem(STORAGE_KEYS.AUTH)) || null;
+      const sess = sessionStorage.getItem(STORAGE_KEYS.AUTH);
+      if (sess) return JSON.parse(sess);
+      const local = localStorage.getItem(STORAGE_KEYS.AUTH);
+      if (local) {
+        const parsed = JSON.parse(local);
+        sessionStorage.setItem(STORAGE_KEYS.AUTH, local);
+        return parsed;
+      }
+      return null;
     } catch (e) {
       return null;
     }
@@ -277,11 +353,11 @@ class StorageManager {
   saveSession(userSession) {
     const existing = this.getSession() || {};
     const updated = { ...existing, ...userSession };
-    sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updated));
-    // Clean up any legacy shared session in localStorage so it never leaks across tabs
+    const serialized = JSON.stringify(updated);
+    sessionStorage.setItem(STORAGE_KEYS.AUTH, serialized);
     try {
-      localStorage.removeItem(STORAGE_KEYS.AUTH);
-    } catch (e) {}
+      localStorage.setItem(STORAGE_KEYS.AUTH, serialized);
+    } catch (e) { }
     return updated;
   }
 
@@ -289,7 +365,7 @@ class StorageManager {
     sessionStorage.removeItem(STORAGE_KEYS.AUTH);
     try {
       localStorage.removeItem(STORAGE_KEYS.AUTH);
-    } catch (e) {}
+    } catch (e) { }
   }
 
   getAdminProfile() {
@@ -299,42 +375,64 @@ class StorageManager {
 
     const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanName = String(session.name || '').toLowerCase();
+    const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
     const admins = this.getAdmins();
     const matchedAdmin = admins.find(a => {
       const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       return (cleanUser && (u === cleanUser || n === cleanUser)) ||
-             (cleanName && (n === cleanName || u === cleanName || n.includes(cleanName) || cleanName.includes(n)));
+        (cleanName && (n === cleanName || u === cleanName || n.includes(cleanName) || cleanName.includes(n)));
     }) || null;
 
-    let photo = session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
-    if ((cleanUser === 'bleab' || cleanUser === 'leab' || cleanName.includes('leab') || cleanName.includes('kimleap') || cleanName.includes('meng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/leab.jpg';
-    }
-    if ((cleanUser === 'reach' || cleanName.includes('reach') || cleanName.includes('sovannareach')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/reach.jpg';
-    }
-    if ((cleanUser === 'bunchhay' || cleanName.includes('bunchhay') || cleanName.includes('tan')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/bunchhay.jpg';
-    }
-    if ((cleanUser === 'romdoul' || cleanName.includes('romdoul') || cleanName.includes('hengkoeng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/romdoul.jpg';
-    }
-    if ((cleanUser === 'socheata' || cleanName.includes('socheata') || cleanName.includes('vit')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/socheata.jpg';
-    }
-    if ((cleanUser === 'sovanlyseth' || cleanName.includes('sovanlyseth') || cleanName.includes('lyseth') || cleanName.includes('phonn')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/sovanlyseth.jpg';
-    }
-    if ((cleanUser === 'kimhuoy' || cleanUser === 'choukimhuoy' || cleanName.includes('kimhuoy') || cleanName.includes('huoy') || cleanName.includes('chou')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/chou_kimhuoy.jpg';
-    }
-    if ((cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('heng') || cleanName.includes('run')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
-      photo = 'assets/run_sokheng.jpg';
+    let photo = savedCustomAvatar || session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
+    if (typeof photo !== 'string') photo = (photo && typeof photo.url === 'string') ? photo.url : '';
+    if (!savedCustomAvatar) {
+      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image'))) {
+        photo = 'assets/lun_raksa.jpg';
+      }
+      if ((cleanUser === 'bleab' || cleanUser === 'leab' || cleanName.includes('leab') || cleanName.includes('kimleap') || cleanName.includes('meng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/leab.jpg';
+      }
+      if ((cleanUser === 'reach' || cleanName.includes('reach') || cleanName.includes('sovannareach')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/reach.jpg';
+      }
+      if ((cleanUser === 'bunchhay' || cleanName.includes('bunchhay') || cleanName.includes('tan')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/bunchhay.jpg';
+      }
+      if ((cleanUser === 'romdoul' || cleanName.includes('romdoul') || cleanName.includes('hengkoeng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/romdoul.jpg';
+      }
+      if ((cleanUser === 'socheata' || cleanName.includes('socheata') || cleanName.includes('vit')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/socheata.jpg';
+      }
+      if ((cleanUser === 'sovanlyseth' || cleanName.includes('sovanlyseth') || cleanName.includes('lyseth') || cleanName.includes('phonn')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sovanlyseth.jpg';
+      }
+      if ((cleanUser === 'kimhuoy' || cleanUser === 'choukimhuoy' || cleanName.includes('kimhuoy') || cleanName.includes('huoy') || cleanName.includes('chou')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/chou_kimhuoy.jpg';
+      }
+      if ((cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('heng') || cleanName.includes('run')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/run_sokheng.jpg';
+      }
+      if ((cleanUser === 'seanmonyneath' || cleanUser === 'monyneath' || cleanName.includes('monyneath') || cleanName.includes('sean') || cleanName.includes('neath')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sean_monyneath.jpg';
+      }
+      if ((cleanUser === 'sronsovannary' || cleanUser === 'sovannary' || cleanName.includes('sovannary') || cleanName.includes('sron') || cleanName.includes('nary')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sron_sovannary.jpg';
+      }
+      if ((cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/uong_voleak.jpg';
+      }
     }
 
     const rawName = session.name || (matchedAdmin && matchedAdmin.name) || adminConfig.name || 'LUN RAKSA';
     const mappedName = KNOWN_ADMIN_NAMES[session.username] || (rawName ? rawName.toUpperCase() : 'LUN RAKSA');
+
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || mappedName === 'LUN RAKSA') {
+      if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+        photo = 'assets/lun_raksa.jpg';
+      }
+    }
 
     return {
       name: mappedName,
@@ -353,8 +451,16 @@ class StorageManager {
     const session = this.getSession() || {};
     const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanName = String(profileData.name || session.name || '').toLowerCase();
+    const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
+
     let defaultPhoto = 'assets/lun_raksa.jpg';
-    if (cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('run')) {
+    if (cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) {
+      defaultPhoto = 'assets/uong_voleak.jpg';
+    } else if (cleanUser === 'sronsovannary' || cleanUser === 'sovannary' || cleanName.includes('sovannary') || cleanName.includes('sron') || cleanName.includes('nary')) {
+      defaultPhoto = 'assets/sron_sovannary.jpg';
+    } else if (cleanUser === 'seanmonyneath' || cleanUser === 'monyneath' || cleanName.includes('monyneath') || cleanName.includes('sean') || cleanName.includes('neath')) {
+      defaultPhoto = 'assets/sean_monyneath.jpg';
+    } else if (cleanUser === 'runsokheng' || cleanUser === 'sokheng' || cleanName.includes('sokheng') || cleanName.includes('run')) {
       defaultPhoto = 'assets/run_sokheng.jpg';
     } else if (cleanUser === 'kimhuoy' || cleanUser === 'choukimhuoy' || cleanName.includes('kimhuoy') || cleanName.includes('chou')) {
       defaultPhoto = 'assets/chou_kimhuoy.jpg';
@@ -372,11 +478,23 @@ class StorageManager {
       defaultPhoto = 'assets/leab.jpg';
     }
 
+    let finalPhoto = profileData.photo || savedCustomAvatar || session.photo || defaultPhoto;
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa')) {
+      if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath') || finalPhoto.startsWith('data:image')) {
+        finalPhoto = 'assets/lun_raksa.jpg';
+      }
+    }
+    if (finalPhoto && !finalPhoto.includes('favicon') && !finalPhoto.includes('robot') && cleanUser) {
+      try {
+        localStorage.setItem('custom_admin_avatar_' + cleanUser, finalPhoto);
+      } catch (e) { }
+    }
+
     const updatedSession = {
       ...session,
       name: String(profileData.name || session.name || 'LUN RAKSA').toUpperCase(),
       role: profileData.role || session.role || 'Head Administrator',
-      photo: profileData.photo || session.photo || defaultPhoto,
+      photo: finalPhoto,
       email: profileData.email || session.email,
       phone: profileData.phone || session.phone,
       bio: profileData.bio || session.bio,
@@ -388,8 +506,26 @@ class StorageManager {
     sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
 
     let settings = this.getSystemSettings();
-    settings.adminProfile = profileData;
+    settings.adminProfile = { ...profileData, photo: finalPhoto };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+
+    // Also update this admin in the persistent administrators directory
+    if (cleanUser) {
+      const adminObj = this.findAdmin(cleanUser) || updatedSession;
+      this.saveAdmin({
+        ...adminObj,
+        username: cleanUser,
+        name: updatedSession.name,
+        role: updatedSession.role,
+        photo: finalPhoto,
+        email: updatedSession.email,
+        phone: updatedSession.phone,
+        bio: updatedSession.bio,
+        password: updatedSession.password,
+        pin: updatedSession.pin,
+        isAdmin: true
+      });
+    }
 
     return updatedSession;
   }
@@ -404,18 +540,50 @@ class StorageManager {
 
   getSystemPreferences() {
     const settings = this.getSystemSettings();
-    return settings.preferences || {
+    const defaults = {
       theme: 'default',
       soundEnabled: true,
-      autoReport: true
+      autoReport: true,
+      weekendOnlyCheckin: true,
+      enforceCheckinHours: true,
+      checkinStartTime: '08:30',
+      checkinEndTime: '17:00',
+      lateThresholdMin: 15,
+      defaultBranch: 'auto',
+      schoolName: 'AAA Robotics Attendance',
+      brandShortName: 'AAA RBT',
+      studentIdPrefix: 'STU-',
+      idleLogoutMinutes: 0,
+      telegramNotifyCheckin: true,
+      telegramNotifyLate: true,
+      telegramNotifyAutoReport: true
     };
+    return { ...defaults, ...(settings.preferences || {}) };
   }
 
   saveSystemPreferences(prefs) {
     let settings = this.getSystemSettings();
-    settings.preferences = { ...(settings.preferences || {}), ...prefs };
+    settings.preferences = { ...this.getSystemPreferences(), ...prefs };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     return settings.preferences;
+  }
+
+  parseTimeToMinutes(hhmm, fallbackMin) {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return fallbackMin;
+    const h = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const min = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    return h * 60 + min;
+  }
+
+  formatTime12h(hhmm) {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return hhmm || '';
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${min} ${ampm}`;
   }
 
   // Administrators Directory Management
@@ -423,12 +591,18 @@ class StorageManager {
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
       const map = new Map();
-      DEFAULT_ADMINS.forEach(a => map.set(a.username, { ...a }));
+      DEFAULT_ADMINS.forEach(a => {
+        const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        map.set(a.username, { ...a, photo: customPhoto || a.photo });
+      });
       if (Array.isArray(stored) && stored.length > 0) {
         stored.forEach(a => {
           if (a && a.username) {
             const defaultEntry = map.get(a.username) || {};
-            let photo = a.photo;
+            const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+            const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+            let photo = customPhoto || a.photo;
             if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
               photo = defaultEntry.photo;
             }
@@ -437,12 +611,31 @@ class StorageManager {
           }
         });
       }
-      return Array.from(map.values()).map(a => ({
-        ...a,
-        name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR')
-      }));
+      return Array.from(map.values()).map(a => {
+        const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        return {
+          ...a,
+          name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR'),
+          photo: customPhoto || a.photo || 'assets/favicon.svg'
+        };
+      });
     } catch (e) {
       return [...DEFAULT_ADMINS];
+    }
+  }
+
+  // Teachers & Evaluators Directory (all Academy Administrators are Teachers)
+  getTeachers() {
+    try {
+      const admins = this.getAdmins();
+      const adminNames = admins.map(a => a.name).filter(Boolean);
+      const defaultNames = DEFAULT_ADMINS.map(a => a.name).filter(Boolean);
+      const uniqueNames = Array.from(new Set([...adminNames, ...defaultNames]));
+      return uniqueNames.sort((a, b) => a.localeCompare(b));
+    } catch (e) {
+      const fallback = DEFAULT_ADMINS.map(a => a.name).filter(Boolean);
+      return Array.from(new Set(fallback)).sort((a, b) => a.localeCompare(b));
     }
   }
 
@@ -460,10 +653,11 @@ class StorageManager {
       const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const em = String(a.email || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (u === clean || n === clean || (em && (em === clean || clean.includes(em)))) {
+        const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
         if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
-          return { ...a, password: profile.password || a.password || 'admin123', pin: profile.pin || a.pin || '1234' };
+          return { ...a, photo: customPhoto || a.photo, password: profile.password || a.password || 'admin123', pin: profile.pin || a.pin || '1234' };
         }
-        return { ...a, password: a.password || 'admin123', pin: a.pin || '1234' };
+        return { ...a, photo: customPhoto || a.photo, password: a.password || 'admin123', pin: a.pin || '1234' };
       }
     }
 
@@ -495,15 +689,22 @@ class StorageManager {
       found = admins.find(a => a.username === 'kimhuoy' || a.username === 'choukimhuoy');
     } else if (clean.includes('runsokheng') || clean.includes('sokheng') || clean.includes('heng') || clean === 'run') {
       found = admins.find(a => a.username === 'runsokheng' || a.username === 'sokheng');
+    } else if (clean.includes('seanmonyneath') || clean.includes('monyneath') || clean.includes('neath') || clean === 'sean') {
+      found = admins.find(a => a.username === 'seanmonyneath' || a.username === 'monyneath');
+    } else if (clean.includes('sronsovannary') || clean.includes('sovannary') || clean.includes('sron') || clean === 'nary') {
+      found = admins.find(a => a.username === 'sronsovannary' || a.username === 'sovannary');
+    } else if (clean.includes('uongvoleak') || clean.includes('voleak') || clean.includes('uong')) {
+      found = admins.find(a => a.username === 'uongvoleak');
     }
 
     if (found) {
       const n = String(found.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const u = String(found.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
       if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
-        return { ...found, password: profile.password || found.password || 'admin123', pin: profile.pin || found.pin || '1234' };
+        return { ...found, photo: customPhoto || found.photo, password: profile.password || found.password || 'admin123', pin: profile.pin || found.pin || '1234' };
       }
-      return { ...found, password: found.password || 'admin123', pin: found.pin || '1234' };
+      return { ...found, photo: customPhoto || found.photo, password: found.password || 'admin123', pin: found.pin || '1234' };
     }
 
     return null;
@@ -656,6 +857,11 @@ class StorageManager {
               activeSession.photo = 'assets/socheata.jpg';
             }
           }
+          if (u === 'lunraksa' || u === 'raksa' || (activeSession.name && (activeSession.name.toLowerCase().includes('raksa') || activeSession.name.toLowerCase().includes('lun')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot') || activeSession.photo.includes('sovannary') || activeSession.photo.includes('monyneath') || activeSession.photo.startsWith('data:image')) {
+              activeSession.photo = 'assets/lun_raksa.jpg';
+            }
+          }
           if (u === 'sovanlyseth' || (activeSession.name && (activeSession.name.toLowerCase().includes('sovanlyseth') || activeSession.name.toLowerCase().includes('lyseth') || activeSession.name.toLowerCase().includes('phonn')))) {
             if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
               activeSession.photo = 'assets/sovanlyseth.jpg';
@@ -671,11 +877,26 @@ class StorageManager {
               activeSession.photo = 'assets/run_sokheng.jpg';
             }
           }
+          if (u === 'seanmonyneath' || u === 'monyneath' || (activeSession.name && (activeSession.name.toLowerCase().includes('monyneath') || activeSession.name.toLowerCase().includes('sean')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sean_monyneath.jpg';
+            }
+          }
+          if (u === 'sronsovannary' || u === 'sovannary' || (activeSession.name && (activeSession.name.toLowerCase().includes('sovannary') || activeSession.name.toLowerCase().includes('sron') || activeSession.name.toLowerCase().includes('nary')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sron_sovannary.jpg';
+            }
+          }
+          if (u === 'uongvoleak' || u === 'voleak' || (activeSession.name && (activeSession.name.toLowerCase().includes('voleak') || activeSession.name.toLowerCase().includes('uong')))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/uong_voleak.jpg';
+            }
+          }
           sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
+          try {
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
+          } catch (e) { }
         }
-        try {
-          localStorage.removeItem(STORAGE_KEYS.AUTH);
-        } catch (e) {}
 
         let storedAdmins = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
         if (Array.isArray(storedAdmins)) {
@@ -687,6 +908,12 @@ class StorageManager {
             if (a.name !== expectedName) {
               a.name = expectedName;
               updated = true;
+            }
+            if (u === 'lunraksa' || u === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot') || a.photo.includes('sovannary') || a.photo.includes('monyneath') || a.photo.startsWith('data:image')) {
+                updated = true;
+                return { ...a, photo: 'assets/lun_raksa.jpg' };
+              }
             }
             if (u === 'bleab' || u === 'leab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) {
               if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
@@ -734,6 +961,24 @@ class StorageManager {
               if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
                 updated = true;
                 return { ...a, photo: 'assets/run_sokheng.jpg' };
+              }
+            }
+            if (u === 'seanmonyneath' || u === 'monyneath' || (a.name && (a.name.toLowerCase().includes('monyneath') || a.name.toLowerCase().includes('sean')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sean_monyneath.jpg' };
+              }
+            }
+            if (u === 'sronsovannary' || u === 'sovannary' || (a.name && (a.name.toLowerCase().includes('sovannary') || a.name.toLowerCase().includes('sron') || a.name.toLowerCase().includes('nary')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sron_sovannary.jpg' };
+              }
+            }
+            if (u === 'uongvoleak' || u === 'voleak' || (a.name && (a.name.toLowerCase().includes('voleak') || a.name.toLowerCase().includes('uong')))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/uong_voleak.jpg' };
               }
             }
             return a;
@@ -863,9 +1108,11 @@ class StorageManager {
           DEFAULT_ADMINS.forEach(a => map.set(a.username, { ...a }));
           remoteAdmins.forEach(a => {
             if (a && a.username) {
-              const defaultEntry = map.get(a.username) || {};
-              let photo = a.photo;
-              if ((a.username === 'leab' || a.username === 'bleab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+              if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+                if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+                  photo = 'assets/lun_raksa.jpg';
+                }
+              } else if ((a.username === 'leab' || a.username === 'bleab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
                 photo = 'assets/leab.jpg';
               } else if ((a.username === 'reach' || (a.name && (a.name.toLowerCase().includes('reach') || a.name.toLowerCase().includes('sovannareach')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
                 photo = 'assets/reach.jpg';
@@ -881,6 +1128,12 @@ class StorageManager {
                 photo = 'assets/chou_kimhuoy.jpg';
               } else if ((a.username === 'runsokheng' || a.username === 'sokheng' || (a.name && (a.name.toLowerCase().includes('sokheng') || a.name.toLowerCase().includes('run')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
                 photo = 'assets/run_sokheng.jpg';
+              } else if ((a.username === 'seanmonyneath' || a.username === 'monyneath' || (a.name && (a.name.toLowerCase().includes('monyneath') || a.name.toLowerCase().includes('sean')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sean_monyneath.jpg';
+              } else if ((a.username === 'sronsovannary' || a.username === 'sovannary' || (a.name && (a.name.toLowerCase().includes('sovannary') || a.name.toLowerCase().includes('sron') || a.name.toLowerCase().includes('nary')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sron_sovannary.jpg';
+              } else if ((a.username === 'uongvoleak' || a.username === 'voleak' || (a.name && (a.name.toLowerCase().includes('voleak') || a.name.toLowerCase().includes('uong')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/uong_voleak.jpg';
               } else if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
                 photo = defaultEntry.photo;
               }
@@ -935,6 +1188,19 @@ class StorageManager {
     }
   }
 
+  // Normalize default student avatar (replace empty or legacy Unsplash stock photos with Robot avatar)
+  normalizeStudentPhoto(photo) {
+    const raw = String(photo || '').trim();
+    if (
+      !raw ||
+      raw.includes('images.unsplash.com/photo-1507003211169-0a1dd7228f2d') ||
+      raw.includes('images.unsplash.com/photo-1534528741775-53994a69daeb')
+    ) {
+      return 'assets/default_robot_avatar.svg';
+    }
+    return raw;
+  }
+
   // Get all students sorted from small to big by Student ID (STU-001 to STU-XXX)
   getStudents() {
     try {
@@ -948,6 +1214,7 @@ class StorageManager {
         if (!s.session) {
           s.session = 'Session 1';
         }
+        s.photo = this.normalizeStudentPhoto(s.photo);
       });
       students.sort((a, b) => {
         const numA = parseInt(String(a.id).replace(/\D/g, ''), 10) || 0;
@@ -963,6 +1230,7 @@ class StorageManager {
 
   // Save new student (guarantees unique Student ID & sorted small to big)
   saveStudent(studentData) {
+    studentData.photo = this.normalizeStudentPhoto(studentData.photo);
     let students = this.getStudents();
     const existingIdx = students.findIndex(s => s.id === studentData.id);
 
@@ -1156,15 +1424,15 @@ class StorageManager {
   addLog(logEntry, skipTimeCheck = false) {
     const logs = this.getLogs();
 
-    // Validate Weekend Only & Class Hours (8:30 AM to 5:00 PM) unless skipTimeCheck is true
+    // Validate Weekend Only & Configurable Class Hours unless skipTimeCheck is true
     if (!skipTimeCheck) {
-
+      const prefs = this.getSystemPreferences();
       const logTime = logEntry.timestamp ? new Date(logEntry.timestamp) : new Date();
       const dayOfWeek = logTime.getDay(); // 0 = Sunday, 6 = Saturday
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-      // Strict Saturday & Sunday Only Rule
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      // Weekend Only Rule (configurable in Settings)
+      if (prefs.weekendOnlyCheckin !== false && dayOfWeek !== 0 && dayOfWeek !== 6) {
         return {
           success: false,
           reason: `Check-in Locked: Attendance check-in is only permitted on Saturdays and Sundays. Today is ${dayNames[dayOfWeek]}.`,
@@ -1173,17 +1441,21 @@ class StorageManager {
         };
       }
 
-      // Class Hours: 8:30 AM to 5:00 PM
-      const currentMin = logTime.getHours() * 60 + logTime.getMinutes();
-      const startMin = 8 * 60 + 30; // 8:30 AM (510 min)
-      const endMin = 17 * 60 + 0;   // 5:00 PM (1020 min)
+      // Configurable Class Hours Window (default 8:30 AM to 5:00 PM)
+      if (prefs.enforceCheckinHours !== false) {
+        const currentMin = logTime.getHours() * 60 + logTime.getMinutes();
+        const startMin = this.parseTimeToMinutes(prefs.checkinStartTime, 8 * 60 + 30);
+        const endMin = this.parseTimeToMinutes(prefs.checkinEndTime, 17 * 60);
 
-      if (currentMin < startMin || currentMin > endMin) {
-        return {
-          success: false,
-          reason: 'Check-in Closed (Only permitted between 8:30 AM and 5:00 PM)',
-          outsideHours: true
-        };
+        if (currentMin < startMin || currentMin > endMin) {
+          const rangeLabel = `${this.formatTime12h(prefs.checkinStartTime)} – ${this.formatTime12h(prefs.checkinEndTime)}`;
+          return {
+            success: false,
+            reason: `Check-in Closed (Only permitted between ${rangeLabel})`,
+            outsideHours: true,
+            allowedHours: rangeLabel
+          };
+        }
       }
     }
 
@@ -1489,6 +1761,829 @@ class StorageManager {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  // Normalize student class/level name so "Level 1" and "Level 01" are counted together cleanly
+  normalizeStudentLevel(rawClass) {
+    const cleaned = String(rawClass || '').trim();
+    if (!cleaned) return 'Unassigned';
+
+    const compact = cleaned.toLowerCase().replace(/[\s_-]+/g, '');
+    if (/^(level|lvl|l)0?1$/.test(compact)) return 'Level 01';
+    if (/^(level|lvl|l)0?2$/.test(compact)) return 'Level 02';
+    if (/^(level|lvl|l)0?3$/.test(compact)) return 'Level 03';
+    if (/^(level|lvl|l)0?4$/.test(compact)) return 'Level 04';
+    if (/^(level|lvl|l)0?5$/.test(compact)) return 'Level 05';
+    if (/^(level|lvl|l)0?6$/.test(compact)) return 'Level 06';
+    if (compact === '3d') return '3D';
+    if (compact === 'ai') return 'AI';
+    if (compact === 'html') return 'HTML';
+    if (compact === 'python') return 'Python';
+
+    return cleaned;
+  }
+
+  // Count all students by Level (Level 01, Level 02, Level 03, AI, 3D, etc.)
+  getStudentLevelSummary(options = {}) {
+    const branchFilter = options.branch || 'all';
+    const dayFilter = options.day || 'all';
+
+    let students = this.getStudents() || [];
+    if (branchFilter && branchFilter !== 'all') {
+      students = students.filter(s => (s.branch || 'Funmall') === branchFilter);
+    }
+    if (dayFilter && dayFilter !== 'all') {
+      students = students.filter(s => (s.department || 'Saturday').toLowerCase() === dayFilter.toLowerCase());
+    }
+
+    const configuredBranches = this.getBranches ? this.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const branchSet = new Set(configuredBranches);
+    students.forEach(s => branchSet.add(s.branch || 'Funmall'));
+    const branches = branchFilter && branchFilter !== 'all' ? [branchFilter] : Array.from(branchSet);
+
+    // Core categories always displayed first in exact order (even when count is 0)
+    const primaryOrder = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML'];
+    const secondaryOrder = ['Python'];
+
+    const map = new Map();
+    const ensureBucket = (label, isPrimary = false) => {
+      if (!map.has(label)) {
+        const byBranch = {};
+        branches.forEach(b => { byBranch[b] = 0; });
+        map.set(label, {
+          label,
+          isPrimary,
+          count: 0,
+          percentage: 0,
+          saturdayCount: 0,
+          sundayCount: 0,
+          byBranch,
+          students: []
+        });
+      }
+      return map.get(label);
+    };
+
+    primaryOrder.forEach(lbl => ensureBucket(lbl, true));
+
+    students.forEach(student => {
+      const label = this.normalizeStudentLevel(student.class);
+      const bucket = ensureBucket(label, primaryOrder.includes(label));
+      const stBranch = student.branch || 'Funmall';
+      const stDay = (student.department || 'Saturday').toLowerCase();
+
+      bucket.count += 1;
+      if (stDay === 'sunday') {
+        bucket.sundayCount += 1;
+      } else {
+        bucket.saturdayCount += 1;
+      }
+      if (bucket.byBranch[stBranch] === undefined) {
+        bucket.byBranch[stBranch] = 0;
+      }
+      bucket.byBranch[stBranch] += 1;
+      bucket.students.push(student);
+    });
+
+    const totalStudents = students.length;
+    const allOrder = [...primaryOrder, ...secondaryOrder];
+
+    const categories = Array.from(map.values())
+      .map(item => ({
+        ...item,
+        percentage: totalStudents > 0 ? Number(((item.count / totalStudents) * 100).toFixed(1)) : 0
+      }))
+      .sort((a, b) => {
+        const ia = allOrder.indexOf(a.label);
+        const ib = allOrder.indexOf(b.label);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return b.count - a.count || a.label.localeCompare(b.label);
+      });
+
+    const countsByLevel = {};
+    categories.forEach(c => { countsByLevel[c.label] = c.count; });
+
+    const totalSaturday = students.filter(s => (s.department || 'Saturday').toLowerCase() !== 'sunday').length;
+    const totalSunday = students.filter(s => (s.department || 'Saturday').toLowerCase() === 'sunday').length;
+    const totalsByBranch = {};
+    branches.forEach(b => {
+      totalsByBranch[b] = students.filter(s => (s.branch || 'Funmall') === b).length;
+    });
+
+    return {
+      totalStudents,
+      totalSaturday,
+      totalSunday,
+      totalsByBranch,
+      countsByLevel,
+      categories,
+      branches,
+      students,
+      filters: { branch: branchFilter, day: dayFilter },
+      generatedAt: new Date().toISOString()
+    };
+  }
+
+  // Build 2D spreadsheet rows for Google Sheets / CSV / XLSX export
+  buildStudentLevelSheetRows(summary, options = {}) {
+    const includeStudentList = options.includeStudentList !== false;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const branchLabel = summary.filters.branch === 'all' ? 'All Branches' : summary.filters.branch;
+    const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
+
+    const rows = [
+      ['សៀវភៅបញ្ជីឈ្មោះសិស្ស - AAA ROBOTICS'],
+      ['Export Date', todayStr, 'Branch Filter', branchLabel, 'Schedule Day', dayLabel, 'Total Students', summary.totalStudents],
+      [],
+      ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday', ...summary.branches]
+    ];
+
+    summary.categories.forEach(cat => {
+      const branchCols = summary.branches.map(b => cat.byBranch[b] || 0);
+      rows.push([
+        cat.label,
+        cat.count,
+        `${cat.percentage}%`,
+        cat.saturdayCount,
+        cat.sundayCount,
+        ...branchCols
+      ]);
+    });
+
+    rows.push([
+      'TOTAL',
+      summary.totalStudents,
+      summary.totalStudents > 0 ? '100%' : '0%',
+      summary.totalSaturday,
+      summary.totalSunday,
+      ...summary.branches.map(b => summary.totalsByBranch[b] || 0)
+    ]);
+
+    if (includeStudentList) {
+      rows.push([]);
+      rows.push(['បញ្ជីឈ្មោះសិស្សលម្អិត (DETAILED STUDENT LIST)']);
+      rows.push(['No.', 'Student ID', 'Student Name', 'Level / Program', 'Original Class', 'Branch', 'Schedule Day', 'Session', 'Email']);
+
+      const orderedStudents = [];
+      summary.categories.forEach(cat => {
+        cat.students.forEach(s => orderedStudents.push({ student: s, normalizedLevel: cat.label }));
+      });
+
+      orderedStudents.forEach((entry, idx) => {
+        const s = entry.student;
+        rows.push([
+          idx + 1,
+          s.id || '',
+          s.name || '',
+          entry.normalizedLevel,
+          s.class || '',
+          s.branch || 'Funmall',
+          s.department || 'Saturday',
+          s.session || 'Session 1',
+          s.email || ''
+        ]);
+      });
+    }
+
+    return rows;
+  }
+
+  // Convert 2D rows to TSV (plain text fallback for Google Sheets clipboard)
+  serializeSheetRows(rows) {
+    const escapeTsvCell = (val) => {
+      return String(val === null || val === undefined ? '' : val).replace(/[\t\r\n]+/g, ' ');
+    };
+    const tsv = rows.map(r => r.map(escapeTsvCell).join('\t')).join('\n');
+    return { tsv };
+  }
+
+  // Google Sheets Apps Script Settings Management (for 1-Click Direct Live Google Sheet Creation)
+  getGoogleSheetsSettings() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.googleSheets || { webAppUrl: '' };
+      }
+    } catch (e) {
+      console.error('Error loading Google Sheets settings:', e);
+    }
+    return { webAppUrl: '' };
+  }
+
+  saveGoogleSheetsSettings(googleSheetsSettings) {
+    try {
+      let settings = {};
+      const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (stored) {
+        settings = JSON.parse(stored) || {};
+      }
+      settings.googleSheets = {
+        webAppUrl: String((googleSheetsSettings && googleSheetsSettings.webAppUrl) || '').trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      // Sync to backend so all devices/browsers share the same 1-click Google Sheets endpoint
+      if (typeof fetch === 'function') {
+        fetch('/api/config/google-sheets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ webAppUrl: settings.googleSheets.webAppUrl })
+        }).catch(() => { });
+      }
+      return { success: true };
+    } catch (e) {
+      console.error('Error saving Google Sheets settings:', e);
+      return { success: false, error: e.message };
+    }
+  }
+
+  async syncGoogleSheetsConfigFromServer() {
+    try {
+      const local = this.getGoogleSheetsSettings();
+      if (local && local.webAppUrl) return local;
+      if (typeof fetch !== 'function') return local;
+      const res = await fetch('/api/config/google-sheets');
+      if (!res.ok) return local;
+      const data = await res.json();
+      if (data && data.webAppUrl) {
+        let settings = {};
+        const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (stored) settings = JSON.parse(stored) || {};
+        settings.googleSheets = { webAppUrl: data.webAppUrl.trim() };
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        return settings.googleSheets;
+      }
+    } catch (e) { /* offline / static mode */ }
+    return this.getGoogleSheetsSettings();
+  }
+
+  // Ready-to-deploy Google Apps Script (creates a professionally styled live Google Sheet named សៀវភៅបញ្ជីឈ្មោះសិស្ស
+  // with KPI Cards, live =SUM() formulas, embedded Column Chart, and styled Student Directory)
+  getGoogleAppsScriptTemplate() {
+    return `/**
+ * AAA Robotics - Executive Google Sheets Generator
+ * Creates a professionally designed Google Sheet titled "សៀវភៅបញ្ជីឈ្មោះសិស្ស"
+ * directly inside your Google Drive with KPI cards, live =SUM() formulas,
+ * an embedded Column Chart, and a full filterable Student Directory.
+ *
+ * ONE-TIME SETUP (~60 seconds):
+ * 1. Go to https://script.new
+ * 2. Delete everything and paste this entire script
+ * 3. Click Deploy -> New deployment -> Select type: Web app
+ * 4. Execute as: Me | Who has access: Anyone -> Click Deploy -> Authorize
+ * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
+ *    and paste it into the app's "Auto-Open Setup" box!
+ */
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var title = payload.title || 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    var summary = payload.summary || {};
+    var includeStudentList = payload.includeStudentList !== false;
+
+    var ss = SpreadsheetApp.create(title);
+    var summarySheet = ss.getActiveSheet();
+    summarySheet.setName('សរុបចំនួនសិស្ស');
+
+    var branches = summary.branches || [];
+    var headers = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday'].concat(branches);
+    var totalCols = Math.max(headers.length, 6);
+    var dateStr = payload.dateStr || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    var branchLabel = summary.filters && summary.filters.branch !== 'all' ? summary.filters.branch : 'All Branches';
+    var dayLabel = summary.filters && summary.filters.day !== 'all' ? summary.filters.day : 'All Days';
+
+    var levelThemes = {
+      'Level 01': { bg: '#E0E7FF', fg: '#3730A3', accent: '#4F46E5' },
+      'Level 02': { bg: '#CCFBF1', fg: '#0F766E', accent: '#0D9488' },
+      'Level 03': { bg: '#ECFCCB', fg: '#3F6212', accent: '#65A30D' },
+      'Level 04': { bg: '#FFE4E6', fg: '#BE123C', accent: '#E11D48' },
+      'Level 05': { bg: '#FAE8FF', fg: '#86198F', accent: '#A21CAF' },
+      'Level 06': { bg: '#FFEDD5', fg: '#9A3412', accent: '#EA580C' },
+      'AI':       { bg: '#DCFCE7', fg: '#15803D', accent: '#16A34A' },
+      '3D':       { bg: '#E0F2FE', fg: '#0369A1', accent: '#0284C7' },
+      'HTML':     { bg: '#F3E8FF', fg: '#7E22CE', accent: '#9333EA' },
+      'Python':   { bg: '#FEF3C7', fg: '#B45309', accent: '#D97706' }
+    };
+
+    // 1. Executive Title Banner
+    summarySheet.getRange(1, 1, 1, totalCols).merge()
+      .setValue(title + '   •   AAA ROBOTICS ACADEMY')
+      .setBackground('#064E3B').setFontColor('#FFFFFF')
+      .setFontFamily('Arial').setFontSize(16).setFontWeight('bold')
+      .setHorizontalAlignment('left').setVerticalAlignment('middle');
+    summarySheet.setRowHeight(1, 46);
+
+    // 2. Metadata Info Bar
+    summarySheet.getRange(2, 1, 1, totalCols).merge()
+      .setValue('Date: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0))
+      .setBackground('#ECFDF5').setFontColor('#065F46')
+      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+      .setHorizontalAlignment('left').setVerticalAlignment('middle');
+    summarySheet.setRowHeight(2, 26);
+    summarySheet.setRowHeight(3, 12);
+
+    // 3. Executive KPI Cards (Total, Level 01, Level 02, Level 03, AI, 3D)
+    var counts = summary.countsByLevel || {};
+    var kpis = [
+      { label: 'TOTAL STUDENTS', val: summary.totalStudents || 0, labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },
+      { label: 'LEVEL 01',       val: counts['Level 01'] || 0,    labelBg: '#4F46E5', labelFg: '#FFFFFF', valBg: '#EEF2FF', valFg: '#3730A3' },
+      { label: 'LEVEL 02',       val: counts['Level 02'] || 0,    labelBg: '#0D9488', labelFg: '#FFFFFF', valBg: '#F0FDFA', valFg: '#0F766E' },
+      { label: 'LEVEL 03',       val: counts['Level 03'] || 0,    labelBg: '#65A30D', labelFg: '#FFFFFF', valBg: '#F7FEE7', valFg: '#3F6212' },
+      { label: 'AI PROGRAM',     val: counts['AI'] || 0,          labelBg: '#16A34A', labelFg: '#FFFFFF', valBg: '#F0FDF4', valFg: '#15803D' },
+      { label: '3D PROGRAM',     val: counts['3D'] || 0,          labelBg: '#0284C7', labelFg: '#FFFFFF', valBg: '#F0F9FF', valFg: '#0369A1' }
+    ];
+    summarySheet.setRowHeight(4, 24);
+    summarySheet.setRowHeight(5, 38);
+    for (var k = 0; k < kpis.length; k++) {
+      var col = k + 1;
+      summarySheet.getRange(4, col).setValue(kpis[k].label)
+        .setBackground(kpis[k].labelBg).setFontColor(kpis[k].labelFg)
+        .setFontFamily('Arial').setFontSize(9).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+      summarySheet.getRange(5, col).setValue(kpis[k].val)
+        .setBackground(kpis[k].valBg).setFontColor(kpis[k].valFg)
+        .setFontFamily('Arial').setFontSize(18).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    }
+    summarySheet.getRange(4, 1, 2, kpis.length)
+      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    summarySheet.setRowHeight(6, 14);
+
+    // 4. Breakdown Table Header
+    var headerRow = 7;
+    summarySheet.getRange(headerRow, 1, 1, headers.length).setValues([headers])
+      .setBackground('#0F172A').setFontColor('#FFFFFF')
+      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    summarySheet.getRange(headerRow, 1).setHorizontalAlignment('left');
+    summarySheet.setRowHeight(headerRow, 32);
+
+    var categories = summary.categories || [];
+    var dataStartRow = headerRow + 1;
+    var dataRows = categories.map(function(cat) {
+      var bCols = branches.map(function(b) { return (cat.byBranch && cat.byBranch[b]) || 0; });
+      return [cat.label, cat.count, (cat.percentage || 0) + '%', cat.saturdayCount || 0, cat.sundayCount || 0].concat(bCols);
+    });
+
+    if (dataRows.length > 0) {
+      var dataRange = summarySheet.getRange(dataStartRow, 1, dataRows.length, headers.length);
+      dataRange.setValues(dataRows)
+        .setFontFamily('Arial').setFontSize(10)
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+
+      for (var i = 0; i < dataRows.length; i++) {
+        var r = dataStartRow + i;
+        summarySheet.setRowHeight(r, 28);
+        var rowBg = (i % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
+        summarySheet.getRange(r, 1, 1, headers.length).setBackground(rowBg);
+
+        var lbl = dataRows[i][0];
+        var theme = levelThemes[lbl] || { bg: '#F1F5F9', fg: '#334155' };
+        summarySheet.getRange(r, 1)
+          .setBackground(theme.bg).setFontColor(theme.fg)
+          .setFontWeight('bold').setHorizontalAlignment('left');
+        summarySheet.getRange(r, 2).setFontWeight('bold').setFontSize(11).setFontColor('#0F172A');
+        summarySheet.getRange(r, 4).setFontColor('#2563EB').setFontWeight('bold');
+        summarySheet.getRange(r, 5).setFontColor('#DB2777').setFontWeight('bold');
+      }
+    }
+
+    // 5. Live Formula TOTAL Row
+    var totalRowNum = dataStartRow + dataRows.length;
+    var lastDataRow = Math.max(dataStartRow, totalRowNum - 1);
+    var colLetter = function(colIdx) {
+      var n = colIdx, s = '';
+      while (n > 0) { var rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
+      return s;
+    };
+    var totalRowValues = ['TOTAL ENROLLED'];
+    for (var tc = 2; tc <= headers.length; tc++) {
+      if (tc === 3) {
+        totalRowValues.push((summary.totalStudents || 0) > 0 ? '100%' : '0%');
+      } else {
+        var letter = colLetter(tc);
+        totalRowValues.push(dataRows.length > 0 ? '=SUM(' + letter + dataStartRow + ':' + letter + lastDataRow + ')' : 0);
+      }
+    }
+
+    summarySheet.getRange(totalRowNum, 1, 1, headers.length).setValues([totalRowValues])
+      .setBackground('#D1FAE5').setFontColor('#064E3B')
+      .setFontFamily('Arial').setFontSize(11).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    summarySheet.getRange(totalRowNum, 1).setHorizontalAlignment('left');
+    summarySheet.setRowHeight(totalRowNum, 34);
+
+    summarySheet.getRange(headerRow, 1, dataRows.length + 2, headers.length)
+      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    summarySheet.setFrozenRows(headerRow);
+    summarySheet.setHiddenGridlines(false);
+    for (var c = 1; c <= totalCols; c++) {
+      summarySheet.autoResizeColumn(c);
+      summarySheet.setColumnWidth(c, Math.max(summarySheet.getColumnWidth(c) + 24, c === 1 ? 185 : 120));
+    }
+
+    // 6. Embedded Professional Column Chart
+    if (dataRows.length > 0) {
+      var chart = summarySheet.newChart()
+        .setChartType(Charts.ChartType.COLUMN)
+        .addRange(summarySheet.getRange(headerRow, 1, dataRows.length + 1, 2))
+        .setPosition(totalRowNum + 2, 1, 0, 0)
+        .setOption('title', title + ' — Students by Level & Program')
+        .setOption('legend', { position: 'none' })
+        .setOption('colors', ['#059669'])
+        .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' } })
+        .setOption('hAxis', { textStyle: { bold: true, color: '#1E293B' } })
+        .setOption('titleTextStyle', { color: '#064E3B', fontSize: 13, bold: true })
+        .setOption('width', 680)
+        .setOption('height', 320)
+        .build();
+      summarySheet.insertChart(chart);
+    }
+
+    // 7. Sheet 2: Detailed Student Directory
+    if (includeStudentList) {
+      var rosterSheet = ss.insertSheet('បញ្ជីឈ្មោះសិស្ស');
+      var rHeaders = ['No.', 'Student ID', 'Student Name', 'Level / Program', 'Branch', 'Schedule Day', 'Session', 'Email'];
+
+      rosterSheet.getRange(1, 1, 1, rHeaders.length).merge()
+        .setValue(title + '   •   បញ្ជីឈ្មោះសិស្សលម្អិត (STUDENT DIRECTORY)')
+        .setBackground('#0F172A').setFontColor('#FFFFFF')
+        .setFontFamily('Arial').setFontSize(14).setFontWeight('bold')
+        .setHorizontalAlignment('left').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(1, 42);
+
+      rosterSheet.getRange(2, 1, 1, rHeaders.length).merge()
+        .setValue('Total Students: ' + (summary.totalStudents || 0) + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Date: ' + dateStr)
+        .setBackground('#EFF6FF').setFontColor('#1E40AF')
+        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+        .setHorizontalAlignment('left').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(2, 26);
+      rosterSheet.setRowHeight(3, 10);
+
+      rosterSheet.getRange(4, 1, 1, rHeaders.length).setValues([rHeaders])
+        .setBackground('#1E293B').setFontColor('#FFFFFF')
+        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
+        .setHorizontalAlignment('center').setVerticalAlignment('middle');
+      rosterSheet.setRowHeight(4, 32);
+
+      var rosterRows = [];
+      categories.forEach(function(cat) {
+        (cat.students || []).forEach(function(s) {
+          rosterRows.push([
+            rosterRows.length + 1,
+            s.id || '',
+            s.name || '',
+            cat.label,
+            s.branch || 'Funmall',
+            s.department || 'Saturday',
+            s.session || 'Session 1',
+            s.email || ''
+          ]);
+        });
+      });
+
+      if (rosterRows.length > 0) {
+        rosterSheet.getRange(5, 1, rosterRows.length, rHeaders.length).setValues(rosterRows)
+          .setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle');
+
+        for (var j = 0; j < rosterRows.length; j++) {
+          var rr = 5 + j;
+          rosterSheet.setRowHeight(rr, 27);
+          rosterSheet.getRange(rr, 1, 1, rHeaders.length).setBackground((j % 2 === 1) ? '#F8FAFC' : '#FFFFFF');
+          rosterSheet.getRange(rr, 1, 1, 2).setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 2).setFontWeight('bold').setFontColor('#2563EB');
+          rosterSheet.getRange(rr, 3).setFontWeight('bold').setFontColor('#0F172A');
+          var t = levelThemes[rosterRows[j][3]] || { bg: '#F1F5F9', fg: '#334155' };
+          rosterSheet.getRange(rr, 4).setBackground(t.bg).setFontColor(t.fg).setFontWeight('bold').setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 5, 1, 3).setHorizontalAlignment('center');
+          rosterSheet.getRange(rr, 6).setFontWeight('bold').setFontColor(rosterRows[j][5] === 'Sunday' ? '#DB2777' : '#2563EB');
+        }
+        rosterSheet.getRange(4, 1, rosterRows.length + 1, rHeaders.length).createFilter();
+      }
+
+      rosterSheet.getRange(4, 1, Math.max(1, rosterRows.length) + 1, rHeaders.length)
+        .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+      rosterSheet.setFrozenRows(4);
+      for (var m = 1; m <= rHeaders.length; m++) {
+        rosterSheet.autoResizeColumn(m);
+        rosterSheet.setColumnWidth(m, Math.max(rosterSheet.getColumnWidth(m) + 22, m === 3 ? 220 : 105));
+      }
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      url: ss.getUrl(),
+      id: ss.getId(),
+      title: title
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: String(err && err.message ? err.message : err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+  }
+
+  // Build richly styled HTML tables specifically for Google Sheets clipboard paste (preserves colors, borders, bold, alignment!)
+  buildProfessionalGoogleSheetsHtml(summary, options = {}) {
+    const includeStudentList = options.includeStudentList !== false;
+    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const todayStr = new Date().toISOString().split('T')[0];
+    const branchLabel = summary.filters.branch === 'all' ? 'All Branches' : summary.filters.branch;
+    const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
+
+    const esc = (v) => String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const levelThemes = {
+      'Level 01': { bg: '#E0E7FF', fg: '#3730A3' },
+      'Level 02': { bg: '#CCFBF1', fg: '#0F766E' },
+      'Level 03': { bg: '#ECFCCB', fg: '#3F6212' },
+      'Level 04': { bg: '#FFE4E6', fg: '#BE123C' },
+      'Level 05': { bg: '#FAE8FF', fg: '#86198F' },
+      'Level 06': { bg: '#FFEDD5', fg: '#9A3412' },
+      'AI': { bg: '#DCFCE7', fg: '#15803D' },
+      '3D': { bg: '#E0F2FE', fg: '#0369A1' },
+      'HTML': { bg: '#F3E8FF', fg: '#7E22CE' },
+      'Python': { bg: '#FEF3C7', fg: '#B45309' }
+    };
+
+    const summaryCols = 5 + summary.branches.length;
+    const totalCols = Math.max(summaryCols, includeStudentList ? 8 : summaryCols);
+    const padCols = (n) => n > 0 ? `<td colspan="${n}" style="border:none;"></td>` : '';
+
+    const summaryRowsHtml = summary.categories.map((cat, idx) => {
+      const theme = levelThemes[cat.label] || { bg: '#F1F5F9', fg: '#334155' };
+      const rowBg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      const branchTds = summary.branches.map(b => {
+        const val = cat.byBranch[b] || 0;
+        return `<td style="background:${rowBg}; border:1px solid #CBD5E1; text-align:center; padding:6px 10px; font-weight:${val > 0 ? 'bold' : 'normal'}; color:${val > 0 ? '#0F172A' : '#94A3B8'};">${val}</td>`;
+      }).join('');
+      return `<tr>
+        <td style="background:${theme.bg}; color:${theme.fg}; font-weight:bold; border:1px solid #CBD5E1; padding:6px 12px; text-align:left;">${esc(cat.label)}</td>
+        <td style="background:${rowBg}; color:#0F172A; font-weight:bold; font-size:11pt; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.count}</td>
+        <td style="background:${rowBg}; color:#334155; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.percentage}%</td>
+        <td style="background:${rowBg}; color:#2563EB; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.saturdayCount}</td>
+        <td style="background:${rowBg}; color:#DB2777; font-weight:bold; border:1px solid #CBD5E1; padding:6px 10px; text-align:center;">${cat.sundayCount}</td>
+        ${branchTds}
+        ${padCols(totalCols - summaryCols)}
+      </tr>`;
+    }).join('');
+
+    const totalBranchTds = summary.branches.map(b =>
+      `<td style="background:#D1FAE5; color:#064E3B; font-weight:bold; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalsByBranch[b] || 0}</td>`
+    ).join('');
+
+    let rosterSectionHtml = '';
+    if (includeStudentList) {
+      const orderedStudents = [];
+      summary.categories.forEach(cat => {
+        cat.students.forEach(s => orderedStudents.push({ student: s, normalizedLevel: cat.label }));
+      });
+      const rosterRowsHtml = orderedStudents.map((entry, idx) => {
+        const s = entry.student;
+        const theme = levelThemes[entry.normalizedLevel] || { bg: '#F1F5F9', fg: '#334155' };
+        const rowBg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+        return `<tr>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 8px; text-align:center; color:#475569;">${idx + 1}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold; color:#2563EB;">${esc(s.id || '')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 12px; text-align:left; font-weight:bold; color:#0F172A;">${esc(s.name || '')}</td>
+          <td style="background:${theme.bg}; color:${theme.fg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold;">${esc(entry.normalizedLevel)}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; color:#1E293B;">${esc(s.branch || 'Funmall')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; font-weight:bold; color:${(s.department || 'Saturday') === 'Sunday' ? '#DB2777' : '#2563EB'};">${esc(s.department || 'Saturday')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:center; color:#334155;">${esc(s.session || 'Session 1')}</td>
+          <td style="background:${rowBg}; border:1px solid #CBD5E1; padding:6px 10px; text-align:left; color:#475569;">${esc(s.email || '')}</td>
+          ${padCols(totalCols - 8)}
+        </tr>`;
+      }).join('');
+
+      rosterSectionHtml = `
+        <tr><td colspan="${totalCols}" style="height:14px; border:none;"></td></tr>
+        <tr>
+          <td colspan="${totalCols}" style="background:#0F172A; color:#FFFFFF; font-weight:bold; font-size:13pt; padding:10px 14px; text-align:left;">
+            ${title} • បញ្ជីឈ្មោះសិស្សលម្អិត (DETAILED STUDENT LIST)
+          </td>
+        </tr>
+        <tr>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 8px; text-align:center;">No.</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Student ID</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 12px; text-align:left;">Student Name</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Level / Program</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Branch</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Schedule Day</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Session</th>
+          <th style="background:#1E293B; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:left;">Email</th>
+          ${padCols(totalCols - 8)}
+        </tr>
+        ${rosterRowsHtml}
+      `;
+    }
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+      <table style="border-collapse:collapse; font-family:Arial, 'Noto Sans Khmer', sans-serif; font-size:10pt;">
+        <tr>
+          <td colspan="${totalCols}" style="background:#064E3B; color:#FFFFFF; font-weight:bold; font-size:15pt; padding:12px 14px; text-align:left;">
+            ${title} • AAA ROBOTICS ACADEMY
+          </td>
+        </tr>
+        <tr>
+          <td colspan="${totalCols}" style="background:#ECFDF5; color:#065F46; font-weight:bold; font-size:10pt; padding:7px 14px; text-align:left; border-bottom:2px solid #059669;">
+            Export Date: ${esc(todayStr)} &nbsp;|&nbsp; Branch: ${esc(branchLabel)} &nbsp;|&nbsp; Schedule: ${esc(dayLabel)} &nbsp;|&nbsp; Total Students: ${summary.totalStudents}
+          </td>
+        </tr>
+        <tr><td colspan="${totalCols}" style="height:10px; border:none;"></td></tr>
+        <tr>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 12px; text-align:left;">Level / Program</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Total Students</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Share (%)</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Saturday</th>
+          <th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">Sunday</th>
+          ${summary.branches.map(b => `<th style="background:#0F172A; color:#FFFFFF; font-weight:bold; border:1px solid #334155; padding:8px 10px; text-align:center;">${esc(b)}</th>`).join('')}
+          ${padCols(totalCols - summaryCols)}
+        </tr>
+        ${summaryRowsHtml}
+        <tr>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 12px; text-align:left;">TOTAL ENROLLED</td>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalStudents}</td>
+          <td style="background:#D1FAE5; color:#064E3B; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalStudents > 0 ? '100%' : '0%'}</td>
+          <td style="background:#D1FAE5; color:#1D4ED8; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalSaturday}</td>
+          <td style="background:#D1FAE5; color:#BE185D; font-weight:bold; font-size:11pt; border:1px solid #059669; padding:8px 10px; text-align:center;">${summary.totalSunday}</td>
+          ${totalBranchTds}
+          ${padCols(totalCols - summaryCols)}
+        </tr>
+        ${rosterSectionHtml}
+      </table>
+    </body></html>`;
+  }
+
+  // Pure Google Sheets Export Function (NO Excel):
+  // 1) If Google Apps Script Web App URL is configured -> directly creates a styled live Google Sheet named "សៀវភៅបញ្ជីឈ្មោះសិស្ស" & opens it!
+  // 2) Otherwise -> copies richly styled HTML table to clipboard (keeps all colors/fonts/borders when pasted into Google Sheets) & opens Google Sheets!
+  async exportStudentLevelCountGoogleSheet(options = {}) {
+    const mode = options.mode || 'google_sheets'; // 'google_sheets' | 'copy'
+    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const summary = this.getStudentLevelSummary({
+      branch: options.branch || 'all',
+      day: options.day || 'all'
+    });
+    const includeStudentList = options.includeStudentList !== false;
+    const rows = this.buildStudentLevelSheetRows(summary, { includeStudentList });
+    const { tsv } = this.serializeSheetRows(rows);
+    const richHtml = this.buildProfessionalGoogleSheetsHtml(summary, { includeStudentList });
+
+    const copyRichToClipboard = async () => {
+      // Method A: Modern Async Clipboard API with BOTH text/html (preserves all colors & styles in Google Sheets!) and text/plain
+      try {
+        if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+          const item = new ClipboardItem({
+            'text/html': new Blob([richHtml], { type: 'text/html' }),
+            'text/plain': new Blob([tsv], { type: 'text/plain' })
+          });
+          await navigator.clipboard.write([item]);
+          return { copied: true, rich: true };
+        }
+      } catch (e) {
+        console.warn('Rich ClipboardItem fallback:', e);
+      }
+
+      // Method B: Offscreen rich HTML selection copy (keeps styling in Google Sheets!)
+      try {
+        const holder = document.createElement('div');
+        holder.innerHTML = richHtml;
+        holder.style.position = 'fixed';
+        holder.style.left = '-99999px';
+        holder.style.top = '0';
+        holder.style.opacity = '0';
+        document.body.appendChild(holder);
+        const range = document.createRange();
+        range.selectNodeContents(holder);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const ok = document.execCommand('copy');
+        sel.removeAllRanges();
+        document.body.removeChild(holder);
+        if (ok) return { copied: true, rich: true };
+      } catch (e) {
+        console.warn('Rich HTML execCommand fallback:', e);
+      }
+
+      // Method C: Plain TSV fallback
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(tsv);
+          return { copied: true, rich: false };
+        }
+      } catch (e) {
+        return { copied: false, rich: false };
+      }
+      return { copied: false, rich: false };
+    };
+
+    if (mode === 'copy') {
+      const clip = await copyRichToClipboard();
+      return {
+        success: true,
+        mode,
+        method: 'rich_clipboard',
+        title,
+        summary,
+        clipboardCopied: clip.copied,
+        richHtmlCopied: clip.rich,
+        openedGoogleSheets: false
+      };
+    }
+
+    // Check if user configured Google Apps Script Web App URL for 1-click direct live Google Sheet creation
+    const gsSettings = this.getGoogleSheetsSettings();
+    const webAppUrl = (options.webAppUrl || (gsSettings && gsSettings.webAppUrl) || '').trim();
+
+    const liveSheetUrl = (options.liveSheetUrl || (gsSettings && gsSettings.liveSheetUrl) || 'https://docs.google.com/spreadsheets/d/1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw/edit').trim();
+
+    if (webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(webAppUrl)) {
+      // Open tab synchronously inside click gesture so popup blocker allows it
+      const sheetWin = window.open('', '_blank');
+      if (sheetWin && sheetWin.document) {
+        sheetWin.document.write(
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head>` +
+          `<body style="margin:0; font-family:Inter,Arial,sans-serif; background:#0f172a; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh;">` +
+          `<div style="text-align:center; padding:2rem; background:#1e293b; border-radius:16px; border:1px solid #334155; max-width:420px;">` +
+          `<div style="font-size:2rem; margin-bottom:0.75rem;">📊</div>` +
+          `<h2 style="margin:0 0 0.5rem 0; color:#34d399;">Creating Google Sheet...</h2>` +
+          `<p style="margin:0; color:#cbd5e1; font-size:0.95rem;">Building <strong>${title}</strong> with ${summary.totalStudents} students and executive formatting...</p>` +
+          `</div></body></html>`
+        );
+      }
+
+      try {
+        const res = await fetch(webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            title,
+            dateStr: new Date().toISOString().split('T')[0],
+            includeStudentList,
+            summary
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.url) {
+          if (sheetWin) {
+            sheetWin.location.href = data.url;
+          } else {
+            window.open(data.url, '_blank', 'noopener');
+          }
+          return {
+            success: true,
+            mode,
+            method: 'google_apps_script',
+            title,
+            sheetUrl: data.url,
+            summary,
+            openedGoogleSheets: true
+          };
+        } else {
+          if (sheetWin) sheetWin.close();
+          throw new Error((data && data.error) || 'Apps Script did not return a sheet URL');
+        }
+      } catch (err) {
+        console.error('[Google Sheets Apps Script Error]', err);
+        if (sheetWin && !sheetWin.closed) sheetWin.close();
+        // Gracefully fall back to live pre-designed Google Sheet
+        const win = window.open(liveSheetUrl, '_blank', 'noopener');
+        const clip = await copyRichToClipboard();
+        return {
+          success: true,
+          mode,
+          method: 'live_google_sheet',
+          sheetUrl: liveSheetUrl,
+          error: err.message,
+          title,
+          summary,
+          clipboardCopied: clip.copied,
+          richHtmlCopied: clip.rich,
+          openedGoogleSheets: Boolean(win)
+        };
+      }
+    }
+
+    // Open live pre-designed Google Sheet (សៀវភៅបញ្ជីឈ្មោះសិស្ស with Level 01-06, 3D, AI, HTML, formulas & chart)
+    const win = window.open(liveSheetUrl, '_blank', 'noopener');
+    const clip = await copyRichToClipboard();
+    return {
+      success: true,
+      mode,
+      method: 'live_google_sheet',
+      sheetUrl: liveSheetUrl,
+      title,
+      summary,
+      clipboardCopied: clip.copied,
+      richHtmlCopied: clip.rich,
+      openedGoogleSheets: Boolean(win)
+    };
   }
 
   // Telegram Bot Settings Management
@@ -1992,7 +3087,7 @@ class StorageManager {
     const data = this.getCourses();
     const nextNum = data.levels.length + 1;
     const newId = levelData.id || `level-${nextNum}`;
-    
+
     // Automatically generate 11 sessions for the new level
     const sessions = [];
     for (let i = 1; i <= 11; i++) {
@@ -2026,6 +3121,371 @@ class StorageManager {
     this.saveCourses(data);
     return { success: true };
   }
+
+  // ==========================================================================
+  // CLASS SESSION LOGBOOK MANAGEMENT
+  // ==========================================================================
+
+  getLogbookEntries() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGBOOK));
+      if (Array.isArray(stored) && stored.length > 0) {
+        return stored;
+      }
+    } catch (e) {
+      console.warn('[Storage] Error reading logbook from localStorage:', e);
+    }
+    // Fallback to default entries and save
+    this.saveLogbookEntries(DEFAULT_LOGBOOK_ENTRIES);
+    return DEFAULT_LOGBOOK_ENTRIES;
+  }
+
+  saveLogbookEntries(entries) {
+    if (!Array.isArray(entries)) entries = [];
+    try {
+      localStorage.setItem(STORAGE_KEYS.LOGBOOK, JSON.stringify(entries));
+    } catch (e) {
+      console.error('[Storage] Error saving logbook to localStorage:', e);
+    }
+
+    // 1. Sync to Backend REST API
+    fetch('/api/logbook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entries)
+    }).catch(err => console.warn('[Storage] Background /api/logbook sync notice:', err.message));
+
+    // 2. Dispatch storage event for front-end listeners
+    window.dispatchEvent(new CustomEvent('logbook-updated', { detail: entries }));
+    return entries;
+  }
+
+  addLogbookEntry(entry) {
+    const entries = this.getLogbookEntries();
+    if (!entry.id) {
+      entry.id = 'log-' + Date.now();
+    }
+    if (!entry.createdAt) {
+      entry.createdAt = new Date().toISOString();
+    }
+    entries.unshift(entry);
+    this.saveLogbookEntries(entries);
+    return { success: true, entry: entry };
+  }
+
+  updateLogbookEntry(id, updatedFields) {
+    const entries = this.getLogbookEntries();
+    const index = entries.findIndex(e => String(e.id) === String(id));
+    if (index === -1) {
+      return { success: false, reason: 'Logbook entry not found.' };
+    }
+    entries[index] = {
+      ...entries[index],
+      ...updatedFields,
+      updatedAt: new Date().toISOString()
+    };
+    this.saveLogbookEntries(entries);
+    return { success: true, entry: entries[index] };
+  }
+
+  deleteLogbookEntry(id) {
+    let entries = this.getLogbookEntries();
+    const initialLen = entries.length;
+    entries = entries.filter(e => String(e.id) !== String(id));
+    if (entries.length === initialLen) {
+      return { success: false, reason: 'Logbook entry not found.' };
+    }
+    this.saveLogbookEntries(entries);
+    return { success: true };
+  }
+
+  async syncLogbookFromCloud() {
+    try {
+      const res = await fetch('/api/logbook');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          localStorage.setItem(STORAGE_KEYS.LOGBOOK, JSON.stringify(data));
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('[Storage] Logbook cloud sync fallback:', e);
+    }
+    return this.getLogbookEntries();
+  }
+
+  // ==========================================================================
+  // INDIVIDUAL STUDENT LOGBOOK (1-Student-by-1-Student)
+  // ==========================================================================
+
+  getAllStudentLogbooks() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENT_LOGBOOK));
+      if (stored && typeof stored === 'object') {
+        return stored;
+      }
+    } catch (e) {
+      console.warn('[Storage] Error reading student logbook from localStorage:', e);
+    }
+    // Fallback to default seed student logbooks
+    this.saveAllStudentLogbooks(DEFAULT_STUDENT_LOGBOOK);
+    return DEFAULT_STUDENT_LOGBOOK;
+  }
+
+  saveAllStudentLogbooks(data) {
+    if (!data || typeof data !== 'object') data = {};
+    try {
+      localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
+    } catch (e) {
+      console.error('[Storage] Error saving student logbook to localStorage:', e);
+    }
+
+    // Background REST API sync
+    fetch('/api/student-logbook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).catch(err => console.warn('[Storage] Background /api/student-logbook sync notice:', err.message));
+
+    window.dispatchEvent(new CustomEvent('student-logbook-updated', { detail: data }));
+    return data;
+  }
+
+  getStudentLogbook(studentId) {
+    if (!studentId) return [];
+    const all = this.getAllStudentLogbooks();
+    const cleanId = String(studentId).trim().toUpperCase();
+    return all[cleanId] || all[studentId] || [];
+  }
+
+  saveStudentLogbook(studentId, sessionsList) {
+    if (!studentId) return { success: false, reason: 'Missing Student ID' };
+    const all = this.getAllStudentLogbooks();
+    const cleanId = String(studentId).trim().toUpperCase();
+    all[cleanId] = Array.isArray(sessionsList) ? sessionsList : [];
+    this.saveAllStudentLogbooks(all);
+    return { success: true, sessions: all[cleanId] };
+  }
+
+  upsertStudentSessionLog(studentId, sessionData) {
+    if (!studentId) return { success: false, reason: 'Missing Student ID' };
+    const sessions = this.getStudentLogbook(studentId);
+    const sessionNum = parseInt(sessionData.sessionNumber, 10) || 1;
+
+    const existingIndex = sessions.findIndex(s => s.sessionNumber === sessionNum);
+    const payload = {
+      sessionNumber: sessionNum,
+      date: sessionData.date || new Date().toISOString().split('T')[0],
+      lessonTopic: sessionData.lessonTopic || `Session ${sessionNum} Lesson`,
+      attendanceStatus: sessionData.attendanceStatus || 'present',
+      rating: parseInt(sessionData.rating, 10) || 5,
+      projectBuilt: sessionData.projectBuilt || '',
+      homeworkStatus: sessionData.homeworkStatus || 'completed',
+      remarks: sessionData.remarks || '',
+      teacher: sessionData.teacher || 'Lead Instructor',
+      updatedAt: new Date().toISOString()
+    };
+
+    if (existingIndex >= 0) {
+      sessions[existingIndex] = { ...sessions[existingIndex], ...payload };
+    } else {
+      sessions.push(payload);
+    }
+
+    // Sort sessions in ascending order (1 to 11)
+    sessions.sort((a, b) => a.sessionNumber - b.sessionNumber);
+
+    this.saveStudentLogbook(studentId, sessions);
+    return { success: true, session: payload };
+  }
+
+  deleteStudentSessionLog(studentId, sessionNumber) {
+    if (!studentId) return { success: false };
+    let sessions = this.getStudentLogbook(studentId);
+    const num = parseInt(sessionNumber, 10);
+    sessions = sessions.filter(s => s.sessionNumber !== num);
+    this.saveStudentLogbook(studentId, sessions);
+    return { success: true };
+  }
+
+  async syncStudentLogbookFromCloud() {
+    try {
+      const res = await fetch('/api/student-logbook');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
+          return data;
+        }
+      }
+    } catch (e) {
+      console.warn('[Storage] Student logbook cloud sync notice:', e);
+    }
+    return this.getAllStudentLogbooks();
+  }
 }
+
+// Default Seed Individual Student Logbooks (1-Student-by-1-Student)
+const DEFAULT_STUDENT_LOGBOOK = {
+  'STU-001': [
+    {
+      sessionNumber: 1,
+      date: '2026-08-08',
+      lessonTopic: 'Welcome & Introduction to Robotics',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Robotics Safety Check & Component Identification Kit',
+      homeworkStatus: 'completed',
+      remarks: 'Active participation. Demonstrated strong interest in mechanical engineering concepts.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-08T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 2,
+      date: '2026-08-15',
+      lessonTopic: 'Electronic Components & Circuits',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Breadboard LED Circuit with Series Resistors',
+      homeworkStatus: 'completed',
+      remarks: 'Understood Ohm\'s Law and breadboard pin connections with zero wiring errors.',
+      teacher: 'ROM PHEAKTRA',
+      updatedAt: '2026-08-15T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 3,
+      date: '2026-08-22',
+      lessonTopic: 'Sensors & Input Signals',
+      attendanceStatus: 'present',
+      rating: 4,
+      projectBuilt: 'Light-Dependent Resistor (LDR) Night-Light Circuit',
+      homeworkStatus: 'completed',
+      remarks: 'Configured analog voltage divider. Needed slight assistance calibrating threshold sensitivity.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-22T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 4,
+      date: '2026-08-29',
+      lessonTopic: 'Motors & Actuators Mechanism',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: '2-Wheel Drive DC Motor Chassis with H-Bridge Controller',
+      homeworkStatus: 'completed',
+      remarks: 'Outstanding assembly skills! Serey helped peer troubleshoot loose motor bracket.',
+      teacher: 'LUN RAKSA',
+      updatedAt: '2026-08-29T11:00:00.000Z'
+    }
+  ],
+  'STU-002': [
+    {
+      sessionNumber: 1,
+      date: '2026-08-08',
+      lessonTopic: 'Microcontroller Architecture & Arduino Setup',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Arduino Uno Setup, IDE Configuration & Blink Algorithm',
+      homeworkStatus: 'completed',
+      remarks: 'Dylan is very quick with coding syntax. Finished sample sketches quickly.',
+      teacher: 'SEAN MONYNEATH',
+      updatedAt: '2026-08-08T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 2,
+      date: '2026-08-15',
+      lessonTopic: 'Digital & Analog Pin Operations',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Traffic Light State Machine with 3 Digital LEDs & Pushbutton',
+      homeworkStatus: 'completed',
+      remarks: 'Implemented debounce logic in C++ code independently. Excellent work.',
+      teacher: 'SEAN MONYNEATH',
+      updatedAt: '2026-08-15T11:00:00.000Z'
+    },
+    {
+      sessionNumber: 3,
+      date: '2026-08-22',
+      lessonTopic: 'Ultrasonic & Infrared Sensor Integration',
+      attendanceStatus: 'present',
+      rating: 5,
+      projectBuilt: 'Proximity Warning System with HC-SR04 & Piezo Buzzer',
+      homeworkStatus: 'completed',
+      remarks: 'Accurately calculated obstacle distance within 1cm precision.',
+      teacher: 'CHOU KIMHUOY',
+      updatedAt: '2026-08-22T11:00:00.000Z'
+    }
+  ]
+};
+
+// Default Seed Logbook Entries
+const DEFAULT_LOGBOOK_ENTRIES = [
+  {
+    id: 'log-001',
+    date: '2026-09-26',
+    sessionTime: '08:30 AM – 10:30 AM',
+    branch: 'Funmall',
+    courseLevel: 'Level 1: Foundations of Robotics & Coding',
+    sessionNumber: 4,
+    lessonTopic: 'Motors & Actuators Mechanism',
+    instructor: 'LUN RAKSA',
+    assistantTeacher: 'ROM PHEAKTRA',
+    roomLab: 'Robotics Lab A',
+    studentsPresent: 18,
+    studentsTotal: 20,
+    lessonSummary: 'Explained DC motor functionality, H-bridge driver principle, and torque vs speed tradeoffs. Demonstrated pulse-width modulation (PWM) speed regulation in block programming.',
+    activitiesCompleted: 'Students built a 2-wheel drive robot chassis and programmed forward, backward, pivot turns, and speed ramp-up cycles.',
+    homeworkAssigned: 'Sketch a 4-wheel robot layout and review analog speed values (0-255).',
+    materialsStatus: '10 TT motor pairs inspected; 1 motor gear loose - repaired on bench.',
+    remarks: 'Strong student engagement. SOK SEREY and DYLAN excelled in programming smooth motor acceleration curves.',
+    status: 'completed',
+    createdAt: '2026-09-26T10:35:00.000Z',
+    createdBy: 'lunraksa'
+  },
+  {
+    id: 'log-002',
+    date: '2026-09-27',
+    sessionTime: '10:30 AM – 12:30 PM',
+    branch: 'Aeon1',
+    courseLevel: 'Level 2: Microcontrollers & Sensor Systems',
+    sessionNumber: 3,
+    lessonTopic: 'Ultrasonic & Infrared Sensor Integration',
+    instructor: 'SEAN MONYNEATH',
+    assistantTeacher: 'CHOU KIMHUOY',
+    roomLab: 'Makerspace Studio 2',
+    studentsPresent: 14,
+    studentsTotal: 15,
+    lessonSummary: 'Covered HC-SR04 ultrasonic sensor echo-trigger timing logic, speed of sound distance calculation, and digital obstacle threshold filtering.',
+    activitiesCompleted: 'Students wired breadboards with Arduino Uno, implemented distance measurement display on serial monitor, and activated safety buzzer at <15cm obstacle proximity.',
+    homeworkAssigned: 'Read chapter on PWM motor driver integration for next week\'s obstacle avoidance algorithm.',
+    materialsStatus: '15 HC-SR04 sensors calibrated and returned to storage rack.',
+    remarks: 'Class completed all hands-on exercises 15 minutes ahead of schedule with zero wiring errors.',
+    status: 'completed',
+    createdAt: '2026-09-27T12:40:00.000Z',
+    createdBy: 'seanmonyneath'
+  },
+  {
+    id: 'log-003',
+    date: '2026-09-27',
+    sessionTime: '01:30 PM – 03:30 PM',
+    branch: 'Peng Huot',
+    courseLevel: 'Level 1: Foundations of Robotics & Coding',
+    sessionNumber: 5,
+    lessonTopic: 'Block-Based Programming Basics',
+    instructor: 'SRON SOVANNARY',
+    assistantTeacher: 'UONG VOLEAK',
+    roomLab: 'Innovation Room',
+    studentsPresent: 12,
+    studentsTotal: 12,
+    lessonSummary: 'Taught conditional IF/THEN statements, sensor state evaluations, and visual flowchart mapping to robotic decision trees.',
+    activitiesCompleted: 'Programmed robotic bot to navigate a mini maze by reacting to touch and light sensor input triggers.',
+    homeworkAssigned: 'Create a 3-step decision flowchart on paper for automatic parking.',
+    materialsStatus: 'All robotics kits intact; all battery packs recharged to 100%.',
+    remarks: '100% attendance recorded. Excellent teamwork during maze navigation challenges.',
+    status: 'completed',
+    createdAt: '2026-09-27T15:35:00.000Z',
+    createdBy: 'sronsovannary'
+  }
+];
 
 window.storageManager = new StorageManager();

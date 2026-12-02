@@ -69,6 +69,10 @@ node_modules/
 serviceAccountKey.json
 *serviceAccount*.json
 
+# Local runtime databases & user credentials (never commit private student data or passwords)
+local_db.json
+auth_users.json
+
 # dataconnect generated files
 .dataconnect
 

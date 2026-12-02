@@ -1,0 +1,60 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "students": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true",
+      "$student_id": {
+        ".validate": "newData.hasChildren(['id', 'name', 'class']) && newData.child('id').val() === $student_id && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 120 && newData.child('class').isString() && newData.child('class').val().length <= 50"
+      }
+    },
+
+    "deleted_students": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "attendance_logs": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true",
+      "$log_id": {
+        ".validate": "newData.hasChildren(['id', 'studentId', 'date', 'status']) && newData.child('studentId').isString() && newData.child('status').isString()"
+      }
+    },
+
+    "matrix_overrides": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "admin_logs": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$log_id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'action', 'timestamp', 'adminName'])"
+      }
+    },
+
+    "admin_profile": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "active_admin_session": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "admins": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "courses": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    }
+  }
+}

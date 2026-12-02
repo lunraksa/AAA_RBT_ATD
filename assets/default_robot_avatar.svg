@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4b5efa"/>
+      <stop offset="100%" stop-color="#2c3de0"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="eyeGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Circular Royal-Blue Background -->
+  <circle cx="100" cy="100" r="100" fill="url(#bgGrad)"/>
+  <circle cx="155" cy="45" r="46" fill="#ffffff" opacity="0.08"/>
+  <circle cx="42" cy="160" r="34" fill="#38bdf8" opacity="0.14"/>
+
+  <!-- Robot Shoulders / Torso -->
+  <path d="M52 195 C52 154, 70 144, 100 144 C130 144, 148 154, 148 195 Z" fill="url(#bodyGrad)"/>
+  <rect x="84" y="160" width="32" height="16" rx="8" fill="#1e293b"/>
+  <circle cx="94" cy="168" r="3.5" fill="#22d3ee"/>
+  <circle cx="106" cy="168" r="3.5" fill="#4ade80"/>
+
+  <!-- Neck -->
+  <rect x="90" y="132" width="20" height="16" rx="6" fill="#94a3b8"/>
+
+  <!-- Antenna -->
+  <line x1="100" y1="34" x2="100" y2="54" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="100" cy="30" r="9" fill="#38bdf8"/>
+  <circle cx="97" cy="27" r="3" fill="#ffffff" opacity="0.85"/>
+
+  <!-- Robot Ears / Headphones -->
+  <rect x="34" y="80" width="16" height="36" rx="8" fill="#38bdf8"/>
+  <rect x="150" y="80" width="16" height="36" rx="8" fill="#38bdf8"/>
+  <rect x="38" y="87" width="8" height="22" rx="4" fill="#0284c7"/>
+  <rect x="154" y="87" width="8" height="22" rx="4" fill="#0284c7"/>
+
+  <!-- Robot Head -->
+  <rect x="46" y="52" width="108" height="86" rx="32" fill="url(#headGrad)"/>
+
+  <!-- Head Highlight -->
+  <path d="M68 60 H132" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Dark Visor Screen -->
+  <rect x="58" y="70" width="84" height="50" rx="20" fill="url(#visorGrad)"/>
+
+  <!-- Glowing Cute Robot Eyes -->
+  <ellipse cx="81" cy="92" rx="9" ry="11" fill="url(#eyeGlow)"/>
+  <ellipse cx="119" cy="92" rx="9" ry="11" fill="url(#eyeGlow)"/>
+  <circle cx="78" cy="88" r="3" fill="#ffffff"/>
+  <circle cx="116" cy="88" r="3" fill="#ffffff"/>
+
+  <!-- Friendly Smile -->
+  <path d="M90 107 Q100 115 110 107" fill="none" stroke="#67e8f9" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Subtle Cheek Blushes -->
+  <ellipse cx="67" cy="105" rx="4.5" ry="2.5" fill="#f472b6" opacity="0.45"/>
+  <ellipse cx="133" cy="105" rx="4.5" ry="2.5" fill="#f472b6" opacity="0.45"/>
+</svg>

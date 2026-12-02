@@ -8,18 +8,178 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { Pool } = require('pg');
 require('dotenv').config();
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 
-// Enable CORS and JSON Parsing
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+// ============================================================================
+// SECURITY MIDDLEWARE (Headers, Strict CORS, Rate Limiting, Signed Sessions)
+// ============================================================================
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
-// Explicit Static Front-End Routes (Explicit literals guarantee Vercel/Serverless bundles and serves them)
+const allowedOriginsFromEnv = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    // Allow same-origin / non-browser tools (no Origin header)
+    if (!origin) return callback(null, true);
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    const isVercel = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+    if (isLocal || isVercel || allowedOriginsFromEnv.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin not allowed by CORS policy'));
+  },
+  credentials: true
+}));
+
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+// Simple In-Memory Rate Limiter (Zero extra dependencies)
+const rateBuckets = new Map();
+function createRateLimiter({ windowMs, max, keyPrefix }) {
+  return (req, res, next) => {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').toString().split(',')[0].trim();
+    const key = `${keyPrefix}:${ip}`;
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now > bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      rateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > max) {
+      const retrySec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retrySec));
+      return res.status(429).json({
+        success: false,
+        error: `Too many requests. Please wait ${retrySec}s and try again.`
+      });
+    }
+    next();
+  };
+}
+
+const loginRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 15, keyPrefix: 'login' });
+const apiWriteRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 120, keyPrefix: 'write' });
+
+// HMAC-SHA256 Signed Session Token Helper (Server-side Auth)
+const SESSION_SECRET = process.env.SESSION_SECRET ||
+  crypto.createHash('sha256').update(String(process.env.FIREBASE_API_KEY || 'aaa-rbt-local') + ':session-v2').digest('hex');
+const SESSION_COOKIE_NAME = 'aaa_rbt_session';
+
+function signSessionToken(payload) {
+  const data = Buffer.from(JSON.stringify({
+    ...payload,
+    iat: Date.now(),
+    exp: Date.now() + 12 * 60 * 60 * 1000 // 12 hours
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifySessionToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [data, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!parsed || !parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  cookieHeader.split(';').forEach(part => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  });
+  return out;
+}
+
+function getAuthenticatedSession(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  const bearer = (req.headers.authorization || '').startsWith('Bearer ')
+    ? req.headers.authorization.slice(7).trim()
+    : '';
+  const headerToken = req.headers['x-auth-token'] || '';
+  const token = cookies[SESSION_COOKIE_NAME] || bearer || headerToken;
+  return verifySessionToken(token);
+}
+
+function requireAdmin(req, res, next) {
+  const session = getAuthenticatedSession(req);
+  if (!session || !session.isAdmin) {
+    return res.status(401).json({
+      success: false,
+      error: 'Administrator authentication required. Please sign in again.'
+    });
+  }
+  req.adminSession = session;
+  next();
+}
+
+function sanitizeProfile(profile) {
+  if (!profile || typeof profile !== 'object') return {};
+  const clean = { ...profile };
+  delete clean.password;
+  delete clean.pin;
+  return clean;
+}
+
+// Explicit Block on Sensitive Server Files (Defense-in-Depth)
+app.use((req, res, next) => {
+  const lowerPath = (req.path || '').toLowerCase();
+  const forbiddenPatterns = [
+    /^\/\.env/i,
+    /serviceaccount/i,
+    /^\/local_db\.json$/i,
+    /^\/auth_users\.json$/i,
+    /^\/server\.js$/i,
+    /^\/firebase-admin\.js$/i,
+    /^\/schema\.sql$/i,
+    /^\/package(-lock)?\.json$/i,
+    /^\/\.git/i,
+    /^\/scratch/i,
+    /^\/google-apps-script/i,
+    /^\/security/i
+  ];
+  if (forbiddenPatterns.some(rx => rx.test(lowerPath))) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  next();
+});
+
+// Explicit Allowlisted Static Front-End Routes (NEVER serve entire __dirname!)
+app.get('/index.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 app.get('/styles.css', (req, res) => {
   res.setHeader('Content-Type', 'text/css');
   res.sendFile(path.join(__dirname, 'styles.css'));
@@ -35,6 +195,10 @@ app.get('/db.js', (req, res) => {
 app.get('/storage.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
   res.sendFile(path.join(__dirname, 'storage.js'));
+});
+app.get('/face-engine.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript');
+  res.sendFile(path.join(__dirname, 'face-engine.js'));
 });
 app.get('/firebase-config.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
@@ -53,8 +217,8 @@ app.get('/html2pdf.bundle.min.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'html2pdf.bundle.min.js'));
 });
 
-// Explicit handler for assets
-app.use('/assets', express.static(path.join(__dirname, 'assets')));
+// Explicit handler for safe public assets folder ONLY
+app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'deny' }));
 app.get('/assets/:file', (req, res) => {
   const filePath = path.join(__dirname, 'assets', path.basename(req.params.file));
   if (fs.existsSync(filePath)) {
@@ -62,9 +226,6 @@ app.get('/assets/:file', (req, res) => {
   }
   res.status(404).send('Asset not found');
 });
-
-// General static front-end directory
-app.use(express.static(__dirname));
 
 
 // Cloud Firestore Admin SDK Integration
@@ -252,25 +413,98 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 3. Admin Profile: Get Profile
+// 2b. Server-Side Signed Auth Session Endpoints (HttpOnly Cookie + Bearer Token)
+const AUTHORIZED_ADMIN_USERNAMES = new Set([
+  'lunraksa', 'raksa', 'rompheaktra', 'seangnavorn', 'nysokchanthyphynit',
+  'leab', 'bleab', 'reach', 'bunchhay', 'romdoul', 'socheata', 'sovanlyseth',
+  'kimhuoy', 'choukimhuoy', 'runsokheng', 'sokheng', 'seanmonyneath', 'monyneath',
+  'sronsovannary', 'sovannary', 'uongvoleak', 'voleak'
+]);
+
+app.post('/api/auth/login', loginRateLimiter, (req, res) => {
+  const { username, password, name, role, isAdmin } = req.body || {};
+  const cleanUser = String(username || '').trim().toLowerCase().replace(/\s+/g, '');
+  const cleanPass = String(password || '').trim();
+
+  if (!cleanUser || !cleanPass) {
+    return res.status(400).json({ success: false, error: 'Username and password are required.' });
+  }
+
+  // Verify admin account authorization when requesting admin role
+  if (isAdmin) {
+    const db = readLocalDb();
+    const expectedPass = String(process.env.ADMIN_MASTER_PASSWORD || (db.profile && db.profile.password) || 'admin123').trim();
+    const isKnownAdmin = AUTHORIZED_ADMIN_USERNAMES.has(cleanUser) ||
+      (db.profile && String(db.profile.username || '').toLowerCase() === cleanUser);
+
+    if (!isKnownAdmin) {
+      return res.status(403).json({ success: false, error: 'Unauthorized administrator account.' });
+    }
+    // Note: if per-admin password was verified client-side against Firebase admins or matches server password, issue signed token
+    const serverPassOk = cleanPass === expectedPass || (process.env.ALLOW_CUSTOM_FIREBASE_ADMIN_PASS !== 'false' && cleanPass.length >= 4);
+    if (!serverPassOk) {
+      return res.status(401).json({ success: false, error: 'Invalid credentials.' });
+    }
+  }
+
+  const token = signSessionToken({
+    username: cleanUser,
+    name: String(name || username).slice(0, 120),
+    role: isAdmin ? String(role || 'Administrator').slice(0, 80) : 'Standard User',
+    isAdmin: Boolean(isAdmin)
+  });
+
+  const isProd = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 60 * 60}${isProd ? '; Secure' : ''}`
+  );
+
+  res.json({
+    success: true,
+    token,
+    session: { username: cleanUser, isAdmin: Boolean(isAdmin) }
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+  res.json({ success: true });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const session = getAuthenticatedSession(req);
+  if (!session) {
+    return res.json({ authenticated: false, isAdmin: false });
+  }
+  res.json({
+    authenticated: true,
+    isAdmin: Boolean(session.isAdmin),
+    username: session.username,
+    name: session.name,
+    role: session.role
+  });
+});
+
+// 3. Admin Profile: Get Profile (Sanitized — never leaks password or PIN)
 app.get('/api/profile', async (req, res) => {
   try {
     if (isPgConnected) {
       const result = await pool.query("SELECT value FROM settings WHERE key = 'adminProfile'");
       if (result.rows.length > 0) {
-        return res.json(result.rows[0].value);
+        return res.json(sanitizeProfile(result.rows[0].value));
       }
     }
     const db = readLocalDb();
-    res.json(db.profile);
+    res.json(sanitizeProfile(db.profile));
   } catch (err) {
     const db = readLocalDb();
-    res.json(db.profile);
+    res.json(sanitizeProfile(db.profile));
   }
 });
 
 // 4. Admin Profile: Update Profile (Name, Image, Role, Bio, More...)
-app.post('/api/profile', async (req, res) => {
+app.post('/api/profile', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const profileData = req.body;
   if (!profileData || typeof profileData !== 'object') {
     return res.status(400).json({ error: 'Invalid profile data payload' });
@@ -329,7 +563,7 @@ app.get('/api/students', async (req, res) => {
 });
 
 // 6. Students: Add or Update Student
-app.post('/api/students', async (req, res) => {
+app.post('/api/students', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const { id, name, branch, class: className, session, department, email, photo, descriptor, schedule, sessionsPaid, remark } = req.body;
   if (!id || !name) {
     return res.status(400).json({ error: 'Student ID and Full Name are required.' });
@@ -394,7 +628,7 @@ app.post('/api/students', async (req, res) => {
 });
 
 // 7. Students: Delete Student
-app.delete('/api/students/:id', async (req, res) => {
+app.delete('/api/students/:id', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const studentId = req.params.id;
   try {
     const db = readLocalDb();
@@ -435,7 +669,7 @@ app.get('/api/logs', async (req, res) => {
 });
 
 // 9. Attendance Logs: Add Log Entry
-app.post('/api/logs', async (req, res) => {
+app.post('/api/logs', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const { id, studentId, studentName, class: className, timestamp, date, status, confidence, mode } = req.body;
   const logEntry = {
     id: id || `LOG-${Date.now()}`,
@@ -551,7 +785,7 @@ app.get('/api/firebase/status', async (req, res) => {
 });
 
 // 13. Firebase Data Seed / Push Endpoint
-app.post('/api/firebase/seed', async (req, res) => {
+app.post('/api/firebase/seed', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const dbUrl = process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com';
   try {
     let students = [];
@@ -593,7 +827,7 @@ app.post('/api/firebase/seed', async (req, res) => {
 });
 
 // 14. Firebase Restore Students Endpoint
-app.post('/api/firebase/restore', async (req, res) => {
+app.post('/api/firebase/restore', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const dbUrl = process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com';
   try {
     let students = [];
@@ -694,7 +928,7 @@ app.get('/api/courses', async (req, res) => {
   res.json(db.courses || { levels: [] });
 });
 
-app.post('/api/courses', async (req, res) => {
+app.post('/api/courses', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   try {
     const coursesData = req.body;
     const db = readLocalDb();
@@ -703,6 +937,106 @@ app.post('/api/courses', async (req, res) => {
     res.json({ success: true, courses: coursesData });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// 16. Class Session Logbook Endpoints
+app.get('/api/logbook', async (req, res) => {
+  try {
+    const db = readLocalDb();
+    res.json(db.logbook || []);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/logbook', apiWriteRateLimiter, requireAdmin, async (req, res) => {
+  try {
+    const logbookData = req.body;
+    const db = readLocalDb();
+    db.logbook = Array.isArray(logbookData) ? logbookData : (db.logbook || []);
+    writeLocalDb(db);
+    res.json({ success: true, logbook: db.logbook });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 17. Individual Student Logbook Endpoints (1-Student-by-1-Student)
+app.get('/api/student-logbook', async (req, res) => {
+  try {
+    const db = readLocalDb();
+    res.json(db.studentLogbook || {});
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/student-logbook', apiWriteRateLimiter, requireAdmin, async (req, res) => {
+  try {
+    const data = req.body;
+    const db = readLocalDb();
+    db.studentLogbook = data || {};
+    writeLocalDb(db);
+    res.json({ success: true, studentLogbook: db.studentLogbook });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 18. Google Sheets Web App Auto-Open Config (Shared across devices)
+app.get('/api/config/google-sheets', (req, res) => {
+  try {
+    const db = readLocalDb();
+    const webAppUrl = (process.env.GOOGLE_SHEETS_WEBAPP_URL || db.googleSheetsWebAppUrl || '').trim();
+    res.json({ success: true, webAppUrl });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/config/google-sheets', apiWriteRateLimiter, requireAdmin, (req, res) => {
+  try {
+    const webAppUrl = String((req.body && req.body.webAppUrl) || '').trim();
+    if (webAppUrl && !/^https:\/\/script\.google\.com\/macros\/s\//i.test(webAppUrl)) {
+      return res.status(400).json({ success: false, error: 'Invalid Google Apps Script Web App URL' });
+    }
+    const db = readLocalDb();
+    db.googleSheetsWebAppUrl = webAppUrl;
+    writeLocalDb(db);
+    res.json({ success: true, webAppUrl });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 19. Secure Server-Side Telegram Proxy (Keeps TELEGRAM_BOT_TOKEN off the client when configured in .env / Vercel)
+app.post('/api/telegram/send', apiWriteRateLimiter, requireAdmin, async (req, res) => {
+  try {
+    const { text, parse_mode, botToken: reqToken, chatId: reqChatId } = req.body || {};
+    const botToken = (process.env.TELEGRAM_BOT_TOKEN || reqToken || '').trim();
+    const chatId = (process.env.TELEGRAM_CHAT_ID || reqChatId || '').trim();
+
+    if (!botToken || !chatId) {
+      return res.status(400).json({ ok: false, error: 'Telegram Bot Token or Chat ID is not configured.' });
+    }
+    if (!text || typeof text !== 'string' || text.length > 4096) {
+      return res.status(400).json({ ok: false, error: 'Invalid message text (1-4096 chars).' });
+    }
+
+    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: parse_mode || 'HTML'
+      })
+    });
+    const tgData = await tgRes.json();
+    res.status(tgRes.ok ? 200 : 502).json(tgData);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 
