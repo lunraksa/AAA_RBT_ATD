@@ -322,6 +322,37 @@ class AttendanceApp {
     if (heroStatsGrid) {
       heroStatsGrid.style.display = (this.currentTab === 'students') ? '' : 'none';
     }
+
+    // 4. Inject native-feel Mobile Bottom Navigation Bar (shown on <= 768px via CSS)
+    if (!document.getElementById('mobileBottomNav')) {
+      const bnav = document.createElement('nav');
+      bnav.id = 'mobileBottomNav';
+      bnav.className = 'mobile-bottom-nav';
+      bnav.setAttribute('aria-label', 'Mobile quick navigation');
+      bnav.innerHTML = `
+        <button type="button" class="mobile-bnav-btn active" data-tab="checkin" onclick="app.switchTab('checkin')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Check in</span>
+        </button>
+        <button type="button" class="mobile-bnav-btn" data-tab="students" onclick="app.switchTab('students')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Roster</span>
+        </button>
+        <button type="button" class="mobile-bnav-btn" data-tab="analytics" onclick="app.switchTab('analytics')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="mobile-bnav-btn" data-tab="settings" onclick="app.switchTab('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button type="button" class="mobile-bnav-btn" data-tab="__menu" onclick="app.toggleMobileSidebar()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <span>More</span>
+        </button>
+      `;
+      document.body.appendChild(bnav);
+    }
   }
 
   // Real-Time Live Clock & Date Widget
@@ -1058,7 +1089,7 @@ class AttendanceApp {
     this.currentTab = tabId;
     this.closeMobileSidebar();
 
-    document.querySelectorAll('.nav-tab-btn, .tab-btn').forEach(btn => {
+    document.querySelectorAll('.nav-tab-btn, .tab-btn, .mobile-bnav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
 
@@ -8298,7 +8329,7 @@ class AttendanceApp {
         branches.map(b => `<option value="${this.escapeHtml(b)}" ${prefs.defaultBranch === b ? 'selected' : ''}>${this.escapeHtml(b)}</option>`).join('');
 
       bodyHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.2rem;">
+        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
           <div class="dd-panel-card">
             <div class="dd-panel-head" style="margin-bottom:1rem;">
               <div>
@@ -8406,7 +8437,7 @@ class AttendanceApp {
       }).join('');
 
       bodyHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.2rem;">
+        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
           <div class="dd-panel-card">
             <div class="dd-panel-head" style="margin-bottom:0.9rem;">
               <div>
@@ -8478,7 +8509,7 @@ class AttendanceApp {
       `).join('');
 
       bodyHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.2rem;">
+        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
           <div class="dd-panel-card">
             <div class="dd-panel-head" style="margin-bottom:1rem;">
               <div>
@@ -8538,7 +8569,7 @@ class AttendanceApp {
       `;
     } else if (activeSub === 'integrations') {
       bodyHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.2rem;">
+        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
           <div class="dd-panel-card">
             <div class="dd-panel-head" style="margin-bottom:0.9rem;">
               <div>
@@ -8628,7 +8659,7 @@ class AttendanceApp {
       // backup & diagnostics
       const defaultArchiveDate = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
       bodyHtml = `
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.2rem;">
+        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
           <div class="dd-panel-card">
             <div class="dd-panel-head" style="margin-bottom:0.9rem;">
               <div>
@@ -8728,7 +8759,7 @@ class AttendanceApp {
         </button>
       </div>
 
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+      <div class="settings-subtabs-bar" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.25rem;">
         ${tabButtonsHtml}
       </div>
 
