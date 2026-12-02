@@ -791,21 +791,8 @@ class StorageManager {
 
   initStorage() {
     try {
-      // One-time complete roster purge to delete all previous/seed students as requested
-      if (!localStorage.getItem('face_attendance_roster_purged_v4')) {
-        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
-        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
-        localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify([]));
-        localStorage.removeItem('face_attendance_11week');
-        localStorage.setItem('face_attendance_roster_purged_v4', 'true');
-        if (window.firebaseClient && window.firebaseClient.db) {
-          try {
-            window.firebaseClient.db.ref('students').remove();
-            window.firebaseClient.db.ref('attendance_logs').remove();
-            window.firebaseClient.db.ref('matrix_overrides').remove();
-          } catch (e) { }
-        }
-      }
+      // Safety: Never auto-purge Firebase/localStorage on fresh browsers or new domains!
+      localStorage.setItem('face_attendance_roster_purged_v4', 'true');
 
       let storedStudents = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS));
       if (!storedStudents || !Array.isArray(storedStudents)) {
