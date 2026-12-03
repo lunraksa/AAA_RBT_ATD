@@ -536,15 +536,14 @@ class AttendanceApp {
       bell.id = 'mobileBellBtn';
       bell.type = 'button';
       bell.className = 'mobile-bell-btn';
-      bell.title = 'Daily Attendance Report';
-      bell.setAttribute('aria-label', 'Daily Attendance Report');
+      bell.title = 'Login Notifications';
+      bell.setAttribute('aria-label', 'Login Notifications');
       bell.innerHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span class="mobile-bell-dot"></span>
+        <span id="mobileBellDot" class="mobile-bell-dot" style="display:none;"></span>
       `;
       bell.addEventListener('click', () => {
-        const repBtn = document.getElementById('openReportModalBtn');
-        if (repBtn) repBtn.click();
+        this.openLoginNotificationsModal();
       });
       const profileBtn = document.getElementById('userProfileBtn');
       if (profileBtn && profileBtn.parentNode === topNavRight) {
@@ -552,6 +551,7 @@ class AttendanceApp {
       } else {
         topNavRight.appendChild(bell);
       }
+      this.updateLoginNotificationBell();
     }
 
     const mainContent = document.querySelector('.main-content');
@@ -2740,12 +2740,25 @@ class AttendanceApp {
         this.showToast('Signed in as User', `Signed in as ${session.name} (Read-Only Mode)`, 'info');
       }
 
+      const loginAction = session.isAdmin ? 'ADMIN_LOGIN' : 'USER_LOGIN';
+      const loginMessage = `${session.name} signed into the system as ${session.role}.`;
+
+      this.recordLocalLoginNotification({
+        action: loginAction,
+        details: loginMessage,
+        adminName: session.name,
+        adminRole: session.role,
+        username: cleanUser,
+        isAdmin: session.isAdmin,
+        status: 'ONLINE'
+      });
+
       if (window.firebaseClient) {
         try {
           window.firebaseClient.setActiveAdmin(session);
           window.firebaseClient.logAdminActivity(
-            'ADMIN_LOGIN',
-            `${session.name} signed into the system as ${session.role}.`,
+            loginAction,
+            loginMessage,
             { username: cleanUser, adminName: session.name, adminRole: session.role, isAdmin: session.isAdmin, status: 'ONLINE' }
           );
         } catch (fbErr) {
@@ -3120,6 +3133,15 @@ class AttendanceApp {
       fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => { });
     } catch (e) { }
 
+    this.recordLocalLoginNotification({
+      action: 'ADMIN_LOGOUT',
+      details: `${adminName} signed out of the system.`,
+      adminName: adminName,
+      adminRole: (currentSession && currentSession.role) || 'Account',
+      isAdmin: currentSession ? currentSession.isAdmin !== false : true,
+      status: 'OFFLINE'
+    });
+
     if (window.firebaseClient) {
       try {
         window.firebaseClient.clearActiveAdmin();
@@ -3349,16 +3371,257 @@ class AttendanceApp {
     }).join('');
   }
 
-  // Update admin logs badge count
+  // Update admin logs badge count & live login notification bell
   updateAdminLogsBadge(count) {
     const badge = document.getElementById('adminLogsCountBadge');
-    if (!badge) return;
-    if (typeof count === 'number') {
-      badge.textContent = count;
-    } else if (window.storageManager && window.storageManager.getAdminLogs) {
-      const logs = window.storageManager.getAdminLogs();
-      badge.textContent = logs.length || 0;
+    if (badge) {
+      if (typeof count === 'number') {
+        badge.textContent = count;
+      } else if (window.storageManager && window.storageManager.getAdminLogs) {
+        const logs = window.storageManager.getAdminLogs();
+        badge.textContent = logs.length || 0;
+      }
     }
+    this.updateLoginNotificationBell();
+  }
+
+  recordLocalLoginNotification(entry) {
+    if (!window.storageManager || !window.storageManager.getAdminLogs || !window.storageManager.saveAdminLogs) return;
+    try {
+      const logs = window.storageManager.getAdminLogs() || [];
+      const nowIso = new Date().toISOString();
+      const item = {
+        id: 'LOG-LOC-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        action: entry.action || 'ADMIN_LOGIN',
+        details: entry.details || '',
+        adminName: entry.adminName || 'User',
+        adminRole: entry.adminRole || '',
+        username: entry.username || '',
+        isAdmin: entry.isAdmin !== false,
+        status: entry.status || 'ONLINE',
+        timestamp: nowIso
+      };
+      const isDup = logs.slice(0, 5).some(l =>
+        l && l.action === item.action && l.details === item.details &&
+        Math.abs(new Date(l.timestamp).getTime() - Date.now()) < 3500
+      );
+      if (!isDup) {
+        logs.unshift(item);
+        window.storageManager.saveAdminLogs(logs.slice(0, 120));
+      }
+      this.updateLoginNotificationBell();
+    } catch (e) { }
+  }
+
+  getLoginNotificationLogs(filterType = 'all') {
+    const allLogs = (window.storageManager && window.storageManager.getAdminLogs)
+      ? (window.storageManager.getAdminLogs() || [])
+      : [];
+    const authActions = ['ADMIN_LOGIN', 'USER_LOGIN', 'ADMIN_LOGOUT', 'LOGIN_FAILED', 'LOGIN_BLOCKED'];
+    const filtered = allLogs.filter(l => {
+      if (!l || !l.action) return false;
+      const act = String(l.action).toUpperCase();
+      if (!authActions.includes(act)) return false;
+      const isUserEvent = act === 'USER_LOGIN' || l.isAdmin === false || String(l.adminRole || '').toLowerCase().includes('user') || String(l.details || '').toLowerCase().includes('standard user');
+      if (filterType === 'admin') return !isUserEvent;
+      if (filterType === 'user') return isUserEvent;
+      return true;
+    });
+
+    const deduped = [];
+    filtered.forEach(item => {
+      const ts = new Date(item.timestamp || 0).getTime();
+      const exists = deduped.some(d =>
+        d.action === item.action &&
+        (d.details || '') === (item.details || '') &&
+        Math.abs(new Date(d.timestamp || 0).getTime() - ts) < 4000
+      );
+      if (!exists) deduped.push(item);
+    });
+    deduped.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+    return deduped;
+  }
+
+  formatNotificationTime(isoStr) {
+    if (!isoStr) return 'Recently';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return 'Recently';
+    const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (diffSec < 60) return `Just now • ${timeStr}`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago • ${timeStr}`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago • ${timeStr}`;
+    return `${dateStr} • ${timeStr}`;
+  }
+
+  updateLoginNotificationBell() {
+    const dot = document.getElementById('mobileBellDot');
+    const seenTs = Number(localStorage.getItem('aaa_rbt_login_notif_seen_ts') || 0);
+    const logs = this.getLoginNotificationLogs('all');
+    const unreadCount = logs.filter(l => new Date(l.timestamp || 0).getTime() > seenTs).length;
+
+    if (dot) {
+      if (unreadCount > 0) {
+        dot.style.display = 'inline-flex';
+        dot.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+      } else {
+        dot.style.display = 'none';
+        dot.textContent = '';
+      }
+    }
+
+    const modal = document.getElementById('loginNotificationsModal');
+    if (modal && modal.classList.contains('active')) {
+      this.renderLoginNotificationsList(this._activeNotifFilter || 'all');
+    }
+  }
+
+  openLoginNotificationsModal() {
+    let modal = document.getElementById('loginNotificationsModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'loginNotificationsModal';
+      modal.className = 'login-notif-overlay';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'loginNotifTitle');
+      modal.innerHTML = `
+        <div class="login-notif-card">
+          <div class="login-notif-header">
+            <div class="login-notif-head-left">
+              <span class="login-notif-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <div>
+                <h3 id="loginNotifTitle">Login Notifications</h3>
+                <p id="loginNotifSub">Live Admin &amp; User sign-in alerts</p>
+              </div>
+            </div>
+            <button type="button" class="login-notif-close" onclick="app.closeLoginNotificationsModal()" aria-label="Close notifications">✕</button>
+          </div>
+
+          <div class="login-notif-filters">
+            <button type="button" class="ln-filter-btn active" data-ln-filter="all" onclick="app.setLoginNotifFilter('all')">All</button>
+            <button type="button" class="ln-filter-btn" data-ln-filter="admin" onclick="app.setLoginNotifFilter('admin')">Admin</button>
+            <button type="button" class="ln-filter-btn" data-ln-filter="user" onclick="app.setLoginNotifFilter('user')">User</button>
+            <button type="button" class="ln-mark-read-btn" onclick="app.markLoginNotificationsRead()">Mark Read</button>
+          </div>
+
+          <div id="loginNotifList" class="login-notif-list"></div>
+
+          <div class="login-notif-footer">
+            <button type="button" class="ln-view-logs-btn" onclick="app.closeLoginNotificationsModal(); app.switchTab('logs'); if (typeof app.switchLogsView === 'function') app.switchLogsView('admin');">
+              View Full Activity Logs →
+            </button>
+          </div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.closeLoginNotificationsModal();
+      });
+      document.body.appendChild(modal);
+    }
+
+    this._activeNotifFilter = 'all';
+    this.renderLoginNotificationsList('all');
+    requestAnimationFrame(() => modal.classList.add('active'));
+
+    try {
+      localStorage.setItem('aaa_rbt_login_notif_seen_ts', String(Date.now()));
+    } catch (e) { }
+    const dot = document.getElementById('mobileBellDot');
+    if (dot) {
+      dot.style.display = 'none';
+      dot.textContent = '';
+    }
+  }
+
+  closeLoginNotificationsModal() {
+    const modal = document.getElementById('loginNotificationsModal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  setLoginNotifFilter(filterType) {
+    this._activeNotifFilter = filterType || 'all';
+    const modal = document.getElementById('loginNotificationsModal');
+    if (modal) {
+      modal.querySelectorAll('.ln-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lnFilter === this._activeNotifFilter);
+      });
+    }
+    this.renderLoginNotificationsList(this._activeNotifFilter);
+  }
+
+  markLoginNotificationsRead() {
+    try {
+      localStorage.setItem('aaa_rbt_login_notif_seen_ts', String(Date.now()));
+    } catch (e) { }
+    this.updateLoginNotificationBell();
+    this.renderLoginNotificationsList(this._activeNotifFilter || 'all');
+  }
+
+  renderLoginNotificationsList(filterType = 'all') {
+    const listEl = document.getElementById('loginNotifList');
+    if (!listEl) return;
+
+    const seenTs = Number(localStorage.getItem('aaa_rbt_login_notif_seen_ts') || 0);
+    const items = this.getLoginNotificationLogs(filterType).slice(0, 30);
+
+    if (items.length === 0) {
+      listEl.innerHTML = `
+        <div class="ln-empty-state">
+          <div class="ln-empty-icon">🔔</div>
+          <strong>No login notifications yet</strong>
+          <p>Admin and User login messages will appear here automatically.</p>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => {
+      const act = String(item.action || '').toUpperCase();
+      const isUser = act === 'USER_LOGIN' || item.isAdmin === false || String(item.adminRole || '').toLowerCase().includes('user');
+      const isFail = act === 'LOGIN_FAILED' || act === 'LOGIN_BLOCKED';
+      const isLogout = act === 'ADMIN_LOGOUT';
+      const isUnread = new Date(item.timestamp || 0).getTime() > seenTs;
+
+      let pillClass = 'admin';
+      let pillLabel = 'Admin Login';
+      let iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+
+      if (isFail) {
+        pillClass = 'danger';
+        pillLabel = act === 'LOGIN_BLOCKED' ? 'Blocked' : 'Failed Login';
+        iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      } else if (isLogout) {
+        pillClass = 'neutral';
+        pillLabel = 'Signed Out';
+        iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+      } else if (isUser) {
+        pillClass = 'user';
+        pillLabel = 'User Login';
+        iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+      }
+
+      const actor = item.adminName || item.targetAdmin || item.attemptedUsername || 'System User';
+      const msg = item.details || `${actor} (${pillLabel})`;
+      const timeLabel = this.formatNotificationTime(item.timestamp);
+
+      return `
+        <div class="ln-item ${pillClass} ${isUnread ? 'unread' : ''}">
+          <span class="ln-item-icon ${pillClass}" aria-hidden="true">${iconSvg}</span>
+          <div class="ln-item-body">
+            <div class="ln-item-top">
+              <strong class="ln-item-actor">${this.escapeHtml(actor)}</strong>
+              <span class="ln-item-pill ${pillClass}">${pillLabel}</span>
+            </div>
+            <p class="ln-item-msg">${this.escapeHtml(msg)}</p>
+            <span class="ln-item-time">${this.escapeHtml(timeLabel)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   // Keep login form private and secure without exposing admin names
