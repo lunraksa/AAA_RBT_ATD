@@ -368,6 +368,7 @@ class AttendanceApp {
       const banner = document.createElement('div');
       banner.id = 'mobilePageBanner';
       banner.className = 'mobile-page-banner';
+      banner.style.display = (this.currentTab === 'checkin') ? '' : 'none';
       banner.innerHTML = `
         <div class="mobile-page-banner-left">
           <h2 id="mobileBannerTitle">AAA Robotics Attendance</h2>
@@ -1183,6 +1184,12 @@ class AttendanceApp {
     const heroStatsGrid = document.querySelector('.pro-stats-grid');
     if (heroStatsGrid) {
       heroStatsGrid.style.display = (tabId === 'students') ? '' : 'none';
+    }
+
+    // Show mobile page banner (AAA Robotics Attendance + Live Clock + Daily Report) ONLY on Home (checkin) tab
+    const mobilePageBanner = document.getElementById('mobilePageBanner');
+    if (mobilePageBanner) {
+      mobilePageBanner.style.display = (tabId === 'checkin') ? '' : 'none';
     }
 
     if (tabId === 'checkin') {
