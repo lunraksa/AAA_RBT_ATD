@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_hide_analytics_btns">
+  <link rel="stylesheet" href="styles.css?v=20261203_logo_home">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -257,7 +257,9 @@
     <!-- LEFT SIDEBAR -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
-        <div style="display:flex; align-items:center; gap:0.75rem;">
+        <div class="brand-home-trigger" role="button" tabindex="0" onclick="app.goHome()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.goHome();}"
+          title="Go to Home Page" style="display:flex; align-items:center; gap:0.75rem; cursor:pointer;">
           <img src="assets/robot_badge.png"
             style="width:48px; height:48px; border-radius:12px; object-fit:contain; box-shadow:0 3px 10px rgba(220,38,38,0.3);"
             alt="Robotics Logo" onerror="this.src='assets/robot_logo.svg'" />
@@ -325,7 +327,9 @@
             <span></span>
             <span></span>
           </button>
-          <div class="top-navbar-title">
+          <div class="top-navbar-title brand-home-trigger" role="button" tabindex="0" onclick="app.goHome()"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.goHome();}"
+            title="Go to Home Page" style="cursor:pointer;">
             <h2 class="title-text-full">AAA Robotics Attendance</h2>
             <h2 class="title-text-short">AAA RBT</h2>
             <div id="topLiveClock"
@@ -2641,8 +2645,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_hide_analytics_btns"></script>
-    <script src="app.js?v=20261203_hide_analytics_btns"></script>
+    <script src="storage.js?v=20261203_logo_home"></script>
+    <script src="app.js?v=20261203_logo_home"></script>
 </body>
 
 </html>

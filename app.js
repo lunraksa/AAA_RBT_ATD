@@ -519,7 +519,11 @@ class AttendanceApp {
     if (topNavLeft && !document.getElementById('mobileBrandChip')) {
       const chip = document.createElement('div');
       chip.id = 'mobileBrandChip';
-      chip.className = 'mobile-brand-chip';
+      chip.className = 'mobile-brand-chip brand-home-trigger';
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('tabindex', '0');
+      chip.setAttribute('title', 'Go to Home Page');
+      chip.setAttribute('aria-label', 'AAA RBT — Go to Home Page');
       chip.innerHTML = `
         <img src="assets/robot_badge.png" alt="AAA RBT" onerror="this.src='assets/robot_logo.svg'" />
         <div class="mobile-brand-chip-text">
@@ -527,6 +531,13 @@ class AttendanceApp {
           <span>Robotics System</span>
         </div>
       `;
+      chip.addEventListener('click', () => this.goHome());
+      chip.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.goHome();
+        }
+      });
       topNavLeft.appendChild(chip);
     }
 
@@ -1356,6 +1367,19 @@ class AttendanceApp {
     const backdrop = document.getElementById('sidebarBackdrop');
     if (sidebar) sidebar.classList.remove('active');
     if (backdrop) backdrop.classList.remove('active');
+  }
+
+  // Navigate cleanly to Home (Check-in) page when clicking system logo or name
+  goHome() {
+    this.switchTab('checkin');
+    this.closeMobileSidebar();
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const mainContent = document.querySelector('.main-content');
+      if (mainContent) mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
   }
 
   // Navigation Tab Switching

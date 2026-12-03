@@ -10849,6 +10849,19 @@ body,
   display: none !important;
 }
 
+/* Clickable System Logo & Name -> Go Home */
+.brand-home-trigger {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.brand-home-trigger:active {
+  opacity: 0.78;
+  transform: scale(0.97);
+}
+
 /* Fix Student Count by Level & Program Modal Dropdown Contrast (Desktop & Mobile) */
 #levelCountBranchFilter,
 #levelCountDayFilter {
