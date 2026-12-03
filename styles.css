@@ -5942,25 +5942,56 @@ body,
     height: 32px !important;
   }
 
-  /* Sub-Header Page Banner: AAA Robotics Attendance + Live Clock */
+  /* Sub-Header Page Banner: AAA Robotics Attendance + Live Clock + Daily Report Pill */
   .mobile-page-banner {
-    display: block !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     margin: 0.05rem 0 0.75rem 0.1rem;
+  }
+
+  .mobile-page-banner-left {
+    min-width: 0;
   }
 
   .mobile-page-banner h2 {
     font-family: var(--font-display) !important;
-    font-size: 1.08rem !important;
+    font-size: 1.02rem !important;
     font-weight: 800 !important;
     color: #0f172a !important;
-    margin: 0 0 0.15rem 0 !important;
+    margin: 0 0 0.12rem 0 !important;
     letter-spacing: -0.02em;
   }
 
   #mobileLiveClock {
-    font-size: 0.71rem;
+    font-size: 0.69rem;
     font-weight: 600;
     color: #64748b;
+  }
+
+  .mobile-daily-report-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    height: 32px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%);
+    color: #ffffff;
+    font-family: var(--font-main);
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(52, 70, 234, 0.28);
+  }
+
+  .mobile-daily-report-pill svg {
+    width: 13px;
+    height: 13px;
   }
 
   /* Hero KPI Banner: Full-Width Royal Blue Top Card + 3-Col Single-Row White Cards (Students tab only) */
@@ -6299,6 +6330,321 @@ body,
   .mobile-bnav-btn.active::after {
     display: none !important;
   }
+
+  /* ========================================================================
+     STUDENT LIST ATTENDANCE MATRIX MOBILE MOCKUP (#matrix-pane)
+     ======================================================================== */
+  #matrix-pane .pro-card {
+    padding: 0.9rem 0.85rem !important;
+    border-radius: 22px !important;
+  }
+
+  #matrix-pane .pro-card-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.7rem !important;
+    border-bottom: none !important;
+    padding-bottom: 0.25rem !important;
+    margin-bottom: 0.55rem !important;
+  }
+
+  #matrix-pane .pro-card-header h3 {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+
+  .matrix-title-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #eef2ff;
+    color: #3446ea;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .matrix-title-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  #matrix-pane .pro-card-header > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+  }
+
+  #matrix-pane .pro-card-header > div:last-child > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.2rem !important;
+    width: 100% !important;
+  }
+
+  #matrix-pane .pro-card-header label {
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+  }
+
+  #matrixBranchFilter,
+  #weekendDayFilter,
+  #matrixStartDatePicker {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 11px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #0f172a !important;
+    padding: 0.35rem 0.65rem !important;
+  }
+
+  #export11WeekCsvBtn {
+    align-self: flex-end !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 1rem !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 6px 14px rgba(52, 70, 234, 0.28) !important;
+    margin-top: 0.15rem !important;
+  }
+
+  .matrix-legend-bar {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+    background: #f4f6fc !important;
+    border-radius: 12px !important;
+    padding: 0.48rem 0.65rem !important;
+    font-size: 0.65rem !important;
+    color: #475569 !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  .m-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .m-leg-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 0.62rem;
+    font-weight: 800;
+  }
+
+  .m-leg-badge.p { background: #dcfce7; color: #15803d; }
+  .m-leg-badge.l { background: #ffedd5; color: #ea580c; }
+  .m-leg-badge.a { background: #e2e8f0; color: #334155; }
+
+  #matrix-pane .matrix-wrapper {
+    border: 1px solid #edf1f7 !important;
+    border-radius: 16px !important;
+    overflow-x: auto !important;
+    background: #ffffff !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #matrix-pane .matrix-table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    min-width: 520px !important;
+  }
+
+  #matrix-pane .matrix-table thead th {
+    background: #f4f6fc !important;
+    color: #0f172a !important;
+    font-size: 0.66rem !important;
+    font-weight: 800 !important;
+    padding: 0.6rem 0.4rem !important;
+    border-bottom: 1px solid #e8ecf4 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+  }
+
+  #matrix-pane .matrix-table thead th.sticky-col {
+    text-align: left !important;
+    padding-left: 0.65rem !important;
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 4 !important;
+    min-width: 118px !important;
+    max-width: 126px !important;
+  }
+
+  #matrix-pane .matrix-table tbody td {
+    padding: 0.55rem 0.35rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
+
+  #matrix-pane .matrix-table tbody td.sticky-col {
+    text-align: left !important;
+    padding: 0.55rem 0.5rem 0.55rem 0.65rem !important;
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 3 !important;
+    background: #ffffff !important;
+    min-width: 118px !important;
+    max-width: 126px !important;
+    white-space: normal !important;
+    box-shadow: 2px 0 8px rgba(15, 23, 42, 0.03);
+  }
+
+  #matrix-pane .matrix-table tbody td.sticky-col > div:first-child {
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.2 !important;
+  }
+
+  #matrix-pane .matrix-table tbody td.sticky-col > div:last-child {
+    font-size: 0.58rem !important;
+    color: #64748b !important;
+    line-height: 1.25 !important;
+    margin-top: 0.12rem !important;
+  }
+
+  #matrix-pane .week-badge-header {
+    background: transparent !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    font-size: 0.65rem !important;
+    font-weight: 800 !important;
+  }
+
+  #matrix-pane .matrix-cell-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    border-radius: 9px !important;
+    border: none !important;
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+  }
+
+  #matrix-pane .matrix-cell-btn.present {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+  }
+
+  #matrix-pane .matrix-cell-btn.late {
+    background: #ffedd5 !important;
+    color: #ea580c !important;
+  }
+
+  #matrix-pane .matrix-cell-btn.absent {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+  }
+
+  #matrix-pane .matrix-cell-btn.makeup {
+    background: #f3e8ff !important;
+    color: #7e22ce !important;
+  }
+
+  /* Bottom Attendance Summary Card */
+  .mobile-matrix-summary {
+    display: flex !important;
+    align-items: center;
+    gap: 0.7rem;
+    background: #ffffff;
+    border: 1px solid #edf1f7;
+    border-radius: 18px;
+    padding: 0.8rem 0.9rem;
+    margin-top: 0.75rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+
+  .m-sum-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4b5efa, #3446ea);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .m-sum-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .m-sum-body strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 0.14rem;
+  }
+
+  .m-sum-metrics {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.71rem;
+    color: #475569;
+    font-weight: 600;
+  }
+
+  .m-sum-sep {
+    color: #cbd5e1;
+  }
+
+  .m-sum-present {
+    color: #15803d;
+  }
+
+  .m-sum-absent {
+    color: #3446ea;
+  }
+}
+
+.mobile-matrix-summary {
+  display: none;
+}
+
+.matrix-title-icon {
+  display: none;
 }
 
 

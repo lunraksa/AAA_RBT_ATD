@@ -369,10 +369,36 @@ class AttendanceApp {
       banner.id = 'mobilePageBanner';
       banner.className = 'mobile-page-banner';
       banner.innerHTML = `
-        <h2 id="mobileBannerTitle">AAA Robotics Attendance</h2>
-        <div id="mobileLiveClock"></div>
+        <div class="mobile-page-banner-left">
+          <h2 id="mobileBannerTitle">AAA Robotics Attendance</h2>
+          <div id="mobileLiveClock"></div>
+        </div>
+        <button type="button" class="mobile-daily-report-pill" onclick="const b=document.getElementById('openReportModalBtn'); if(b) b.click();">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Daily Report</span>
+        </button>
       `;
       mainContent.insertBefore(banner, mainContent.firstChild);
+    }
+
+    // Add crisp icon to Student List Attendance Matrix title & styled pill legend
+    const matrixPane = document.getElementById('matrix-pane');
+    if (matrixPane && !matrixPane.dataset.mobileMatrixEnhanced) {
+      matrixPane.dataset.mobileMatrixEnhanced = '1';
+      const matrixH3 = matrixPane.querySelector('.pro-card-header h3');
+      if (matrixH3 && !matrixH3.querySelector('.matrix-title-icon')) {
+        matrixH3.insertAdjacentHTML('afterbegin', '<span class="matrix-title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>');
+      }
+      const legendP = matrixPane.querySelector('.pro-card > p');
+      if (legendP) {
+        legendP.classList.add('matrix-legend-bar');
+        legendP.innerHTML = `
+          <span>Click any cell to toggle status:</span>
+          <span class="m-leg-item"><b class="m-leg-badge p">P</b> = Present</span>
+          <span class="m-leg-item"><b class="m-leg-badge l">L</b> = Late</span>
+          <span class="m-leg-item"><b class="m-leg-badge a">A</b> = Absent</span>
+        `;
+      }
     }
 
     // 5. Inject Mobile 5-Tab Bottom Navigation Bar (Home, Students, Reports, Settings, Logout)
@@ -1282,6 +1308,36 @@ class AttendanceApp {
         </tr>
       `;
     }).join('');
+
+    // Render live Attendance Summary card beneath matrix (shown cleanly on mobile)
+    const matrixPane = document.getElementById('matrix-pane');
+    if (matrixPane) {
+      let sumCard = document.getElementById('mobileMatrixSummaryCard');
+      if (!sumCard) {
+        sumCard = document.createElement('div');
+        sumCard.id = 'mobileMatrixSummaryCard';
+        sumCard.className = 'mobile-matrix-summary';
+        matrixPane.appendChild(sumCard);
+      }
+      const totalSt = matrixData.length;
+      const presentSt = matrixData.filter(r => r.presentCount > 0).length;
+      const absentSt = Math.max(0, totalSt - presentSt);
+      sumCard.innerHTML = `
+        <div class="m-sum-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </div>
+        <div class="m-sum-body">
+          <strong>Attendance Summary</strong>
+          <div class="m-sum-metrics">
+            <span>Total Students: <b>${totalSt}</b></span>
+            <span class="m-sum-sep">|</span>
+            <span class="m-sum-present">Present: <b>${presentSt}</b></span>
+            <span class="m-sum-sep">|</span>
+            <span class="m-sum-absent">Absent: <b>${absentSt}</b></span>
+          </div>
+        </div>
+      `;
+    }
   }
 
   toggleMatrixCell(studentId, dateStr, currentStatus) {
