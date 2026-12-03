@@ -70,6 +70,31 @@ class AttendanceApp {
     if (window.storageManager && typeof window.storageManager.syncCoursesFromCloud === 'function') {
       window.storageManager.syncCoursesFromCloud().catch(() => {});
     }
+
+    // Smoothly dismiss branded animated boot splash once system is initialized
+    this.dismissBootSplash();
+  }
+
+  dismissBootSplash() {
+    const splash = document.getElementById('appBootSplash');
+    if (!splash || splash.dataset.dismissed) return;
+    splash.dataset.dismissed = '1';
+
+    if (window.__BOOT_SPLASH_FALLBACK) {
+      clearTimeout(window.__BOOT_SPLASH_FALLBACK);
+      window.__BOOT_SPLASH_FALLBACK = null;
+    }
+
+    // Keep the branded animation visible for a crisp smooth beat (minimum 750ms total)
+    const elapsed = window.__BOOT_SPLASH_START ? (Date.now() - window.__BOOT_SPLASH_START) : 750;
+    const waitMs = Math.max(120, 750 - elapsed);
+
+    setTimeout(() => {
+      splash.classList.add('is-hiding');
+      setTimeout(() => {
+        if (splash && splash.parentNode) splash.remove();
+      }, 450);
+    }, waitMs);
   }
 
   // DealDeck Modern Executive Layout Polish (Light Floating Sidebar + Icons + Dark Quick-Sheet Card)
