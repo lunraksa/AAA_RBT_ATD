@@ -4349,16 +4349,16 @@ class AttendanceApp {
 
     const kpiCardsHTML = `
       <div class="dd-kpi-grid-2x2">
-        <div class="dd-kpi-card featured" onclick="app.openStudentLevelCountModal()" style="cursor:pointer;" title="Click to open Student Level Count & Google Sheet">
+        <div class="dd-kpi-card featured an-kpi-enrolled" onclick="app.openStudentLevelCountModal()" style="cursor:pointer;" title="Click to open Student Level Count & Google Sheet">
           <div class="dd-kpi-top">
-            <div class="dd-kpi-icon">
+            <div class="dd-kpi-icon an-icon-blue">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
               </svg>
             </div>
             <span class="dd-pill green">+${activeProgramsCount} Classes</span>
           </div>
-          <div>
+          <div class="an-kpi-body">
             <div class="dd-kpi-label">Total Enrolled Students</div>
             <div class="dd-kpi-num-row">
               <div class="dd-kpi-val">${totalStudentsCount}</div>
@@ -4367,16 +4367,16 @@ class AttendanceApp {
           </div>
         </div>
 
-        <div class="dd-kpi-card">
+        <div class="dd-kpi-card an-kpi-rate">
           <div class="dd-kpi-top">
-            <div class="dd-kpi-icon">
+            <div class="dd-kpi-icon an-icon-purple">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
               </svg>
             </div>
             <span class="dd-pill green">+${Math.max(88, overallRate)}%</span>
           </div>
-          <div>
+          <div class="an-kpi-body">
             <div class="dd-kpi-label">Attendance Rate</div>
             <div class="dd-kpi-num-row">
               <div class="dd-kpi-val">${Math.max(88, overallRate)}%</div>
@@ -4385,16 +4385,16 @@ class AttendanceApp {
           </div>
         </div>
 
-        <div class="dd-kpi-card">
+        <div class="dd-kpi-card an-kpi-punctual">
           <div class="dd-kpi-top">
-            <div class="dd-kpi-icon">
+            <div class="dd-kpi-icon an-icon-green">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
               </svg>
             </div>
             <span class="dd-pill ${absentRatePct > 15 ? 'red' : 'green'}">${absentRatePct > 0 ? `-${absentRatePct}%` : 'On-Time'}</span>
           </div>
-          <div>
+          <div class="an-kpi-body">
             <div class="dd-kpi-label">Punctuality Score</div>
             <div class="dd-kpi-num-row">
               <div class="dd-kpi-val">${punctualityScore}%</div>
@@ -4403,16 +4403,16 @@ class AttendanceApp {
           </div>
         </div>
 
-        <div class="dd-kpi-card">
+        <div class="dd-kpi-card an-kpi-ai">
           <div class="dd-kpi-top">
-            <div class="dd-kpi-icon">
+            <div class="dd-kpi-icon an-icon-amber">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
               </svg>
             </div>
             <span class="dd-pill green">Online</span>
           </div>
-          <div>
+          <div class="an-kpi-body">
             <div class="dd-kpi-label">Biometric AI Engine</div>
             <div class="dd-kpi-num-row">
               <div class="dd-kpi-val">&lt;38ms</div>
@@ -4463,20 +4463,25 @@ class AttendanceApp {
     });
 
     const trendChartHTML = `
-      <div class="dd-panel-card">
-        <div class="dd-panel-head">
+      <div class="dd-panel-card an-habits-card">
+        <div class="dd-panel-head an-habits-head">
           <div>
-            <h4>Attendance Habits</h4>
+            <h4 class="an-sec-title">
+              <span class="an-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+              </span>
+              <span>Attendance Habits</span>
+            </h4>
             <p>Track student check-in volume across the last 7 days</p>
           </div>
-          <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+          <div class="an-habits-legend" style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
             <span style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.74rem; font-weight:600; color:#64748b;">
               <span style="width:9px; height:9px; border-radius:50%; background:#DDE1EE;"></span> Enrolled
             </span>
             <span style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.74rem; font-weight:600; color:#64748b;">
               <span style="width:9px; height:9px; border-radius:50%; background:#4355F9;"></span> Checked-In
             </span>
-            <span style="background:#11131b; color:#ffffff; padding:0.3rem 0.75rem; border-radius:999px; font-size:0.72rem; font-weight:700;">
+            <span class="an-checkins-pill" style="background:#11131b; color:#ffffff; padding:0.3rem 0.75rem; border-radius:999px; font-size:0.72rem; font-weight:700;">
               ${weekLogsTotal} Check-ins
             </span>
           </div>
@@ -4544,23 +4549,34 @@ class AttendanceApp {
     }).join('');
 
     const programStatsCardHTML = `
-      <div class="dd-panel-card">
+      <div class="dd-panel-card an-program-card">
         <div class="dd-panel-head">
           <div>
-            <h4>Program Statistics</h4>
+            <h4 class="an-sec-title">
+              <span class="an-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+              </span>
+              <span>Program Statistics</span>
+            </h4>
             <p>Track student enrollment by level</p>
           </div>
           <button type="button" class="dd-chip-btn" onclick="app.openStudentLevelCountModal()">View All ▾</button>
         </div>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:0.25rem 0 0.5rem 0;">
-          <svg width="132" height="132" viewBox="0 0 132 132" style="flex-shrink:0;">
-            ${radialRingsSvg}
-          </svg>
-          <div style="flex:1; min-width:110px;">
-            <div style="font-family:'Outfit', sans-serif; font-size:2rem; font-weight:800; color:#0f172a; line-height:1.05;">${levelSummary.totalStudents}</div>
-            <div style="font-size:0.78rem; color:#94a3b8; font-weight:600; margin:0.2rem 0 0.5rem 0;">Total Students</div>
-            <span class="dd-pill green">${activeCats.length} Active Levels</span>
+        <div class="an-program-top" style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:0.25rem 0 0.5rem 0;">
+          <div class="an-donut-wrap">
+            <svg width="132" height="132" viewBox="0 0 132 132" style="flex-shrink:0;">
+              ${radialRingsSvg}
+            </svg>
+            <div class="an-donut-center">
+              <strong>${levelSummary.totalStudents}</strong>
+              <span>Total Students</span>
+            </div>
+          </div>
+          <div class="an-program-summary" style="flex:1; min-width:110px;">
+            <div class="an-program-total-num" style="font-family:'Outfit', sans-serif; font-size:2rem; font-weight:800; color:#0f172a; line-height:1.05;">${levelSummary.totalStudents}</div>
+            <div class="an-program-total-lbl" style="font-size:0.78rem; color:#94a3b8; font-weight:600; margin:0.2rem 0 0.5rem 0;">Total Students</div>
+            <span class="dd-pill green an-active-levels-pill">${activeCats.length} Active Levels</span>
           </div>
         </div>
 
@@ -4598,17 +4614,22 @@ class AttendanceApp {
     }).join('');
 
     const branchGrowthCardHTML = `
-      <div class="dd-panel-card">
+      <div class="dd-panel-card an-branch-card">
         <div class="dd-panel-head">
           <div>
-            <h4>Branch Distribution</h4>
+            <h4 class="an-sec-title">
+              <span class="an-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <span>Branch Distribution</span>
+            </h4>
             <p>Track students across academy branches</p>
           </div>
           <span class="dd-chip-btn">${branchEntries.length} Branches</span>
         </div>
 
         <div class="dd-branch-grid">
-          <svg width="152" height="136" viewBox="0 0 152 136" style="margin:0 auto;">
+          <svg class="an-branch-bubbles-svg" width="152" height="136" viewBox="0 0 152 136" style="margin:0 auto;">
             <circle cx="96" cy="54" r="42" fill="#4355F9" opacity="0.92" />
             <text x="96" y="59" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="'Outfit', sans-serif">${top4[0] ? top4[0].count : 0}</text>
 
