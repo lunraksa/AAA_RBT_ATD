@@ -6112,7 +6112,8 @@ body,
 .mobile-brand-chip,
 .mobile-bell-btn,
 .mobile-page-banner,
-.mobile-student-cards {
+.mobile-student-cards,
+.mobile-ptr-pill {
   display: none;
 }
 
@@ -6123,6 +6124,79 @@ body,
   .app-container,
   .main-wrapper {
     background-color: #eff1f7 !important;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Native-Feel Mobile Pull-to-Refresh Indicator Pill */
+  .mobile-ptr-pill {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 1500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+    height: 38px;
+    padding: 0 0.95rem 0 0.65rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #1e293b;
+    font-family: var(--font-main);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -24px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    will-change: transform, opacity;
+  }
+
+  .mobile-ptr-pill.is-pulling {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .mobile-ptr-pill .ptr-spinner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: #3446ea;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .mobile-ptr-pill.is-ready {
+    border-color: rgba(75, 94, 250, 0.45);
+    box-shadow: 0 12px 28px rgba(52, 70, 234, 0.22);
+    color: #3446ea;
+  }
+
+  .mobile-ptr-pill.is-ready .ptr-spinner,
+  .mobile-ptr-pill.is-refreshing .ptr-spinner {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%);
+    color: #ffffff;
+  }
+
+  .mobile-ptr-pill.is-refreshing {
+    border-color: rgba(75, 94, 250, 0.45);
+    color: #3446ea;
+  }
+
+  .mobile-ptr-pill.is-refreshing .ptr-spinner svg {
+    animation: ptrSpin 0.75s linear infinite;
+  }
+
+  @keyframes ptrSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
 
   /* Executive Frosted-Glass Mobile Header: Squircle Menu + Brand | Bell + Centered Avatar */

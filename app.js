@@ -71,8 +71,172 @@ class AttendanceApp {
       window.storageManager.syncCoursesFromCloud().catch(() => {});
     }
 
+    // Native-feel mobile Pull-to-Refresh gesture when pulling down at top of page
+    this.initMobilePullToRefresh();
+
     // Smoothly dismiss branded animated boot splash once system is initialized
     this.dismissBootSplash();
+  }
+
+  initMobilePullToRefresh() {
+    if (this._ptrInitialized) return;
+    this._ptrInitialized = true;
+
+    let indicator = document.getElementById('mobilePullRefresh');
+    if (!indicator) {
+      indicator = document.createElement('div');
+      indicator.id = 'mobilePullRefresh';
+      indicator.className = 'mobile-ptr-pill';
+      indicator.setAttribute('aria-hidden', 'true');
+      indicator.innerHTML = `
+        <span class="ptr-spinner">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+        </span>
+        <span class="ptr-text">Pull to refresh</span>
+      `;
+      document.body.appendChild(indicator);
+    }
+
+    const spinnerEl = indicator.querySelector('.ptr-spinner');
+    const textEl = indicator.querySelector('.ptr-text');
+    const THRESHOLD = 62;
+    const MAX_PULL = 92;
+
+    let startX = 0;
+    let startY = 0;
+    let pullDist = 0;
+    let isTracking = false;
+    let isPulling = false;
+    let isReady = false;
+    let isRefreshing = false;
+
+    const isAtTop = (target) => {
+      const winTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (winTop > 2) return false;
+      const mainContent = document.querySelector('.main-content');
+      if (mainContent && mainContent.scrollTop > 2) return false;
+      // Check if touch started inside a vertically scrolled container
+      let node = target;
+      while (node && node !== document.body && node !== document.documentElement) {
+        if (node.scrollTop > 2 && node.scrollHeight > node.clientHeight + 4) return false;
+        node = node.parentElement;
+      }
+      return true;
+    };
+
+    const isBlockedUI = (target) => {
+      if (window.innerWidth > 768) return true;
+      if (document.querySelector('.modal-overlay.active, .sidebar.mobile-open, .sidebar.open, #appBootSplash')) return true;
+      if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+      return false;
+    };
+
+    const resetIndicator = () => {
+      isTracking = false;
+      isPulling = false;
+      isReady = false;
+      pullDist = 0;
+      indicator.classList.remove('is-pulling', 'is-ready');
+      indicator.style.transform = '';
+      indicator.style.opacity = '';
+      if (spinnerEl) spinnerEl.style.transform = '';
+      if (textEl) textEl.textContent = 'Pull to refresh';
+    };
+
+    document.addEventListener('touchstart', (e) => {
+      if (isRefreshing || !e.touches || e.touches.length !== 1) return;
+      if (isBlockedUI(e.target) || !isAtTop(e.target)) {
+        isTracking = false;
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pullDist = 0;
+      isTracking = true;
+      isPulling = false;
+      isReady = false;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!isTracking || isRefreshing || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!isPulling) {
+        if (dy < 8) {
+          if (dy < -8) isTracking = false;
+          return;
+        }
+        // Ignore predominantly horizontal swipes (e.g. tables, matrix, carousels)
+        if (Math.abs(dx) * 1.25 > dy) {
+          isTracking = false;
+          return;
+        }
+        if (!isAtTop(e.target)) {
+          isTracking = false;
+          return;
+        }
+        isPulling = true;
+        indicator.classList.add('is-pulling');
+      }
+
+      if (dy <= 0) {
+        resetIndicator();
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+
+      // Natural rubber-band resistance
+      pullDist = Math.min(MAX_PULL, dy * 0.48);
+      const progress = Math.min(1, pullDist / THRESHOLD);
+      indicator.style.transform = `translate(-50%, ${Math.round(pullDist)}px)`;
+      indicator.style.opacity = String(Math.min(1, progress * 1.25));
+      if (spinnerEl) {
+        spinnerEl.style.transform = `rotate(${Math.round(progress * 270)}deg)`;
+      }
+
+      const nowReady = pullDist >= THRESHOLD;
+      if (nowReady !== isReady) {
+        isReady = nowReady;
+        indicator.classList.toggle('is-ready', isReady);
+        if (textEl) textEl.textContent = isReady ? 'Release to refresh' : 'Pull to refresh';
+        if (isReady && navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (_) {}
+        }
+      }
+    }, { passive: false });
+
+    const handleEnd = () => {
+      if (!isPulling) {
+        isTracking = false;
+        return;
+      }
+      if (isReady && !isRefreshing) {
+        isRefreshing = true;
+        isTracking = false;
+        isPulling = false;
+        indicator.classList.remove('is-pulling');
+        indicator.classList.add('is-refreshing');
+        indicator.style.transform = 'translate(-50%, 56px)';
+        indicator.style.opacity = '1';
+        if (spinnerEl) spinnerEl.style.transform = '';
+        if (textEl) textEl.textContent = 'Refreshing...';
+        setTimeout(() => {
+          window.location.reload();
+        }, 320);
+      } else {
+        resetIndicator();
+      }
+    };
+
+    document.addEventListener('touchend', handleEnd, { passive: true });
+    document.addEventListener('touchcancel', resetIndicator, { passive: true });
   }
 
   dismissBootSplash() {
