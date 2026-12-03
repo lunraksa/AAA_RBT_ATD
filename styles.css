@@ -6637,6 +6637,434 @@ body,
   .m-sum-absent {
     color: #3446ea;
   }
+
+  /* ========================================================================
+     MOBILE TERM CONTROL PAGE (MOCKUP LAYOUT — ROYAL BLUE BRAND PALETTE)
+     ======================================================================== */
+  #termcontrol-pane > .pro-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #termcontrol-pane > .pro-card > .pro-card-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.7rem !important;
+    padding: 0 0 0.75rem 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+
+  #termcontrol-pane > .pro-card > .pro-card-header h3 {
+    font-family: var(--font-display) !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+
+  #termcontrol-pane > .pro-card > .pro-card-header p {
+    font-size: 0.72rem !important;
+    color: #64748b !important;
+    line-height: 1.4 !important;
+    margin-top: 0.2rem !important;
+  }
+
+  #termcontrol-pane .tc-header-actions {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    gap: 0.38rem !important;
+    width: 100% !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #termcontrol-pane .tc-header-actions .btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    font-size: 0.64rem !important;
+    font-weight: 700 !important;
+    padding: 0 0.55rem !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.28rem !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  #termcontrol-pane .tc-btn-create,
+  #termcontrol-pane .tc-btn-advance {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e5eaf3 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #termcontrol-pane .tc-btn-sync {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 6px 14px rgba(52, 70, 234, 0.28) !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #termcontrol-pane .tc-btn-sync .tc-sync-icon {
+    width: 12px !important;
+    height: 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #termControlContainer {
+    padding-top: 0 !important;
+  }
+
+  /* Dark Navy Active Term Hero Card */
+  #termcontrol-pane .tc-banner {
+    background: linear-gradient(145deg, #16213c 0%, #0f172a 100%) !important;
+    border: 1px solid #24324d !important;
+    border-radius: 18px !important;
+    padding: 0.9rem 0.95rem 0.95rem !important;
+    margin-bottom: 0.85rem !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16) !important;
+  }
+
+  #termcontrol-pane .tc-banner-top {
+    display: block !important;
+  }
+
+  #termcontrol-pane .tc-banner-week-box {
+    display: none !important;
+  }
+
+  #termcontrol-pane .tc-banner-meta {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.38rem !important;
+    margin-bottom: 0.55rem !important;
+  }
+
+  #termcontrol-pane .tc-active-pill {
+    background: #b7f5d0 !important;
+    color: #065f46 !important;
+    border-radius: 999px !important;
+    padding: 0.18rem 0.55rem !important;
+    font-size: 0.59rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.03em !important;
+    border: none !important;
+  }
+
+  #termcontrol-pane .tc-banner-dates {
+    font-size: 0.6rem !important;
+    color: #94a3b8 !important;
+    font-weight: 600 !important;
+  }
+
+  #termcontrol-pane .tc-synced-pill {
+    margin-left: auto !important;
+    background: rgba(59, 130, 246, 0.15) !important;
+    color: #60a5fa !important;
+    border: 1px solid rgba(96, 165, 250, 0.42) !important;
+    border-radius: 999px !important;
+    padding: 0.16rem 0.52rem !important;
+    font-size: 0.58rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+
+  #termcontrol-pane .tc-banner-title {
+    font-size: 1.02rem !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    margin: 0 0 0.25rem 0 !important;
+    color: #ffffff !important;
+  }
+
+  #termcontrol-pane .tc-banner-sub {
+    font-size: 0.7rem !important;
+    color: #cbd5e1 !important;
+    line-height: 1.38 !important;
+  }
+
+  #termcontrol-pane .tc-banner-progress {
+    margin-top: 0.75rem !important;
+    padding-top: 0.65rem !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #termcontrol-pane .tc-progress-head {
+    font-size: 0.66rem !important;
+    margin-bottom: 0.38rem !important;
+    color: #e2e8f0 !important;
+  }
+
+  #termcontrol-pane .tc-progress-head span:first-child {
+    font-weight: 700 !important;
+    color: #ffffff !important;
+  }
+
+  #termcontrol-pane .tc-progress-track {
+    height: 7px !important;
+    background: #25334d !important;
+  }
+
+  /* 2x2 Crisp White KPI Stat Cards with Rounded Colored Left Accent Bars */
+  #termcontrol-pane .tc-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  #termcontrol-pane .tc-kpi-card {
+    position: relative !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-left: 1px solid #edf1f7 !important;
+    border-radius: 15px !important;
+    padding: 0.75rem 0.78rem 0.78rem 0.92rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden !important;
+  }
+
+  #termcontrol-pane .tc-kpi-card::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 8px !important;
+    bottom: 8px !important;
+    width: 3.5px !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  #termcontrol-pane .tc-kpi-card.tc-kpi-blue::before {
+    background: #3446ea !important;
+  }
+
+  #termcontrol-pane .tc-kpi-card.tc-kpi-amber::before,
+  #termcontrol-pane .tc-kpi-card.tc-kpi-gold::before {
+    background: #eab308 !important;
+  }
+
+  #termcontrol-pane .tc-kpi-card.tc-kpi-purple::before {
+    background: #a855f7 !important;
+  }
+
+  #termcontrol-pane .tc-kpi-label {
+    font-size: 0.56rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    letter-spacing: 0.02em !important;
+    line-height: 1.25 !important;
+    text-transform: uppercase !important;
+  }
+
+  #termcontrol-pane .tc-kpi-val {
+    font-family: var(--font-display) !important;
+    font-size: 1.24rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin-top: 0.26rem !important;
+    line-height: 1.15 !important;
+  }
+
+  #termcontrol-pane .tc-kpi-val span {
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    margin-left: 0.15rem !important;
+  }
+
+  #termcontrol-pane .tc-kpi-val.tc-kpi-text-val {
+    font-size: 0.84rem !important;
+    margin-top: 0.36rem !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Term Rules, Class Session Schedules & History Cards */
+  #termcontrol-pane .tc-controls-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.85rem !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  #termcontrol-pane .tc-panel {
+    position: relative !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    padding: 0.95rem 0.95rem 1rem !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden !important;
+  }
+
+  #termcontrol-pane .tc-panel::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 10px !important;
+    height: 36px !important;
+    width: 3.5px !important;
+    background: #3446ea !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  #termcontrol-pane .tc-panel-title {
+    font-family: var(--font-display) !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin: 0 0 0.8rem 0 !important;
+  }
+
+  #termcontrol-pane .tc-rules-form {
+    gap: 0.65rem !important;
+  }
+
+  #termcontrol-pane .tc-rules-form .form-group {
+    margin-bottom: 0 !important;
+  }
+
+  #termcontrol-pane .tc-rules-form label {
+    display: block !important;
+    font-size: 0.59rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.03em !important;
+    margin-bottom: 0.25rem !important;
+  }
+
+  #termcontrol-pane .tc-rules-form .form-input {
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e6ebf2 !important;
+    border-radius: 11px !important;
+    padding: 0.35rem 0.65rem !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #0f172a !important;
+  }
+
+  #termcontrol-pane .tc-field-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.6rem !important;
+  }
+
+  #termcontrol-pane .tc-save-btn {
+    width: 100% !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    border: none !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 6px 14px rgba(52, 70, 234, 0.26) !important;
+    margin-top: 0.2rem !important;
+  }
+
+  /* Class Session Schedules Rows & Auto-Absent Banner */
+  #termcontrol-pane .tc-sessions-list {
+    gap: 0.58rem !important;
+  }
+
+  #termcontrol-pane .tc-session-row {
+    background: #f8fafc !important;
+    border: 1px solid #edf1f7 !important;
+    border-left: 1px solid #edf1f7 !important;
+    border-radius: 12px !important;
+    padding: 0.68rem 0.78rem !important;
+  }
+
+  #termcontrol-pane .tc-session-head {
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+
+  #termcontrol-pane .tc-session-badge {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border-radius: 999px !important;
+    padding: 0.15rem 0.55rem !important;
+    font-size: 0.62rem !important;
+    font-weight: 700 !important;
+  }
+
+  #termcontrol-pane .tc-session-times {
+    font-size: 0.63rem !important;
+    color: #64748b !important;
+    margin-top: 0.2rem !important;
+    line-height: 1.35 !important;
+  }
+
+  #termcontrol-pane .tc-session-times b {
+    font-weight: 600 !important;
+    color: #475569 !important;
+  }
+
+  #termcontrol-pane .tc-auto-absent-box {
+    background: #eff4ff !important;
+    border: 1px solid #dce6ff !important;
+    border-radius: 12px !important;
+    padding: 0.7rem 0.78rem !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 0.6rem !important;
+    color: #1e3a8a !important;
+    font-size: 0.67rem !important;
+    line-height: 1.42 !important;
+  }
+
+  #termcontrol-pane .tc-info-icon {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #4b5efa, #3446ea) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    margin-top: 0.05rem !important;
+  }
+
+  #termcontrol-pane .tc-history-card .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #termcontrol-pane .tc-history-card .custom-table {
+    min-width: 500px !important;
+    font-size: 0.72rem !important;
+  }
+}
+
+.tc-info-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .mobile-matrix-summary {

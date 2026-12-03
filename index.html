@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_mobile_matrix">
+  <link rel="stylesheet" href="styles.css?v=20261203_mobile_term">
 
   <!-- HTML2PDF Library for Direct PDF Export (Local Fast Bundle) -->
   <script src="html2pdf.bundle.min.js"></script>
@@ -777,16 +777,22 @@
                 </p>
               </div>
 
-              <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-                <button class="btn btn-secondary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+              <div class="tc-header-actions" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-secondary tc-btn-create" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
                   onclick="app.openNewTermModal()">
                   + Create New Term
                 </button>
-                <button class="btn btn-primary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+                <button class="btn btn-primary tc-btn-sync" style="font-size:0.825rem; padding:0.45rem 0.85rem; display:inline-flex; align-items:center; justify-content:center; gap:0.35rem;"
                   onclick="app.syncTermWeek()" title="Sync current session week with today's real date">
-                  Sync Week with Real Date
+                  <svg class="tc-sync-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                  </svg>
+                  <span>Sync Week with Real Date</span>
                 </button>
-                <button class="btn btn-secondary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+                <button class="btn btn-secondary tc-btn-advance" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
                   onclick="app.advanceTermWeek()" title="Advance week manually">
                   + Advance Week
                 </button>
@@ -2378,8 +2384,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_mobile_matrix"></script>
-    <script src="app.js?v=20261203_mobile_matrix"></script>
+    <script src="storage.js?v=20261203_mobile_term"></script>
+    <script src="app.js?v=20261203_mobile_term"></script>
 </body>
 
 </html>

@@ -5453,21 +5453,22 @@ class AttendanceApp {
 
     container.innerHTML = `
       <!-- Active Term Status Banner -->
-      <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:#ffffff; padding:1.25rem 1.5rem; border-radius:12px; margin-bottom:1.25rem; border:1px solid #334155; box-shadow:0 4px 12px rgba(15,23,42,0.15);">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
-          <div>
-            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-              <span class="badge-status present" style="padding:0.25rem 0.65rem; font-size:0.75rem; text-transform:uppercase;">Active Term</span>
-              <span style="font-size:0.8rem; color:#94a3b8; font-weight:600;">Started: ${termData.startDate} • Ends: ${termData.endDate}</span>
-              <span style="display:inline-flex; align-items:center; gap:0.25rem; background:rgba(56,189,248,0.15); color:#38bdf8; font-size:0.75rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
+      <div class="tc-banner" style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:#ffffff; padding:1.25rem 1.5rem; border-radius:12px; margin-bottom:1.25rem; border:1px solid #334155; box-shadow:0 4px 12px rgba(15,23,42,0.15);">
+        <div class="tc-banner-top" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+          <div class="tc-banner-main">
+            <div class="tc-banner-meta" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <span class="badge-status present tc-active-pill" style="padding:0.25rem 0.65rem; font-size:0.75rem; text-transform:uppercase;">Active Term</span>
+              <span class="tc-banner-dates" style="font-size:0.8rem; color:#94a3b8; font-weight:600;">Started: ${termData.startDate} • Ends: ${termData.endDate}</span>
+              <span class="tc-synced-pill" style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(56,189,248,0.15); color:#38bdf8; font-size:0.75rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
+                <span class="tc-sync-dot" style="display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%;"></span>
                 Real-Date Synced
               </span>
             </div>
-            <h2 style="font-family:'Outfit', sans-serif; font-size:1.35rem; font-weight:800; color:#ffffff; margin:0.4rem 0 0.25rem 0;">${termData.currentTerm}</h2>
-            <p style="font-size:0.825rem; color:#cbd5e1; margin:0;">Saturday & Sunday Robotics Class Sessions • ${termData.totalWeeks}-Week Academic Curriculum</p>
+            <h2 class="tc-banner-title" style="font-family:'Outfit', sans-serif; font-size:1.35rem; font-weight:800; color:#ffffff; margin:0.4rem 0 0.25rem 0;">${termData.currentTerm}</h2>
+            <p class="tc-banner-sub" style="font-size:0.825rem; color:#cbd5e1; margin:0;">Saturday & Sunday Robotics Class Sessions • ${termData.totalWeeks}-Week Academic Curriculum</p>
           </div>
 
-          <div style="text-align:right; background:rgba(255,255,255,0.06); padding:0.75rem 1.25rem; border-radius:10px; border:1px solid rgba(255,255,255,0.1);">
+          <div class="tc-banner-week-box" style="text-align:right; background:rgba(255,255,255,0.06); padding:0.75rem 1.25rem; border-radius:10px; border:1px solid rgba(255,255,255,0.1);">
             <div style="font-size:0.725rem; color:#94a3b8; text-transform:uppercase; font-weight:700; display:flex; align-items:center; justify-content:flex-end; gap:0.35rem;">
               <span style="display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%;"></span>
               Current Real-Date Week
@@ -5484,56 +5485,56 @@ class AttendanceApp {
         </div>
 
         <!-- Progress Bar -->
-        <div style="margin-top:1rem;">
-          <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#cbd5e1; font-weight:600; margin-bottom:0.35rem;">
+        <div class="tc-banner-progress" style="margin-top:1rem;">
+          <div class="tc-progress-head" style="display:flex; justify-content:space-between; font-size:0.75rem; color:#cbd5e1; font-weight:600; margin-bottom:0.35rem;">
             <span>Term Progress Completion</span>
             <span>${progressPct}% Completed (${termData.currentWeek} of ${termData.totalWeeks} Weeks)</span>
           </div>
-          <div style="width:100%; height:10px; background:#334155; border-radius:20px; overflow:hidden;">
-            <div style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #38bdf8, #3b82f6); border-radius:20px; transition:width 0.5s ease;"></div>
+          <div class="tc-progress-track" style="width:100%; height:10px; background:#334155; border-radius:20px; overflow:hidden;">
+            <div class="tc-progress-fill" style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #38bdf8, #3b82f6); border-radius:20px; transition:width 0.5s ease;"></div>
           </div>
         </div>
       </div>
 
       <!-- KPI Overview Cards -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ENROLLED STUDENTS</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${students.length} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Active</span></div>
+      <div class="tc-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+        <div class="tc-kpi-card tc-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
+          <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ENROLLED STUDENTS</div>
+          <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${students.length} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Active</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ATTENDANCE LOGS</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${logs.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">Records</span></div>
+        <div class="tc-kpi-card tc-kpi-amber" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
+          <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ATTENDANCE LOGS</div>
+          <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${logs.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">Records</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #eab308;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">LATE GRACE PERIOD</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${termData.gracePeriodMins || 15} <span style="font-size:0.775rem; font-weight:600; color:var(--text-secondary);">Minutes</span></div>
+        <div class="tc-kpi-card tc-kpi-gold" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #eab308;">
+          <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">LATE GRACE PERIOD</div>
+          <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${termData.gracePeriodMins || 15} <span style="font-size:0.775rem; font-weight:600; color:var(--text-secondary);">Minutes</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #a855f7;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">CLASS SCHEDULE DAYS</div>
-          <div style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin-top:0.35rem;">Saturday & Sunday</div>
+        <div class="tc-kpi-card tc-kpi-purple" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #a855f7;">
+          <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">CLASS SCHEDULE DAYS</div>
+          <div class="tc-kpi-val tc-kpi-text-val" style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin-top:0.35rem;">Saturday & Sunday</div>
         </div>
       </div>
 
       <!-- Controls & Settings Grid -->
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem;">
+      <div class="tc-controls-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem;">
         
         <!-- Term Settings & Rules -->
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-          <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; display:flex; align-items:center; gap:0.4rem;">
+        <div class="tc-panel tc-rules-panel" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
+          <h4 class="tc-panel-title" style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; display:flex; align-items:center; gap:0.4rem;">
             Term Rules & Check-in Controls
           </h4>
 
-          <form onsubmit="app.handleSaveTermRules(event)" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <form class="tc-rules-form" onsubmit="app.handleSaveTermRules(event)" style="display:flex; flex-direction:column; gap:0.85rem;">
             <div class="form-group">
               <label style="font-size:0.8rem; font-weight:600;">Active Term Name</label>
               <input type="text" id="editTermName" class="form-input" value="${termData.currentTerm}" ${!this.isAdmin ? 'disabled' : ''} required />
             </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+            <div class="tc-field-row" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
               <div class="form-group">
                 <label style="font-size:0.8rem; font-weight:600;">Start Date</label>
                 <input type="date" id="editTermStartDate" class="form-input" value="${termData.startDate}" ${!this.isAdmin ? 'disabled' : ''} required />
@@ -5544,7 +5545,7 @@ class AttendanceApp {
               </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+            <div class="tc-field-row" style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
               <div class="form-group">
                 <label style="font-size:0.8rem; font-weight:600;">Total Weeks</label>
                 <input type="number" id="editTermTotalWeeks" class="form-input" value="${termData.totalWeeks}" min="1" max="52" ${!this.isAdmin ? 'disabled' : ''} required />
@@ -5556,7 +5557,7 @@ class AttendanceApp {
             </div>
 
             ${this.isAdmin ? `
-              <button type="submit" class="btn btn-primary" style="margin-top:0.4rem; font-size:0.85rem; padding:0.5rem 1rem;">
+              <button type="submit" class="btn btn-primary tc-save-btn" style="margin-top:0.4rem; font-size:0.85rem; padding:0.5rem 1rem;">
                 Save Term Rules
               </button>
             ` : `
@@ -5568,34 +5569,42 @@ class AttendanceApp {
         </div>
 
         <!-- Session Schedule Timings -->
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-          <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; display:flex; align-items:center; gap:0.4rem;">
+        <div class="tc-panel tc-schedule-panel" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
+          <h4 class="tc-panel-title" style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0 0 1rem 0; display:flex; align-items:center; gap:0.4rem;">
             Class Session Schedules
           </h4>
 
-          <div style="display:flex; flex-direction:column; gap:1rem;">
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; padding:0.85rem 1rem; border-radius:8px;">
-              <div style="font-weight:700; font-size:0.9rem; color:#1e293b; display:flex; justify-content:space-between; align-items:center;">
+          <div class="tc-sessions-list" style="display:flex; flex-direction:column; gap:1rem;">
+            <div class="tc-session-row" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; padding:0.85rem 1rem; border-radius:8px;">
+              <div class="tc-session-head" style="font-weight:700; font-size:0.9rem; color:#1e293b; display:flex; justify-content:space-between; align-items:center;">
                 <span>Saturday Session</span>
-                <span class="badge-status present" style="font-size:0.7rem;">Active</span>
+                <span class="badge-status present tc-session-badge" style="font-size:0.7rem;">Active</span>
               </div>
-              <div style="font-size:0.8rem; color:#475569; margin-top:0.35rem;">
+              <div class="tc-session-times" style="font-size:0.8rem; color:#475569; margin-top:0.35rem;">
                 <b>Morning:</b> 08:30 AM – 12:00 PM • <b>Afternoon:</b> 01:00 PM – 05:00 PM
               </div>
             </div>
 
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #ec4899; padding:0.85rem 1rem; border-radius:8px;">
-              <div style="font-weight:700; font-size:0.9rem; color:#1e293b; display:flex; justify-content:space-between; align-items:center;">
+            <div class="tc-session-row" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #ec4899; padding:0.85rem 1rem; border-radius:8px;">
+              <div class="tc-session-head" style="font-weight:700; font-size:0.9rem; color:#1e293b; display:flex; justify-content:space-between; align-items:center;">
                 <span>Sunday Session</span>
-                <span class="badge-status present" style="font-size:0.7rem;">Active</span>
+                <span class="badge-status present tc-session-badge" style="font-size:0.7rem;">Active</span>
               </div>
-              <div style="font-size:0.8rem; color:#475569; margin-top:0.35rem;">
+              <div class="tc-session-times" style="font-size:0.8rem; color:#475569; margin-top:0.35rem;">
                 <b>Morning:</b> 08:30 AM – 12:00 PM • <b>Afternoon:</b> 01:00 PM – 05:00 PM
               </div>
             </div>
 
-            <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:0.75rem 1rem; border-radius:8px; font-size:0.8rem; color:#1e40af;">
-              <b>Auto-Absent Rule:</b> Clicking <b>'Finish Class Session'</b> at the end of Saturday or Sunday automatically marks all unchecked students as ABSENT.
+            <div class="tc-auto-absent-box" style="background:#eff6ff; border:1px solid #bfdbfe; padding:0.75rem 1rem; border-radius:8px; font-size:0.8rem; color:#1e40af; display:flex; align-items:flex-start; gap:0.65rem;">
+              <span class="tc-info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </span>
+              <div class="tc-auto-absent-text">
+                <b>Auto-Absent Rule:</b> Clicking <b>"Finish Class Session"</b> at the end of Saturday or Sunday automatically marks all unchecked students as ABSENT.
+              </div>
             </div>
           </div>
         </div>
@@ -5603,9 +5612,9 @@ class AttendanceApp {
       </div>
 
       <!-- Terms Roster Table -->
-      <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-          <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0;">
+      <div class="tc-panel tc-history-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
+        <div class="tc-history-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; gap:0.5rem; flex-wrap:wrap;">
+          <h4 class="tc-panel-title" style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0;">
             Academic Terms History & Schedule Roster
           </h4>
           ${this.isAdmin ? `
@@ -5615,47 +5624,49 @@ class AttendanceApp {
           ` : ''}
         </div>
 
-        <table class="custom-table" style="font-size:0.825rem;">
-          <thead>
-            <tr>
-              <th>Term Name</th>
-              <th>Start Date</th>
-              <th>End Date</th>
-              <th>Total Weeks</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${(termData.termsList || []).map(t => {
-              const isActive = t.name === termData.currentTerm || t.status === 'active';
-              return `
-                <tr>
-                  <td><b>${t.name}</b></td>
-                  <td>${t.startDate}</td>
-                  <td>${t.endDate}</td>
-                  <td>${t.weeks || 11} Weeks</td>
-                  <td>
-                    <span class="badge-status ${isActive ? 'present' : 'makeup'}" style="font-size:0.725rem;">
-                      ${isActive ? 'Active' : 'Completed'}
-                    </span>
-                  </td>
-                  <td>
-                    ${isActive ? '<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Current Term</span>' : `
-                      ${this.isAdmin ? `
-                        <button class="btn btn-primary" style="padding:0.25rem 0.6rem; font-size:0.725rem;" onclick="app.setActiveTerm('${t.id}')">
-                          Activate Term
-                        </button>
-                      ` : `
-                        <span style="font-size:0.725rem; color:var(--text-muted); font-style:italic;">Read Only</span>
+        <div class="table-responsive">
+          <table class="custom-table" style="font-size:0.825rem;">
+            <thead>
+              <tr>
+                <th>Term Name</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Total Weeks</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(termData.termsList || []).map(t => {
+                const isActive = t.name === termData.currentTerm || t.status === 'active';
+                return `
+                  <tr>
+                    <td><b>${t.name}</b></td>
+                    <td>${t.startDate}</td>
+                    <td>${t.endDate}</td>
+                    <td>${t.weeks || 11} Weeks</td>
+                    <td>
+                      <span class="badge-status ${isActive ? 'present' : 'makeup'}" style="font-size:0.725rem;">
+                        ${isActive ? 'Active' : 'Completed'}
+                      </span>
+                    </td>
+                    <td>
+                      ${isActive ? '<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Current Term</span>' : `
+                        ${this.isAdmin ? `
+                          <button class="btn btn-primary" style="padding:0.25rem 0.6rem; font-size:0.725rem;" onclick="app.setActiveTerm('${t.id}')">
+                            Activate Term
+                          </button>
+                        ` : `
+                          <span style="font-size:0.725rem; color:var(--text-muted); font-style:italic;">Read Only</span>
+                        `}
                       `}
-                    `}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
