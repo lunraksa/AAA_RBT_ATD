@@ -68,7 +68,7 @@ class AttendanceApp {
 
     // Sync courses and curriculum from cloud across all devices
     if (window.storageManager && typeof window.storageManager.syncCoursesFromCloud === 'function') {
-      window.storageManager.syncCoursesFromCloud().catch(() => {});
+      window.storageManager.syncCoursesFromCloud().catch(() => { });
     }
 
     // Native-feel mobile Pull-to-Refresh gesture when pulling down at top of page
@@ -207,7 +207,7 @@ class AttendanceApp {
         indicator.classList.toggle('is-ready', isReady);
         if (textEl) textEl.textContent = isReady ? 'Release to refresh' : 'Pull to refresh';
         if (isReady && navigator.vibrate) {
-          try { navigator.vibrate(12); } catch (_) {}
+          try { navigator.vibrate(12); } catch (_) { }
         }
       }
     }, { passive: false });
@@ -1286,10 +1286,10 @@ class AttendanceApp {
     const matchedStudent = students.find(s => {
       const sid = s.id.toLowerCase();
       const numPart = sid.replace(/^stu-?/i, '').replace(/^0+/, '');
-      return sid === query || 
-             sid.replace('stu-', '') === query ||
-             (cleanQuery && numPart === cleanQuery) ||
-             s.name.toLowerCase().includes(query);
+      return sid === query ||
+        sid.replace('stu-', '') === query ||
+        (cleanQuery && numPart === cleanQuery) ||
+        s.name.toLowerCase().includes(query);
     });
 
     if (!matchedStudent) {
@@ -1402,7 +1402,7 @@ class AttendanceApp {
       if (window.storageManager && typeof window.storageManager.syncCoursesFromCloud === 'function') {
         window.storageManager.syncCoursesFromCloud().then(data => {
           if (data && data.levels) this.renderCourseTab(this.activeCourseLevelId);
-        }).catch(() => {});
+        }).catch(() => { });
       }
       this.renderCourseTab();
     }
@@ -1410,7 +1410,7 @@ class AttendanceApp {
       if (window.storageManager && typeof window.storageManager.syncStudentLogbookFromCloud === 'function') {
         window.storageManager.syncStudentLogbookFromCloud().then(() => {
           this.renderStudentLogbookView();
-        }).catch(() => {});
+        }).catch(() => { });
       }
       this.renderStudentLogbookView();
     }
@@ -1426,7 +1426,7 @@ class AttendanceApp {
     const startDateInput = document.getElementById('matrixStartDatePicker');
     const dayFilterSelect = document.getElementById('weekendDayFilter');
     const branchFilterSelect = document.getElementById('matrixBranchFilter');
-    
+
     if (!headerRow || !tbody || !window.storageManager) return;
 
     const termData = window.storageManager.getTermControl();
@@ -1450,19 +1450,19 @@ class AttendanceApp {
     headerRow.innerHTML = `
       <th class="sticky-col">Student Name & ID</th>
       ${sessions.map(s => {
-        const isCurrentWeek = s.week === currentWeekNum;
-        const isToday = s.date === todayStr;
-        const thBg = isToday 
-          ? 'background:rgba(37,99,235,0.18); border-top:3px solid #2563eb;' 
-          : isCurrentWeek 
-            ? 'background:rgba(56,189,248,0.1); border-top:3px solid #38bdf8;' 
-            : '';
-        const badgeStyle = isToday 
-          ? 'background:#16a34a; color:#fff; font-weight:700;' 
-          : isCurrentWeek 
-            ? 'background:#2563eb; color:#fff; font-weight:700;' 
-            : '';
-        return `
+      const isCurrentWeek = s.week === currentWeekNum;
+      const isToday = s.date === todayStr;
+      const thBg = isToday
+        ? 'background:rgba(37,99,235,0.18); border-top:3px solid #2563eb;'
+        : isCurrentWeek
+          ? 'background:rgba(56,189,248,0.1); border-top:3px solid #38bdf8;'
+          : '';
+      const badgeStyle = isToday
+        ? 'background:#16a34a; color:#fff; font-weight:700;'
+        : isCurrentWeek
+          ? 'background:#2563eb; color:#fff; font-weight:700;'
+          : '';
+      return `
           <th style="${thBg}">
             <span class="week-badge-header" style="${badgeStyle}">
               ${s.dayLabel}${isToday ? ' (Today)' : isCurrentWeek ? ' (Current)' : ''}
@@ -1470,7 +1470,7 @@ class AttendanceApp {
             <div style="font-size:0.75rem; margin-top:0.2rem; ${isToday || isCurrentWeek ? 'font-weight:700; color:#2563eb;' : ''}">${s.date.slice(5)}</div>
           </th>
         `;
-      }).join('')}
+    }).join('')}
       <th>Total P</th>
       <th>Rate</th>
     `;
@@ -2019,12 +2019,12 @@ class AttendanceApp {
         const sid = s.id.toLowerCase();
         const snum = sid.replace(/^stu-?/i, '').replace(/^0+/, '');
         return s.name.toLowerCase().includes(q) ||
-               sid.includes(q) ||
-               (numQ && snum === numQ) ||
-               s.class.toLowerCase().includes(q) ||
-               ((s.session || 'Session 1').toLowerCase().includes(q)) ||
-               (s.branch && s.branch.toLowerCase().includes(q)) ||
-               (s.department && s.department.toLowerCase().includes(q));
+          sid.includes(q) ||
+          (numQ && snum === numQ) ||
+          s.class.toLowerCase().includes(q) ||
+          ((s.session || 'Session 1').toLowerCase().includes(q)) ||
+          (s.branch && s.branch.toLowerCase().includes(q)) ||
+          (s.department && s.department.toLowerCase().includes(q));
       });
     }
 
@@ -2038,15 +2038,15 @@ class AttendanceApp {
     tbody.innerHTML = students.map(s => {
       const cls = s.class || 'AI';
       const clsBadgeClass = cls === 'AI' ? 'background:#dcfce7; color:#15803d;' :
-                            cls === '3D' ? 'background:#e0f2fe; color:#0369a1;' :
-                            cls === 'HTML' ? 'background:#f3e8ff; color:#7e22ce;' :
-                            cls === 'Python' ? 'background:#fef3c7; color:#b45309;' :
-                            cls === 'Level 1' ? 'background:#e0e7ff; color:#4338ca;' :
-                            cls === 'Level 2' ? 'background:#ccfbf1; color:#0f766e;' :
-                            cls === 'Level 3' ? 'background:#ecfccb; color:#365314;' :
-                            cls === 'Level 4' ? 'background:#ffe4e6; color:#be123c;' :
-                            cls === 'Level 5' ? 'background:#fae8ff; color:#86198f;' :
-                            'background:#f1f5f9; color:#475569;';
+        cls === '3D' ? 'background:#e0f2fe; color:#0369a1;' :
+          cls === 'HTML' ? 'background:#f3e8ff; color:#7e22ce;' :
+            cls === 'Python' ? 'background:#fef3c7; color:#b45309;' :
+              cls === 'Level 1' ? 'background:#e0e7ff; color:#4338ca;' :
+                cls === 'Level 2' ? 'background:#ccfbf1; color:#0f766e;' :
+                  cls === 'Level 3' ? 'background:#ecfccb; color:#365314;' :
+                    cls === 'Level 4' ? 'background:#ffe4e6; color:#be123c;' :
+                      cls === 'Level 5' ? 'background:#fae8ff; color:#86198f;' :
+                        'background:#f1f5f9; color:#475569;';
       const dayColor = s.department === 'Sunday' ? 'color:#ec4899;' : 'color:#2563eb;';
       const currentSession = s.session || 'Session 1';
 
@@ -2211,7 +2211,7 @@ class AttendanceApp {
         `Moved student ${name} (${id}) to trash bin.`
       );
     }
-    
+
     // Refresh all views dynamically
     this.renderStudentTable();
     this.renderQuickStudentTiles();
@@ -2252,8 +2252,8 @@ class AttendanceApp {
       container.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:0.75rem;">
           ${deletedStudents.map(s => {
-            const dateStr = s.deletedAt ? new Date(s.deletedAt).toLocaleString() : 'Recently';
-            return `
+        const dateStr = s.deletedAt ? new Date(s.deletedAt).toLocaleString() : 'Recently';
+        return `
               <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; padding:0.75rem 1rem; border-radius:8px;">
                 <div style="display:flex; align-items:center; gap:0.75rem;">
                   <img src="${s.photo || 'assets/default_robot_avatar.svg'}" style="width:40px; height:40px; border-radius:50%; object-fit:cover;" alt="${s.name}" />
@@ -2267,7 +2267,7 @@ class AttendanceApp {
                 </button>
               </div>
             `;
-          }).join('')}
+      }).join('')}
         </div>
       `;
     }
@@ -2415,7 +2415,7 @@ class AttendanceApp {
 
   handleLoginSubmit(e) {
     if (e) {
-      try { e.preventDefault(); } catch (err) {}
+      try { e.preventDefault(); } catch (err) { }
     }
     const usernameInput = document.getElementById('loginUsername');
     const passwordInput = document.getElementById('loginPassword');
@@ -2438,7 +2438,7 @@ class AttendanceApp {
         errBox.style.display = 'block';
       }
 
-      try { this.playSound('error'); } catch (err) {}
+      try { this.playSound('error'); } catch (err) { }
       this.showToast('Login Failed', 'Username and Password cannot be empty!', 'warning');
       return;
     }
@@ -2467,8 +2467,8 @@ class AttendanceApp {
 
         if (window.storageManager && typeof window.storageManager.findAdmin === 'function') {
           matchedAdmin = window.storageManager.findAdmin(cleanUser) ||
-                         window.storageManager.findAdmin(rawUsername) ||
-                         window.storageManager.findAdmin(cleanLower);
+            window.storageManager.findAdmin(rawUsername) ||
+            window.storageManager.findAdmin(cleanLower);
         }
 
         // Direct fallback alias for RUN SOKHENG
@@ -2577,7 +2577,7 @@ class AttendanceApp {
             errBox.textContent = `Access Denied: "${rawUsername}" is not an authorized administrator.`;
             errBox.style.display = 'block';
           }
-          try { this.playSound('error'); } catch (err) {}
+          try { this.playSound('error'); } catch (err) { }
           this.showToast('Access Denied', `"${rawUsername}" is not an authorized administrator.`, 'error');
 
           if (window.firebaseClient) {
@@ -2587,7 +2587,7 @@ class AttendanceApp {
                 `Unauthorized admin login attempt blocked for username "${rawUsername}".`,
                 { attemptedUsername: rawUsername, status: 'REJECTED' }
               );
-            } catch (fbErr) {}
+            } catch (fbErr) { }
           }
           return;
         }
@@ -2622,7 +2622,7 @@ class AttendanceApp {
             errBox.textContent = `Authentication Failed: Incorrect password for administrator ${matchedAdmin.name}.`;
             errBox.style.display = 'block';
           }
-          try { this.playSound('error'); } catch (err) {}
+          try { this.playSound('error'); } catch (err) { }
           this.showToast('Login Failed', 'Incorrect password for this administrator!', 'warning');
 
           if (window.firebaseClient) {
@@ -2632,7 +2632,7 @@ class AttendanceApp {
                 `Incorrect password attempt for administrator "${matchedAdmin.name}".`,
                 { targetAdmin: matchedAdmin.name, status: 'WRONG_PASSWORD' }
               );
-            } catch (fbErr) {}
+            } catch (fbErr) { }
           }
           return;
         }
@@ -2706,7 +2706,7 @@ class AttendanceApp {
       }
       try {
         localStorage.removeItem('face_attendance_logged_out');
-      } catch (e) {}
+      } catch (e) { }
 
       // Establish server-side signed HttpOnly session cookie + Bearer token for protected API routes
       try {
@@ -2723,17 +2723,17 @@ class AttendanceApp {
           })
         }).then(r => r.ok ? r.json() : null).then(authData => {
           if (authData && authData.token) {
-            try { sessionStorage.setItem('aaa_rbt_auth_token', authData.token); } catch (e) {}
+            try { sessionStorage.setItem('aaa_rbt_auth_token', authData.token); } catch (e) { }
           }
-        }).catch(() => {});
-      } catch (authErr) {}
-      
+        }).catch(() => { });
+      } catch (authErr) { }
+
       this.applySession(session);
 
       if (usernameInput) usernameInput.value = '';
       if (passwordInput) passwordInput.value = '';
 
-      try { this.playSound('success'); } catch (err) {}
+      try { this.playSound('success'); } catch (err) { }
       if (session.isAdmin) {
         this.showToast('Welcome Admin!', `Signed in as ${session.name}`, 'success');
       } else {
@@ -2932,7 +2932,7 @@ class AttendanceApp {
     if (this.isAdmin) {
       return true;
     }
-    try { this.playSound('warning'); } catch (e) {}
+    try { this.playSound('warning'); } catch (e) { }
     this.showToast('Read-Only Mode', `Action blocked: User account is Read-Only and cannot ${actionName}. Please log in as an Administrator.`, 'warning');
     return false;
   }
@@ -3006,7 +3006,64 @@ class AttendanceApp {
     }
   }
 
-  logoutUser() {
+  openLogoutConfirmAlert() {
+    const currentSession = window.storageManager ? window.storageManager.getSession() : null;
+    const adminName = (currentSession && currentSession.name) ? currentSession.name : 'your account';
+
+    let modal = document.getElementById('logoutConfirmModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'logoutConfirmModal';
+      modal.className = 'logout-alert-overlay';
+      modal.setAttribute('role', 'alertdialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'logoutAlertTitle');
+      modal.innerHTML = `
+        <div class="logout-alert-card">
+          <div class="logout-alert-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </div>
+          <h3 id="logoutAlertTitle" class="logout-alert-title">Confirm Logout</h3>
+          <p id="logoutAlertDesc" class="logout-alert-desc"></p>
+          <div class="logout-alert-actions">
+            <button type="button" class="logout-alert-btn cancel" onclick="app.closeLogoutConfirmAlert()">Cancel</button>
+            <button type="button" class="logout-alert-btn confirm" onclick="app.confirmLogout()">Logout</button>
+          </div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.closeLogoutConfirmAlert();
+      });
+      document.body.appendChild(modal);
+    }
+
+    const desc = modal.querySelector('#logoutAlertDesc');
+    if (desc) {
+      desc.textContent = `Are you sure you want to log out of ${adminName}?`;
+    }
+    requestAnimationFrame(() => modal.classList.add('active'));
+  }
+
+  closeLogoutConfirmAlert() {
+    const modal = document.getElementById('logoutConfirmModal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  confirmLogout() {
+    this.closeLogoutConfirmAlert();
+    this.logoutUser({ confirmed: true });
+  }
+
+  logoutUser(options = {}) {
+    if (!options || !options.confirmed) {
+      this.openLogoutConfirmAlert();
+      return;
+    }
+
     const currentSession = window.storageManager ? window.storageManager.getSession() : null;
     const adminName = (currentSession && currentSession.name) || 'Administrator';
 
@@ -3015,7 +3072,7 @@ class AttendanceApp {
     }
     try {
       localStorage.setItem('face_attendance_logged_out', 'true');
-    } catch (e) {}
+    } catch (e) { }
 
     const usernameInput = document.getElementById('loginUsername');
     const passwordInput = document.getElementById('loginPassword');
@@ -3058,10 +3115,10 @@ class AttendanceApp {
     this.showToast('Logged Out', `${adminName} signed out of system.`, 'info');
 
     // Clear server-side HttpOnly session cookie & token
-    try { sessionStorage.removeItem('aaa_rbt_auth_token'); } catch (e) {}
+    try { sessionStorage.removeItem('aaa_rbt_auth_token'); } catch (e) { }
     try {
-      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-    } catch (e) {}
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => { });
+    } catch (e) { }
 
     if (window.firebaseClient) {
       try {
@@ -3071,7 +3128,7 @@ class AttendanceApp {
           `Administrator "${adminName}" signed out of the system.`,
           { adminName: adminName, status: 'OFFLINE' }
         );
-      } catch (fbErr) {}
+      } catch (fbErr) { }
     }
   }
 
@@ -3356,7 +3413,7 @@ class AttendanceApp {
 
     this.renderQuickAdminChips();
     this.renderAdminLogsTable();
-    try { this.playSound('success'); } catch (e) {}
+    try { this.playSound('success'); } catch (e) { }
     this.showToast('Admin Account Created!', `${fullName} (${role}) is now registered.`, 'success');
   }
 
@@ -3585,7 +3642,7 @@ class AttendanceApp {
       this.adjusterPointerStartY = e.clientY;
       this.adjusterInitialPanX = this.adjusterPanX;
       this.adjusterInitialPanY = this.adjusterPanY;
-      try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
+      try { viewport.setPointerCapture(e.pointerId); } catch (err) { }
     });
 
     viewport.addEventListener('pointermove', (e) => {
@@ -3600,7 +3657,7 @@ class AttendanceApp {
     const endDrag = (e) => {
       if (this.adjusterDragging) {
         this.adjusterDragging = false;
-        try { if (e.pointerId) viewport.releasePointerCapture(e.pointerId); } catch (err) {}
+        try { if (e.pointerId) viewport.releasePointerCapture(e.pointerId); } catch (err) { }
       }
     };
 
@@ -3906,7 +3963,7 @@ class AttendanceApp {
         }
       }
 
-      try { this.playSound('success'); } catch (err) {}
+      try { this.playSound('success'); } catch (err) { }
       this.showToast('Profile Photo Saved', 'Circular photo adjusted and saved permanently to your profile.', 'success');
     } else if (this.adjusterTarget === 'student') {
       const snapPreview = document.getElementById('snapPreviewImg');
@@ -3916,7 +3973,7 @@ class AttendanceApp {
       }
       this.registrationPhotoData = finalDataUrl;
 
-      try { this.playSound('success'); } catch (err) {}
+      try { this.playSound('success'); } catch (err) { }
       this.showToast('Student Photo Fitted', 'Photo adjusted to fit the circular profile avatar perfectly.', 'success');
     }
 
@@ -3971,9 +4028,9 @@ class AttendanceApp {
     const phone = document.getElementById('adminProfilePhone')?.value.trim() || '';
     const bio = document.getElementById('adminProfileBio')?.value.trim() || '';
     const photo = document.getElementById('adminProfilePhotoUrl')?.value.trim() ||
-                  document.getElementById('modalAdminAvatarPreview')?.src ||
-                  document.getElementById('tab1AvatarThumb')?.src ||
-                  'assets/lun_raksa.jpg';
+      document.getElementById('modalAdminAvatarPreview')?.src ||
+      document.getElementById('tab1AvatarThumb')?.src ||
+      'assets/lun_raksa.jpg';
     const password = document.getElementById('adminProfilePassword')?.value.trim() || 'admin123';
     const pin = document.getElementById('adminProfilePin')?.value.trim() || '1234';
     const soundEnabled = document.getElementById('adminSoundToggle')?.checked !== false;
@@ -3998,7 +4055,7 @@ class AttendanceApp {
     if (photo && !photo.includes('favicon') && !photo.includes('robot')) {
       try {
         localStorage.setItem('custom_admin_avatar_' + cleanUser, photo);
-      } catch (e) {}
+      } catch (e) { }
     }
     const adminObj = window.storageManager.findAdmin(cleanUser) || updatedSession;
     window.storageManager.saveAdmin({
@@ -4036,14 +4093,14 @@ class AttendanceApp {
         name,
         photo
       })
-    }).catch(() => {});
+    }).catch(() => { });
 
     this.applySession(updatedSession);
 
     const modal = document.getElementById('adminProfileModal');
     if (modal) modal.classList.remove('active');
 
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.showToast('Profile Saved!', `Admin profile for ${name} updated.`, 'success');
   }
 
@@ -4136,8 +4193,8 @@ class AttendanceApp {
         const st = studentMap.get(l.studentId);
         const b = l.branch || (st ? st.branch : '');
         return l.studentName.toLowerCase().includes(q) ||
-               l.studentId.toLowerCase().includes(q) ||
-               b.toLowerCase().includes(q);
+          l.studentId.toLowerCase().includes(q) ||
+          b.toLowerCase().includes(q);
       });
     }
 
@@ -4212,7 +4269,7 @@ class AttendanceApp {
       canvas.height = 160;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, 160, 160);
-      
+
       this.registrationPhotoData = canvas.toDataURL('image/jpeg', 0.85);
       if (preview) {
         preview.src = this.registrationPhotoData;
@@ -4462,7 +4519,7 @@ class AttendanceApp {
               window.firebaseClient.saveStudent(studentData);
             }
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
@@ -4505,10 +4562,10 @@ class AttendanceApp {
     const rangeDays = rangeSelect && rangeSelect.value !== 'all' ? parseInt(rangeSelect.value, 10) : 365;
 
     // Filter Students & Logs
-    const students = selectedClass === 'all' 
-      ? allStudents 
+    const students = selectedClass === 'all'
+      ? allStudents
       : allStudents.filter(s => s.class === selectedClass);
-    
+
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - rangeDays);
 
@@ -4526,7 +4583,7 @@ class AttendanceApp {
     const absentCount = logs.filter(l => l.status === 'absent').length;
     const totalLogsCount = logs.length;
 
-    const overallRate = totalStudentsCount > 0 
+    const overallRate = totalStudentsCount > 0
       ? Math.min(100, Math.round(((presentCount + lateCount) / Math.max(1, totalStudentsCount * Math.min(rangeDays, 14))) * 100))
       : 0;
 
@@ -4933,14 +4990,14 @@ class AttendanceApp {
     const studentObj = window.storageManager.getStudents().find(s => String(s.id).trim().toUpperCase() === String(logEntry.studentId).trim().toUpperCase());
     const dept = studentObj ? (studentObj.department || 'Saturday') : 'Saturday';
 
-    const statusBadge = logEntry.status === 'present' ? '🟢 PRESENT (On-Time)' : 
-                        logEntry.status === 'late' ? '🟡 LATE ARRIVAL' : 
-                        logEntry.status === 'makeup' ? '🟣 MAKEUP CLASS' : '🔴 ABSENT';
+    const statusBadge = logEntry.status === 'present' ? '🟢 PRESENT (On-Time)' :
+      logEntry.status === 'late' ? '🟡 LATE ARRIVAL' :
+        logEntry.status === 'makeup' ? '🟣 MAKEUP CLASS' : '🔴 ABSENT';
 
     const timeStr = new Date(logEntry.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const dateStr = logEntry.date || new Date().toISOString().split('T')[0];
 
-    const message = 
+    const message =
       `🤖 <b>ROBOTICS ACADEMY</b>\n` +
       `━━━━━━━━━━━━━━━━\n` +
       `👤 <b>Student Name:</b> ${logEntry.studentName}\n` +
@@ -5075,7 +5132,7 @@ class AttendanceApp {
       return;
     }
 
-    const testMessage = 
+    const testMessage =
       `🤖 <b>ROBOTICS ACADEMY • SYSTEM CONNECTION TEST</b>\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `✅ <b>Status:</b> Telegram Bot Connected Successfully!\n` +
@@ -5151,7 +5208,7 @@ class AttendanceApp {
     if (now.getHours() < 17) return;
 
     const studyDay = (dayOfWeek === 0) ? 'Sunday' : 'Saturday';
-    
+
     // Check if auto-absent has already been finalized today for this study day
     const logs = window.storageManager.getLogs().filter(l => l.date === todayStr);
     const hasAutoAbsentLogs = logs.some(l => l.mode && l.mode.includes(`Auto-Absent (${studyDay}`));
@@ -5171,7 +5228,7 @@ class AttendanceApp {
     if (!window.storageManager) return;
 
     const dateStr = targetDateStr || new Date().toISOString().split('T')[0];
-    
+
     // Determine study day (Saturday or Sunday)
     let studyDay = chosenStudyDay;
     if (!studyDay) {
@@ -5180,8 +5237,8 @@ class AttendanceApp {
     }
 
     const allStudents = window.storageManager.getStudents();
-    const dayStudents = (studyDay === 'all') 
-      ? allStudents 
+    const dayStudents = (studyDay === 'all')
+      ? allStudents
       : allStudents.filter(s => (s.department || 'Saturday').toLowerCase() === studyDay.toLowerCase());
 
     const existingLogs = window.storageManager.getLogs().filter(l => l.date === dateStr);
@@ -5259,7 +5316,7 @@ class AttendanceApp {
     const parsedDate = new Date(dateStr + 'T12:00:00');
     const dateFormatted = parsedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
     const timeFormatted = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    
+
     const allStudents = window.storageManager.getStudents();
     let students = (studyDay === 'all')
       ? allStudents
@@ -5295,7 +5352,7 @@ class AttendanceApp {
         const st = students.find(s => s.id === l.studentId);
         const br = l.branch || (st ? st.branch : 'Funmall');
         return `${idx + 1}. ${emoji} <b>${l.studentName}</b> (<code>${l.studentId}</code> • ${br} • ${l.class})\n` +
-               `   └ 🕒 <code>${timeStr}</code> • <b>${statusLabel}</b>`;
+          `   └ 🕒 <code>${timeStr}</code> • <b>${statusLabel}</b>`;
       }).join('\n\n');
     }
 
@@ -5303,7 +5360,7 @@ class AttendanceApp {
     if (absentStudents.length === 0) {
       absentSection = `🎉 <i>All enrolled ${studyDay} students successfully attended class session!</i>`;
     } else {
-      absentSection = absentStudents.map((s) => 
+      absentSection = absentStudents.map((s) =>
         `• 🔴 <b>${s.name}</b> (<code>${s.id}</code> • ${s.branch || 'Funmall'} • ${s.class} • ${s.department || 'Saturday'})`
       ).join('\n');
     }
@@ -5311,7 +5368,7 @@ class AttendanceApp {
     const activeAdmin = window.storageManager && window.storageManager.getSession() ? window.storageManager.getSession().name : 'LUN RAKSA';
     const branchDisplay = branchScope === 'all' ? 'All Academy Branches' : branchScope;
 
-    const message = 
+    const message =
       `🤖 <b>ROBOTICS ACADEMY • ${studyDay.toUpperCase()} ATTENDANCE REPORT</b>\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `📅 <b>Session Date:</b> ${dateFormatted}\n` +
@@ -5321,10 +5378,10 @@ class AttendanceApp {
       `📊 <b>KEY PERFORMANCE METRICS</b>\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
       `👥 <b>Total Enrolled (${studyDay}):</b> ${totalStudents} Students\n` +
-      `✅ <b>Present (On-Time):</b> ${presentLogs.length}  (${totalStudents > 0 ? Math.round((presentLogs.length/totalStudents)*100) : 0}%)\n` +
-      `🟡 <b>Late Arrival:</b> ${lateLogs.length}  (${totalStudents > 0 ? Math.round((lateLogs.length/totalStudents)*100) : 0}%)\n` +
-      `🟣 <b>Makeup Class:</b> ${makeupLogs.length}  (${totalStudents > 0 ? Math.round((makeupLogs.length/totalStudents)*100) : 0}%)\n` +
-      `🔴 <b>Unexcused Absent:</b> ${absentStudents.length}  (${totalStudents > 0 ? Math.round((absentStudents.length/totalStudents)*100) : 0}%)\n` +
+      `✅ <b>Present (On-Time):</b> ${presentLogs.length}  (${totalStudents > 0 ? Math.round((presentLogs.length / totalStudents) * 100) : 0}%)\n` +
+      `🟡 <b>Late Arrival:</b> ${lateLogs.length}  (${totalStudents > 0 ? Math.round((lateLogs.length / totalStudents) * 100) : 0}%)\n` +
+      `🟣 <b>Makeup Class:</b> ${makeupLogs.length}  (${totalStudents > 0 ? Math.round((makeupLogs.length / totalStudents) * 100) : 0}%)\n` +
+      `🔴 <b>Unexcused Absent:</b> ${absentStudents.length}  (${totalStudents > 0 ? Math.round((absentStudents.length / totalStudents) * 100) : 0}%)\n` +
       `🎯 <b>Daily Attendance Rate:</b> <b>${rate}%</b> ${starRating}\n\n` +
       `📋 <b>INDIVIDUAL STUDENT ROLL LOGS</b>\n` +
       `━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -5367,7 +5424,7 @@ class AttendanceApp {
     if (!container || !window.storageManager) return;
 
     const dateStr = targetDateStr || (document.getElementById('reportDateSelector')?.value) || new Date().toISOString().split('T')[0];
-    
+
     // Determine study day
     let studyDay = targetStudyDay || (document.getElementById('reportDaySelector')?.value);
     if (!studyDay) {
@@ -5404,7 +5461,7 @@ class AttendanceApp {
 
     const parsedDate = new Date(dateStr + 'T12:00:00');
     const dateFormatted = parsedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
-    
+
     const allStudents = window.storageManager.getStudents();
     let students = (studyDay === 'all')
       ? allStudents
@@ -5429,7 +5486,7 @@ class AttendanceApp {
     const rate = totalStudents > 0 ? Math.round(((totalPresentCount + (lateLogs.length * 0.5)) / totalStudents) * 100) : 0;
 
     const allRollEntries = [];
-    
+
     logs.forEach(l => {
       const studentObj = students.find(s => s.id === l.studentId) || {};
       allRollEntries.push({
@@ -5465,9 +5522,9 @@ class AttendanceApp {
 
     const tableRowsHtml = allRollEntries.map((item, idx) => {
       const badgeStyle = item.status === 'present' ? 'background:#dcfce7; color:#15803d; border:1px solid #86efac;' :
-                         item.status === 'late' ? 'background:#fef3c7; color:#b45309; border:1px solid #fde047;' :
-                         item.status === 'makeup' ? 'background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe;' :
-                         'background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;';
+        item.status === 'late' ? 'background:#fef3c7; color:#b45309; border:1px solid #fde047;' :
+          item.status === 'makeup' ? 'background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe;' :
+            'background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;';
       const statusTitle = item.status === 'makeup' ? 'Makeup' : (item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : 'Absent');
       return `
         <tr style="border-bottom:1px solid #e2e8f0; ${idx % 2 === 1 ? 'background:#f8fafc;' : ''}">
@@ -5645,7 +5702,7 @@ class AttendanceApp {
     if (window.html2pdf) {
       this.showToast('Generating PDF...', `Saving ${studyDay} PDF report file...`, 'info');
       window.html2pdf().set(opt).from(element).save().then(() => {
-        try { this.playSound('success'); } catch (e) {}
+        try { this.playSound('success'); } catch (e) { }
         this.showToast('PDF Saved!', `Downloaded ${fileName} directly to your computer.`, 'success');
         resetBtn();
       }).catch(err => {
@@ -5857,8 +5914,8 @@ class AttendanceApp {
             </thead>
             <tbody>
               ${(termData.termsList || []).map(t => {
-                const isActive = t.name === termData.currentTerm || t.status === 'active';
-                return `
+      const isActive = t.name === termData.currentTerm || t.status === 'active';
+      return `
                   <tr>
                     <td><b>${t.name}</b></td>
                     <td>${t.startDate}</td>
@@ -5882,7 +5939,7 @@ class AttendanceApp {
                     </td>
                   </tr>
                 `;
-              }).join('')}
+    }).join('')}
             </tbody>
           </table>
         </div>
@@ -5896,7 +5953,7 @@ class AttendanceApp {
 
     const res = window.storageManager.syncTermWeekWithRealDate();
     if (res.success) {
-      try { this.playSound('success'); } catch (e) {}
+      try { this.playSound('success'); } catch (e) { }
       this.showToast('Term Week Synced!', `Synced with real calendar date: Week ${res.week}`, 'success');
       this.renderTermControlTab();
       this.renderExamControlTab();
@@ -5910,7 +5967,7 @@ class AttendanceApp {
 
     const res = window.storageManager.advanceTermWeek();
     if (res.success) {
-      try { this.playSound('success'); } catch (e) {}
+      try { this.playSound('success'); } catch (e) { }
       this.showToast('Term Week Advanced!', `Advanced session to Week ${res.week}`, 'success');
       this.renderTermControlTab();
       this.renderExamControlTab();
@@ -5989,7 +6046,7 @@ class AttendanceApp {
     this.selectedExamTerm = name;
     this.populateExamTermSelects(name);
 
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.showToast('New Term Created!', `${name} is now active in Term Control and Exam Control!`, 'success');
     this.renderTermControlTab();
     this.renderExamControlTab();
@@ -6019,7 +6076,7 @@ class AttendanceApp {
       gracePeriodMins: graceMins
     });
 
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.showToast('Term Rules Updated!', 'Academic term configuration saved.', 'success');
     this.renderTermControlTab();
   }
@@ -6030,7 +6087,7 @@ class AttendanceApp {
 
     const res = window.storageManager.setActiveTerm(termId);
     if (res.success) {
-      try { this.playSound('success'); } catch (err) {}
+      try { this.playSound('success'); } catch (err) { }
       this.showToast('Term Activated!', `Switched active term to ${res.term.name}`, 'success');
       this.renderTermControlTab();
       this.renderExamControlTab();
@@ -6189,10 +6246,10 @@ class AttendanceApp {
               title="Filter Examinations by Academic Term">
               <option value="all" ${activeTermFilter === 'all' ? 'selected' : ''}>All Terms (${branchExams.length} ${branchExams.length === 1 ? 'Exam' : 'Exams'})</option>
               ${terms.map(t => {
-                const termCount = branchExams.filter(e => getExamTermLabel(e) === t.name).length;
-                const activeTag = t.status === 'active' ? ' • Active' : '';
-                return `<option value="${this.escapeHtml(t.name)}" ${activeTermFilter === t.name ? 'selected' : ''}>${this.escapeHtml(t.name)}${activeTag} (${termCount})</option>`;
-              }).join('')}
+      const termCount = branchExams.filter(e => getExamTermLabel(e) === t.name).length;
+      const activeTag = t.status === 'active' ? ' • Active' : '';
+      return `<option value="${this.escapeHtml(t.name)}" ${activeTermFilter === t.name ? 'selected' : ''}>${this.escapeHtml(t.name)}${activeTag} (${termCount})</option>`;
+    }).join('')}
               ${this.isAdmin ? '<option value="__new__">+ Create New Term...</option>' : ''}
             </select>
             ${this.isAdmin ? `
@@ -6245,25 +6302,25 @@ class AttendanceApp {
             </div>
           </div>
         ` : exams.map(exam => {
-          const grades = exam.grades || {};
-          const examBranch = exam.targetBranch || 'all';
-          const targetClass = exam.targetClass || 'all';
-          const examTermLabel = getExamTermLabel(exam);
+      const grades = exam.grades || {};
+      const examBranch = exam.targetBranch || 'all';
+      const targetClass = exam.targetClass || 'all';
+      const examTermLabel = getExamTermLabel(exam);
 
-          const branchBadgeHtml = examBranch === 'all'
-            ? `<span class="branch-badge branch-generic ec-pill-branch" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" title="Applies to All Branches">All Branches</span>`
-            : this.getBranchBadgeHtml(examBranch);
+      const branchBadgeHtml = examBranch === 'all'
+        ? `<span class="branch-badge branch-generic ec-pill-branch" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" title="Applies to All Branches">All Branches</span>`
+        : this.getBranchBadgeHtml(examBranch);
 
-          // Filter eligible students for this specific exam
-          const eligibleStudents = allStudents.filter(s => {
-            const matchClass = (targetClass === 'all' || s.class === targetClass);
-            const studentBranch = (s.branch || 'Funmall').toLowerCase();
-            const matchExamBranch = (examBranch === 'all' || studentBranch === examBranch.toLowerCase());
-            const matchHeaderFilter = (branchFilter === 'all' || studentBranch === branchFilter.toLowerCase());
-            return matchClass && matchExamBranch && matchHeaderFilter;
-          });
+      // Filter eligible students for this specific exam
+      const eligibleStudents = allStudents.filter(s => {
+        const matchClass = (targetClass === 'all' || s.class === targetClass);
+        const studentBranch = (s.branch || 'Funmall').toLowerCase();
+        const matchExamBranch = (examBranch === 'all' || studentBranch === examBranch.toLowerCase());
+        const matchHeaderFilter = (branchFilter === 'all' || studentBranch === branchFilter.toLowerCase());
+        return matchClass && matchExamBranch && matchHeaderFilter;
+      });
 
-          return `
+      return `
             <div class="ec-exam-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
               <div class="ec-exam-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
                 <div class="ec-exam-header-info">
@@ -6303,12 +6360,12 @@ class AttendanceApp {
                     ${eligibleStudents.length === 0 ? `
                       <tr><td colspan="7" style="text-align:center; padding:1.25rem; color:var(--text-secondary); font-size:0.825rem;">No enrolled students match this exam's class (${targetClass}) and branch (${examBranch === 'all' ? 'All Branches' : examBranch}).</td></tr>
                     ` : eligibleStudents.map(s => {
-                      const stGrade = grades[s.id] || { score: 85, grade: 'A', remarks: 'Good work.' };
-                      const scoreVal = stGrade.score !== undefined ? stGrade.score : 85;
-                      const letterGrade = scoreVal >= 93 ? 'A+' : scoreVal >= 85 ? 'A' : scoreVal >= 75 ? 'B' : scoreVal >= 65 ? 'C' : 'F';
-                      const gradeColor = letterGrade.startsWith('A') ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;';
+        const stGrade = grades[s.id] || { score: 85, grade: 'A', remarks: 'Good work.' };
+        const scoreVal = stGrade.score !== undefined ? stGrade.score : 85;
+        const letterGrade = scoreVal >= 93 ? 'A+' : scoreVal >= 85 ? 'A' : scoreVal >= 75 ? 'B' : scoreVal >= 65 ? 'C' : 'F';
+        const gradeColor = letterGrade.startsWith('A') ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;';
 
-                      return `
+        return `
                         <tr>
                           <td class="ec-td-id"><code style="font-weight:700; color:var(--accent-blue);">${s.id}</code></td>
                           <td class="ec-td-name"><b>${s.name}</b></td>
@@ -6327,13 +6384,13 @@ class AttendanceApp {
                           </td>
                         </tr>
                       `;
-                    }).join('')}
+      }).join('')}
                   </tbody>
                 </table>
               </div>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
     `;
   }
@@ -6432,7 +6489,7 @@ class AttendanceApp {
     const modal = document.getElementById('newExamModal');
     if (modal) modal.classList.remove('active');
 
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.renderExamControlTab();
   }
 
@@ -6457,7 +6514,7 @@ class AttendanceApp {
     });
 
     window.storageManager.saveGrades(examId, gradesMap);
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.showToast('Exam Grades Saved!', 'Student marks updated successfully.', 'success');
     this.renderExamControlTab();
   }
@@ -6546,11 +6603,11 @@ class AttendanceApp {
           </thead>
           <tbody>
             ${sessions.map((s) => {
-              const link = (s.link || '').trim();
-              const meta = this.getLessonLinkMeta(link);
-              const normalizedLink = this.normalizeLessonUrl(link);
+      const link = (s.link || '').trim();
+      const meta = this.getLessonLinkMeta(link);
+      const normalizedLink = this.normalizeLessonUrl(link);
 
-              return `
+      return `
                 <tr>
                   <td class="course-td-session">
                     <span class="session-number-badge course-session-pill">
@@ -6617,7 +6674,7 @@ class AttendanceApp {
                   </td>
                 </tr>
               `;
-            }).join('')}
+    }).join('')}
           </tbody>
         </table>
       </div>
@@ -6705,14 +6762,14 @@ class AttendanceApp {
 
         <div class="course-levels-bar" id="courseLevelsBar">
           ${levels.map((lvl) => {
-            const isActive = lvl.id === currentLevel.id;
-            return `
+      const isActive = lvl.id === currentLevel.id;
+      return `
               <button type="button" data-level-id="${lvl.id}" class="course-level-pill ${isActive ? 'active' : ''}" onclick="app.selectCourseLevel('${lvl.id}')">
                 <span>${lvl.name}</span>
                 <span class="pill-badge">11 Sessions</span>
               </button>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
 
@@ -6763,9 +6820,9 @@ class AttendanceApp {
     const lower = raw.toLowerCase();
 
     // PDF link detection: .pdf, /pdf, Google Drive /file/d/..., Google Docs PDF, etc.
-    const isPdf = lower.includes('.pdf') || 
-                  lower.includes('/pdf') || 
-                  (lower.includes('drive.google.com') && (lower.includes('file/d/') || lower.includes('view') || lower.includes('open')));
+    const isPdf = lower.includes('.pdf') ||
+      lower.includes('/pdf') ||
+      (lower.includes('drive.google.com') && (lower.includes('file/d/') || lower.includes('view') || lower.includes('open')));
 
     // Canva detection: canva.com, canva.link, etc.
     const isCanva = lower.includes('canva.com') || lower.includes('canva.link');
@@ -6948,7 +7005,7 @@ class AttendanceApp {
 
     window.storageManager.saveCourses(coursesData);
 
-    try { this.playSound('success'); } catch (err) {}
+    try { this.playSound('success'); } catch (err) { }
     this.showToast('Curriculum Saved!', `All ${coursesData.levels.length} Levels saved & synced to Cloud.`, 'success');
 
     if (window.firebaseClient) {
@@ -6968,7 +7025,7 @@ class AttendanceApp {
         const result = await window.storageManager.syncCoursesFromCloud();
         const count = (result && result.levels) ? result.levels.length : (window.storageManager.getCourses().levels?.length || 0);
         this.renderCourseTab(this.activeCourseLevelId);
-        try { this.playSound('success'); } catch (e) {}
+        try { this.playSound('success'); } catch (e) { }
         this.showToast('Cloud Sync Complete', `All ${count} Course Levels synced across devices!`, 'success');
       } catch (err) {
         this.showToast('Sync Complete', 'Loaded current curriculum.', 'info');
@@ -7244,12 +7301,12 @@ class AttendanceApp {
     const filterBranch = this.studentLogBranchFilter || 'all';
     const searchQuery = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
-    let filteredStudents = filterBranch === 'all' 
-      ? students 
+    let filteredStudents = filterBranch === 'all'
+      ? students
       : students.filter(s => (s.branch || '').toLowerCase() === filterBranch.toLowerCase());
 
     if (searchQuery) {
-      filteredStudents = filteredStudents.filter(s => 
+      filteredStudents = filteredStudents.filter(s =>
         (s.name || '').toLowerCase().includes(searchQuery) ||
         (s.id || '').toLowerCase().includes(searchQuery) ||
         (s.class || '').toLowerCase().includes(searchQuery)
@@ -7346,9 +7403,9 @@ class AttendanceApp {
     const recordedCount = studentSessions.length;
     const presentCount = studentSessions.filter(s => s.attendanceStatus === 'present' || s.attendanceStatus === 'makeup').length;
     const attendanceRate = recordedCount > 0 ? Math.round((presentCount / recordedCount) * 100) : 100;
-    
+
     const ratedSessions = studentSessions.filter(s => s.rating && s.rating > 0);
-    const avgRating = ratedSessions.length > 0 
+    const avgRating = ratedSessions.length > 0
       ? (ratedSessions.reduce((acc, s) => acc + Number(s.rating), 0) / ratedSessions.length).toFixed(1)
       : '5.0';
 
@@ -7409,7 +7466,7 @@ class AttendanceApp {
     `;
 
     const courses = window.storageManager.getCourses ? window.storageManager.getCourses() : null;
-    const studentCourse = (courses && courses.levels) 
+    const studentCourse = (courses && courses.levels)
       ? courses.levels.find(l => l.name === student.class || l.id === student.class) || courses.levels[0]
       : null;
 
@@ -7541,9 +7598,9 @@ class AttendanceApp {
       const teachers = (window.storageManager && typeof window.storageManager.getTeachers === 'function')
         ? window.storageManager.getTeachers()
         : (window.storageManager && typeof window.storageManager.getAdmins === 'function'
-            ? window.storageManager.getAdmins().map(a => a.name).filter(Boolean)
-            : ['LUN RAKSA', 'ROM PHEAKTRA', 'CHOU KIMHUOY', 'RUN SOKHENG', 'SEAN MONYNEATH', 'SRON SOVANNARY', 'UONG VOLEAK']);
-      
+          ? window.storageManager.getAdmins().map(a => a.name).filter(Boolean)
+          : ['LUN RAKSA', 'ROM PHEAKTRA', 'CHOU KIMHUOY', 'RUN SOKHENG', 'SEAN MONYNEATH', 'SRON SOVANNARY', 'UONG VOLEAK']);
+
       teachers.forEach(t => {
         const opt = document.createElement('option');
         opt.value = t;
@@ -7688,7 +7745,7 @@ class AttendanceApp {
     const allStudents = window.storageManager.getStudents() || [];
     const student = allStudents.find(s => s.id === studentId);
     const courses = window.storageManager.getCourses ? window.storageManager.getCourses() : null;
-    
+
     if (student && courses && courses.levels) {
       const studentCourse = courses.levels.find(l => l.name === student.class || l.id === student.class) || courses.levels[0];
       if (studentCourse && studentCourse.syllabus && studentCourse.syllabus[sessionNum - 1]) {
@@ -7785,14 +7842,14 @@ class AttendanceApp {
     const recordedCount = studentSessions.length;
     const presentCount = studentSessions.filter(s => s.attendanceStatus === 'present' || s.attendanceStatus === 'makeup').length;
     const attendanceRate = recordedCount > 0 ? Math.round((presentCount / recordedCount) * 100) : 100;
-    
+
     const ratedSessions = studentSessions.filter(s => s.rating && s.rating > 0);
-    const avgRating = ratedSessions.length > 0 
+    const avgRating = ratedSessions.length > 0
       ? (ratedSessions.reduce((acc, s) => acc + Number(s.rating), 0) / ratedSessions.length).toFixed(1)
       : '5.0';
 
     const courses = window.storageManager.getCourses ? window.storageManager.getCourses() : null;
-    const studentCourse = (courses && courses.levels) 
+    const studentCourse = (courses && courses.levels)
       ? courses.levels.find(l => l.name === student.class || l.id === student.class) || courses.levels[0]
       : null;
 
@@ -7850,14 +7907,14 @@ class AttendanceApp {
           </thead>
           <tbody>
             ${Array.from({ length: 11 }, (_, i) => i + 1).map(sessionNum => {
-              const entry = studentSessions.find(s => Number(s.sessionNumber) === sessionNum);
-              const syllabusTopic = (studentCourse && studentCourse.syllabus && studentCourse.syllabus[sessionNum - 1])
-                ? studentCourse.syllabus[sessionNum - 1].topic
-                : `Session ${sessionNum}`;
+      const entry = studentSessions.find(s => Number(s.sessionNumber) === sessionNum);
+      const syllabusTopic = (studentCourse && studentCourse.syllabus && studentCourse.syllabus[sessionNum - 1])
+        ? studentCourse.syllabus[sessionNum - 1].topic
+        : `Session ${sessionNum}`;
 
-              if (entry) {
-                const starsCount = Math.max(1, Math.min(5, Number(entry.rating) || 5));
-                return `
+      if (entry) {
+        const starsCount = Math.max(1, Math.min(5, Number(entry.rating) || 5));
+        return `
                   <tr>
                     <td style="font-weight:700;">Session ${sessionNum}</td>
                     <td>${entry.date || '-'}</td>
@@ -7869,8 +7926,8 @@ class AttendanceApp {
                     <td style="font-size:0.775rem;">${this.escapeHtml(entry.remarks || '-')} <br><span style="color:#64748b;">(By: ${this.escapeHtml(entry.teacher || 'Teacher')})</span></td>
                   </tr>
                 `;
-              } else {
-                return `
+      } else {
+        return `
                   <tr style="opacity:0.6;">
                     <td style="font-weight:700;">Session ${sessionNum}</td>
                     <td>-</td>
@@ -7882,8 +7939,8 @@ class AttendanceApp {
                     <td style="font-style:italic; color:#94a3b8;">Pending evaluation</td>
                   </tr>
                 `;
-              }
-            }).join('')}
+      }
+    }).join('')}
           </tbody>
         </table>
 
@@ -7924,10 +7981,10 @@ class AttendanceApp {
       'Level 04': { bg: '#ffe4e6', color: '#be123c', bar: '#e11d48' },
       'Level 05': { bg: '#fae8ff', color: '#86198f', bar: '#a21caf' },
       'Level 06': { bg: '#ffedd5', color: '#9a3412', bar: '#ea580c' },
-      'AI':       { bg: '#dcfce7', color: '#15803d', bar: '#16a34a' },
-      '3D':       { bg: '#e0f2fe', color: '#0369a1', bar: '#0284c7' },
-      'HTML':     { bg: '#f3e8ff', color: '#7e22ce', bar: '#9333ea' },
-      'Python':   { bg: '#fef3c7', color: '#b45309', bar: '#d97706' }
+      'AI': { bg: '#dcfce7', color: '#15803d', bar: '#16a34a' },
+      '3D': { bg: '#e0f2fe', color: '#0369a1', bar: '#0284c7' },
+      'HTML': { bg: '#f3e8ff', color: '#7e22ce', bar: '#9333ea' },
+      'Python': { bg: '#fef3c7', color: '#b45309', bar: '#d97706' }
     };
     return themes[label] || { bg: '#f1f5f9', color: '#334155', bar: '#64748b' };
   }
@@ -8075,7 +8132,7 @@ class AttendanceApp {
     if (typeof window.storageManager.syncGoogleSheetsConfigFromServer === 'function') {
       window.storageManager.syncGoogleSheetsConfigFromServer().then((cfg) => {
         if (cfg && cfg.webAppUrl) this.renderStudentLevelCountModal();
-      }).catch(() => {});
+      }).catch(() => { });
     }
     if (modal) {
       modal.classList.add('active');
@@ -8113,8 +8170,8 @@ class AttendanceApp {
           <div class="level-count-card-sub">Sat: ${summary.totalSaturday} • Sun: ${summary.totalSunday}</div>
         </div>
         ${summary.categories.map(cat => {
-          const theme = this.getLevelBadgeTheme(cat.label);
-          return `
+      const theme = this.getLevelBadgeTheme(cat.label);
+      return `
             <div class="level-count-card" style="border-top:3px solid ${theme.bar};">
               <div class="level-count-card-label">
                 <span style="color:${theme.color};">${this.escapeHtml(cat.label)}</span>
@@ -8126,7 +8183,7 @@ class AttendanceApp {
               </div>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
     `;
 
@@ -8201,12 +8258,12 @@ class AttendanceApp {
             <strong>Google Sheet:</strong>
             <code style="background:#ffffff; color:#065f46; padding:0.15rem 0.5rem; border-radius:6px; border:1px solid #a7f3d0; font-weight:700;">សៀវភៅបញ្ជីឈ្មោះសិស្ស</code>
             ${(() => {
-              const gs = window.storageManager.getGoogleSheetsSettings ? window.storageManager.getGoogleSheetsSettings() : { webAppUrl: '' };
-              const autoSync = Boolean(gs && gs.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(gs.webAppUrl));
-              return autoSync
-                ? `<span style="background:#059669; color:#ffffff; font-size:0.7rem; font-weight:700; padding:0.15rem 0.55rem; border-radius:999px;">Live Auto-Sync Connected</span>`
-                : `<span style="background:#059669; color:#ffffff; font-size:0.7rem; font-weight:700; padding:0.15rem 0.55rem; border-radius:999px;">Live Google Sheet Ready</span>`;
-            })()}
+        const gs = window.storageManager.getGoogleSheetsSettings ? window.storageManager.getGoogleSheetsSettings() : { webAppUrl: '' };
+        const autoSync = Boolean(gs && gs.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(gs.webAppUrl));
+        return autoSync
+          ? `<span style="background:#059669; color:#ffffff; font-size:0.7rem; font-weight:700; padding:0.15rem 0.55rem; border-radius:999px;">Live Auto-Sync Connected</span>`
+          : `<span style="background:#059669; color:#ffffff; font-size:0.7rem; font-weight:700; padding:0.15rem 0.55rem; border-radius:999px;">Live Google Sheet Ready</span>`;
+      })()}
           </div>
           <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary" style="font-size:0.72rem; padding:0.25rem 0.6rem;"
@@ -8635,7 +8692,7 @@ class AttendanceApp {
       const idleMs = Date.now() - (this._lastUserActivityTs || Date.now());
       if (idleMs >= minutes * 60 * 1000) {
         this.showToast('Session Locked', `Signed out after ${minutes} minutes of inactivity.`, 'warning');
-        if (typeof this.logoutUser === 'function') this.logoutUser();
+        if (typeof this.logoutUser === 'function') this.logoutUser({ confirmed: true });
       }
     }, 15000);
   }
@@ -8646,14 +8703,14 @@ class AttendanceApp {
   }
 
   refreshAllViews() {
-    try { if (typeof this.populateBranchDropdowns === 'function') this.populateBranchDropdowns(); } catch (e) {}
-    try { if (typeof this.renderStats === 'function') this.renderStats(); } catch (e) {}
-    try { if (typeof this.renderQuickStudentGrid === 'function') this.renderQuickStudentGrid(); } catch (e) {}
-    try { if (typeof this.renderRecentFeed === 'function') this.renderRecentFeed(); } catch (e) {}
-    try { if (typeof this.renderStudentTable === 'function') this.renderStudentTable(); } catch (e) {}
-    try { if (typeof this.renderAttendanceTable === 'function') this.renderAttendanceTable(); } catch (e) {}
-    try { if (typeof this.render11WeekMatrix === 'function') this.render11WeekMatrix(); } catch (e) {}
-    try { if (typeof this.renderAnalyticsDashboard === 'function') this.renderAnalyticsDashboard(); } catch (e) {}
+    try { if (typeof this.populateBranchDropdowns === 'function') this.populateBranchDropdowns(); } catch (e) { }
+    try { if (typeof this.renderStats === 'function') this.renderStats(); } catch (e) { }
+    try { if (typeof this.renderQuickStudentGrid === 'function') this.renderQuickStudentGrid(); } catch (e) { }
+    try { if (typeof this.renderRecentFeed === 'function') this.renderRecentFeed(); } catch (e) { }
+    try { if (typeof this.renderStudentTable === 'function') this.renderStudentTable(); } catch (e) { }
+    try { if (typeof this.renderAttendanceTable === 'function') this.renderAttendanceTable(); } catch (e) { }
+    try { if (typeof this.render11WeekMatrix === 'function') this.render11WeekMatrix(); } catch (e) { }
+    try { if (typeof this.renderAnalyticsDashboard === 'function') this.renderAnalyticsDashboard(); } catch (e) { }
   }
 
   renderSettingsTab() {
@@ -9470,10 +9527,10 @@ class AttendanceApp {
     this.showToast('Syncing Cloud...', 'Refreshing students, courses, and logbooks from Cloud...', 'info');
     try {
       if (window.storageManager && typeof window.storageManager.syncCoursesFromCloud === 'function') {
-        await window.storageManager.syncCoursesFromCloud().catch(() => {});
+        await window.storageManager.syncCoursesFromCloud().catch(() => { });
       }
       if (window.storageManager && typeof window.storageManager.syncStudentLogbookFromCloud === 'function') {
-        await window.storageManager.syncStudentLogbookFromCloud().catch(() => {});
+        await window.storageManager.syncStudentLogbookFromCloud().catch(() => { });
       }
       this.refreshAllViews();
       this.renderSettingsTab();

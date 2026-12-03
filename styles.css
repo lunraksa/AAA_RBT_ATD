@@ -9764,6 +9764,119 @@ body,
   display: none;
 }
 
+/* ==========================================================================
+   LOGOUT CONFIRMATION ALERT MODAL (MOBILE & DESKTOP)
+   ========================================================================== */
+.logout-alert-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.logout-alert-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.logout-alert-card {
+  width: 100%;
+  max-width: 332px;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 22px;
+  padding: 1.45rem 1.3rem 1.25rem;
+  text-align: center;
+  box-shadow: 0 24px 55px rgba(15, 23, 42, 0.24);
+  transform: scale(0.92) translateY(8px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.logout-alert-overlay.active .logout-alert-card {
+  transform: scale(1) translateY(0);
+}
+
+.logout-alert-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 0.85rem;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fee2e2 0%, #fecaca 100%);
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(220, 38, 38, 0.16);
+}
+
+.logout-alert-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.35rem 0;
+  letter-spacing: -0.02em;
+}
+
+.logout-alert-desc {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.45;
+  margin: 0 0 1.2rem 0;
+}
+
+.logout-alert-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.logout-alert-btn {
+  height: 40px;
+  border-radius: 12px;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.logout-alert-btn:active {
+  transform: scale(0.96);
+}
+
+.logout-alert-btn.cancel {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.logout-alert-btn.cancel:hover {
+  background: #e2e8f0;
+}
+
+.logout-alert-btn.confirm {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
+}
+
+.logout-alert-btn.confirm:hover {
+  opacity: 0.94;
+}
+
 .tc-info-icon {
   width: 22px;
   height: 22px;
