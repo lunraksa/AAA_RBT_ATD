@@ -9877,6 +9877,204 @@ body,
   opacity: 0.94;
 }
 
+/* ==========================================================================
+   COMPACT EXECUTIVE LOGIN MODAL (CENTERED & PROPORTIONATE ON ALL SCREENS)
+   ========================================================================== */
+#loginOverlay {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
+#loginOverlay .modal-card {
+  width: 100% !important;
+  max-width: 368px !important;
+  margin: auto !important;
+  border-radius: 22px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.36) !important;
+  overflow: hidden !important;
+}
+
+#loginOverlay .modal-header {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 0.28rem !important;
+  padding: 1.25rem 1.25rem 1.05rem !important;
+  background: linear-gradient(145deg, #16213c 0%, #0f172a 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#loginOverlay .modal-header > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0.48rem !important;
+  margin-bottom: 0.05rem !important;
+}
+
+#loginOverlay .modal-header img {
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 14px !important;
+  margin-bottom: 0 !important;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.32) !important;
+}
+
+#loginOverlay .modal-header h3 {
+  font-family: var(--font-display) !important;
+  font-size: 1.08rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+}
+
+#loginOverlay .modal-header p {
+  font-size: 0.72rem !important;
+  color: #94a3b8 !important;
+  margin: 0 !important;
+  line-height: 1.35 !important;
+}
+
+#loginForm {
+  padding: 1.1rem 1.2rem 1.2rem !important;
+}
+
+#loginForm > div:first-child {
+  background: #f1f5f9 !important;
+  padding: 3px !important;
+  border-radius: 11px !important;
+  margin-bottom: 0.55rem !important;
+  gap: 3px !important;
+}
+
+#roleBtnAdmin,
+#roleBtnUser {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 0.5rem !important;
+  border-radius: 9px !important;
+  font-size: 0.73rem !important;
+  white-space: nowrap !important;
+}
+
+#loginRoleHint {
+  font-size: 0.69rem !important;
+  line-height: 1.4 !important;
+  color: #64748b !important;
+  margin-bottom: 0.9rem !important;
+}
+
+#loginForm .form-group {
+  margin-bottom: 0.78rem !important;
+}
+
+#loginForm .form-group label {
+  display: block !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+  margin-bottom: 0.3rem !important;
+}
+
+#loginUsername,
+#loginPassword {
+  height: 39px !important;
+  min-height: 39px !important;
+  padding: 0.4rem 0.75rem !important;
+  font-size: 13px !important;
+  border-radius: 11px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+#loginSubmitBtn {
+  width: 100% !important;
+  height: 41px !important;
+  min-height: 41px !important;
+  padding: 0 1rem !important;
+  margin-top: 0.2rem !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+  border: none !important;
+  box-shadow: 0 8px 18px rgba(52, 70, 234, 0.32) !important;
+}
+
+@media (max-width: 768px) {
+  #loginOverlay {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 1rem !important;
+  }
+
+  #loginOverlay .modal-card {
+    max-width: 328px !important;
+    width: calc(100vw - 2.2rem) !important;
+    max-height: 90dvh !important;
+    border-radius: 20px !important;
+  }
+
+  #loginOverlay .modal-header {
+    padding: 1.05rem 1rem 0.9rem !important;
+  }
+
+  #loginOverlay .modal-header img {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 13px !important;
+  }
+
+  #loginOverlay .modal-header h3 {
+    font-size: 0.98rem !important;
+  }
+
+  #loginOverlay .modal-header p {
+    font-size: 0.68rem !important;
+  }
+
+  #loginForm {
+    padding: 0.95rem 1rem 1.05rem !important;
+  }
+
+  #roleBtnAdmin,
+  #roleBtnUser {
+    height: 30px !important;
+    min-height: 30px !important;
+    font-size: 0.69rem !important;
+  }
+
+  #loginRoleHint {
+    font-size: 0.65rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  #loginUsername,
+  #loginPassword {
+    height: 37px !important;
+    min-height: 37px !important;
+    font-size: 12.5px !important;
+  }
+
+  #loginSubmitBtn {
+    height: 39px !important;
+    min-height: 39px !important;
+    font-size: 0.8rem !important;
+  }
+}
+
 .tc-info-icon {
   width: 22px;
   height: 22px;
