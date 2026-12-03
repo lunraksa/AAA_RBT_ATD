@@ -5452,11 +5452,11 @@ body,
     border-width: 2px !important;
   }
 
-  #adminProfileModal .admin-profile-banner > div:nth-child(2) {
+  #adminProfileModal .admin-profile-banner>div:nth-child(2) {
     min-width: 0 !important;
   }
 
-  #adminProfileModal .admin-profile-banner > div:nth-child(2) > div {
+  #adminProfileModal .admin-profile-banner>div:nth-child(2)>div {
     flex-wrap: wrap !important;
     gap: 0.32rem !important;
   }
@@ -5477,7 +5477,7 @@ body,
     margin-top: 0.1rem !important;
   }
 
-  #adminProfileModal .admin-profile-banner > button {
+  #adminProfileModal .admin-profile-banner>button {
     position: absolute !important;
     top: 50% !important;
     transform: translateY(-50%) !important;
@@ -5578,33 +5578,33 @@ body,
   }
 
   /* Slim Identity Quick-Action Card inside Tab 1 */
-  #adminProfileModal #profileTabInfo > div:first-child {
+  #adminProfileModal #profileTabInfo>div:first-child {
     padding: 0.5rem 0.6rem !important;
     gap: 0.55rem !important;
     border-radius: 12px !important;
     margin-bottom: 0.6rem !important;
   }
 
-  #adminProfileModal #profileTabInfo > div:first-child > div:first-child {
+  #adminProfileModal #profileTabInfo>div:first-child>div:first-child {
     width: 38px !important;
     height: 38px !important;
   }
 
-  #adminProfileModal #profileTabInfo > div:first-child strong {
+  #adminProfileModal #profileTabInfo>div:first-child strong {
     font-size: 0.7rem !important;
     margin-bottom: 0.28rem !important;
   }
 
-  #adminProfileModal #profileTabInfo > div:first-child span {
+  #adminProfileModal #profileTabInfo>div:first-child span {
     display: none !important;
   }
 
-  #adminProfileModal #profileTabInfo > div:first-child > div:last-child > div {
+  #adminProfileModal #profileTabInfo>div:first-child>div:last-child>div {
     gap: 0.28rem !important;
     flex-wrap: nowrap !important;
   }
 
-  #adminProfileModal #profileTabInfo > div:first-child button {
+  #adminProfileModal #profileTabInfo>div:first-child button {
     min-height: 24px !important;
     height: 24px !important;
     padding: 0 0.42rem !important;
@@ -5624,11 +5624,11 @@ body,
     border-top: 1px solid #edf1f7 !important;
   }
 
-  #adminProfileModal .modal-footer > button:first-child {
+  #adminProfileModal .modal-footer>button:first-child {
     display: none !important;
   }
 
-  #adminProfileModal .modal-footer > div {
+  #adminProfileModal .modal-footer>div {
     width: 100% !important;
     display: grid !important;
     grid-template-columns: 0.85fr 1.15fr !important;
@@ -6243,8 +6243,13 @@ body,
   }
 
   @keyframes ptrSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   /* Executive Frosted-Glass Mobile Header: Squircle Menu + Brand | Bell + Centered Avatar */
@@ -6416,7 +6421,7 @@ body,
     overflow: visible !important;
   }
 
-  #userProfileBtn.user-profile-top > div:first-child {
+  #userProfileBtn.user-profile-top>div:first-child {
     position: relative !important;
     display: flex !important;
     align-items: center !important;
@@ -9969,7 +9974,7 @@ body,
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-#loginOverlay .modal-header > div {
+#loginOverlay .modal-header>div {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -10006,7 +10011,7 @@ body,
   padding: 1.1rem 1.2rem 1.2rem !important;
 }
 
-#loginForm > div:first-child {
+#loginForm>div:first-child {
   background: #f1f5f9 !important;
   padding: 3px !important;
   border-radius: 11px !important;
@@ -10409,6 +10414,199 @@ body,
   font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   MOBILE EXECUTIVE ATTENDANCE REPORT MODAL POLISH (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  #reportModal.modal-overlay {
+    z-index: 11060 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.7rem !important;
+  }
+
+  #reportModal .modal-card {
+    display: flex !important;
+    flex-direction: column !important;
+    width: calc(100vw - 1.4rem) !important;
+    max-width: 364px !important;
+    max-height: 86dvh !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    margin: auto !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.36) !important;
+  }
+
+  #reportModal .modal-header {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.65rem !important;
+    padding: 0.8rem 0.85rem 0.8rem !important;
+    background: linear-gradient(145deg, #16213c 0%, #0f172a 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    flex-shrink: 0 !important;
+  }
+
+  #reportModal .modal-header > div:first-child {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.58rem !important;
+    padding-right: 2.2rem !important;
+  }
+
+  #reportModal .modal-header > div:first-child img {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #reportModal .modal-header > div:first-child h3 {
+    font-size: 0.88rem !important;
+    line-height: 1.2 !important;
+    color: #ffffff !important;
+  }
+
+  #reportModal .modal-header > div:first-child p {
+    font-size: 0.63rem !important;
+    color: #94a3b8 !important;
+    margin-top: 0.12rem !important;
+  }
+
+  #reportModal .modal-header > div:last-child {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.4rem !important;
+    width: 100% !important;
+  }
+
+  #reportBranchSelector,
+  #reportDaySelector,
+  #reportDateSelector {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0.25rem 0.55rem !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color-scheme: dark !important;
+    box-shadow: none !important;
+  }
+
+  #reportBranchSelector option,
+  #reportDaySelector option {
+    background: #0f172a !important;
+    color: #ffffff !important;
+  }
+
+  #reportDateSelector {
+    grid-column: 1 / -1 !important;
+  }
+
+  #closeReportModalBtn {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+    font-size: 1rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+  }
+
+  #reportModal .modal-body {
+    flex: 1 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.65rem !important;
+    background: #f4f6fb !important;
+  }
+
+  /* Keep full executive report columns uncrushed & horizontally swipeable on narrow screens */
+  #reportModal #pdfPrintDoc {
+    min-width: 650px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+  }
+
+  #reportModal .modal-footer {
+    flex-shrink: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.45rem !important;
+    padding: 0.65rem 0.75rem !important;
+    background: #ffffff !important;
+    border-top: 1px solid #edf1f7 !important;
+  }
+
+  #reportModal .modal-footer > div:first-child {
+    width: 100% !important;
+  }
+
+  #broadcastReportTelegramBtn {
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 11px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    justify-content: center !important;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.26) !important;
+  }
+
+  #reportModal .modal-footer > div:last-child {
+    display: grid !important;
+    grid-template-columns: 0.85fr 1.15fr !important;
+    gap: 0.45rem !important;
+    width: 100% !important;
+  }
+
+  #cancelReportModalBtn,
+  #downloadReportPdfBtn {
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 11px !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    justify-content: center !important;
+    padding: 0 0.65rem !important;
+  }
+
+  #cancelReportModalBtn {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  #downloadReportPdfBtn {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    border: none !important;
+    box-shadow: 0 5px 14px rgba(52, 70, 234, 0.28) !important;
+  }
 }
 
 .tc-info-icon {
