@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_restore_analytics_btns">
+  <link rel="stylesheet" href="styles.css?v=20261203_clean_profile_tabs">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1866,23 +1866,11 @@
             onclick="document.getElementById('adminProfileModal').classList.remove('active');">✕</button>
         </div>
 
-        <!-- Tab Navigation Bar -->
-        <div class="profile-nav-tabs">
+        <!-- Tab Navigation Bar (Simplified to Profile Info only) -->
+        <div class="profile-nav-tabs" style="display:none !important;">
           <button type="button" class="profile-tab-btn active" data-profile-tab="info"
             onclick="app.switchAdminProfileTab('info')">
             Profile Info
-          </button>
-          <button type="button" class="profile-tab-btn" data-profile-tab="avatar"
-            onclick="app.switchAdminProfileTab('avatar')">
-            Photo & Avatar
-          </button>
-          <button type="button" class="profile-tab-btn" data-profile-tab="security"
-            onclick="app.switchAdminProfileTab('security')">
-            Security & Login
-          </button>
-          <button type="button" class="profile-tab-btn" data-profile-tab="preferences"
-            onclick="app.switchAdminProfileTab('preferences')">
-            Preferences & Tools
           </button>
         </div>
 
@@ -1917,11 +1905,6 @@
                       style="padding:0.3rem 0.65rem; font-size:0.75rem; display:flex; align-items:center; gap:0.3rem; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;"
                       onclick="app.openPhotoAdjuster('admin');">
                       Adjust Photo
-                    </button>
-                    <button type="button" class="btn btn-secondary"
-                      style="padding:0.3rem 0.65rem; font-size:0.75rem; display:flex; align-items:center; gap:0.3rem;"
-                      onclick="app.switchAdminProfileTab('avatar');">
-                      Avatar Gallery & URL
                     </button>
                   </div>
                 </div>
@@ -2645,8 +2628,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_restore_analytics_btns"></script>
-    <script src="app.js?v=20261203_restore_analytics_btns"></script>
+    <script src="storage.js?v=20261203_clean_profile_tabs"></script>
+    <script src="app.js?v=20261203_clean_profile_tabs"></script>
 </body>
 
 </html>

@@ -5497,18 +5497,9 @@ body,
     box-shadow: none !important;
   }
 
-  /* 4 Equal Fitted Tabs (Zero Right-Edge Clipping) */
+  /* Hide redundant profile tab strip on mobile (Profile Info only) */
   #adminProfileModal .profile-nav-tabs {
-    flex-shrink: 0 !important;
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 0.26rem !important;
-    padding: 0.36rem 0.48rem !important;
-    min-height: 0 !important;
-    height: auto !important;
-    background: #f4f6fb !important;
-    border-bottom: 1px solid #e6ebf4 !important;
-    overflow: visible !important;
+    display: none !important;
   }
 
   #adminProfileModal .profile-tab-btn {
