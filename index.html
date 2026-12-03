@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_clean_profile_tabs">
+  <link rel="stylesheet" href="styles.css?v=20261203_logout_in_profile">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1946,6 +1946,19 @@
                 <input type="text" id="adminProfileBio" class="form-input"
                   placeholder="Robotics & AI Department Head" />
               </div>
+
+              <div class="profile-logout-section">
+                <button type="button" id="profileModalLogoutBtn" class="profile-logout-btn"
+                  onclick="document.getElementById('adminProfileModal').classList.remove('active'); app.logoutUser();">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                  <span>Log Out</span>
+                </button>
+              </div>
             </div>
 
             <!-- TAB 2: PHOTO & AVATAR GALLERY -->
@@ -2628,8 +2641,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_clean_profile_tabs"></script>
-    <script src="app.js?v=20261203_clean_profile_tabs"></script>
+    <script src="storage.js?v=20261203_logout_in_profile"></script>
+    <script src="app.js?v=20261203_logout_in_profile"></script>
 </body>
 
 </html>

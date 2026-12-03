@@ -10847,6 +10847,57 @@ body,
   transform: scale(0.97);
 }
 
+/* Logout Button Moved Inside Profile Modal */
+#logoutTopBtn {
+  display: none !important;
+}
+
+.profile-logout-section {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #edf1f7;
+}
+
+.profile-logout-btn {
+  width: 100%;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-family: var(--font-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.14s ease;
+}
+
+.profile-logout-btn:hover {
+  background: #fee2e2;
+}
+
+.profile-logout-btn:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 768px) {
+  .profile-logout-section {
+    margin-top: 0.65rem !important;
+    padding-top: 0.6rem !important;
+  }
+
+  .profile-logout-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 0.72rem !important;
+    border-radius: 10px !important;
+  }
+}
+
 /* Fix Student Count by Level & Program Modal Dropdown Contrast (Desktop & Mobile) */
 #levelCountBranchFilter,
 #levelCountDayFilter {
