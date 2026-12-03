@@ -6340,7 +6340,7 @@ body,
     border: 1.5px solid #ffffff;
   }
 
-  .user-profile-top {
+  #userProfileBtn.user-profile-top {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -6356,21 +6356,26 @@ body,
     border: none !important;
     box-shadow: none !important;
     flex-shrink: 0 !important;
+    overflow: visible !important;
   }
 
-  .user-profile-top > div:first-child {
+  #userProfileBtn.user-profile-top > div:first-child {
+    position: relative !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     width: 38px !important;
     height: 38px !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
-  .user-profile-top .user-meta-top {
+  #userProfileBtn.user-profile-top .user-meta-top {
     display: none !important;
   }
 
-  .user-avatar-top {
+  #userProfileBtn.user-profile-top #topNavAvatar.user-avatar-top {
+    display: block !important;
     width: 36px !important;
     height: 36px !important;
     min-width: 36px !important;
@@ -6378,16 +6383,17 @@ body,
     border-radius: 50% !important;
     object-fit: cover !important;
     border: 2px solid #ffffff !important;
-    box-shadow: 0 3px 10px rgba(52, 70, 234, 0.2), 0 0 0 1.5px rgba(75, 94, 250, 0.35) !important;
+    box-shadow: 0 0 0 2px #4b5efa, 0 4px 12px rgba(52, 70, 234, 0.24) !important;
   }
 
-  .user-profile-top .avatar-online-dot {
+  #userProfileBtn.user-profile-top .avatar-online-dot {
     width: 10px !important;
     height: 10px !important;
-    right: 0 !important;
-    bottom: 0 !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    background: #10b981 !important;
     border: 2px solid #ffffff !important;
-    box-shadow: 0 1px 4px rgba(16, 185, 129, 0.45) !important;
+    box-shadow: 0 2px 5px rgba(16, 185, 129, 0.45) !important;
   }
 
   /* Sub-Header Page Banner: AAA Robotics Attendance + Live Clock + Daily Report Pill (Home tab only) */

@@ -347,7 +347,9 @@ class AttendanceApp {
         #openTelegramModalBtn { display: none !important; }
         #logoutTopBtn { background: #ffffff !important; border: 1px solid rgba(226,232,240,0.9) !important; color: #334155 !important; }
         #openReportModalBtn { background: linear-gradient(135deg, #4b5efa, #3446ea) !important; border: none !important; color: #ffffff !important; box-shadow: 0 6px 16px rgba(67,85,249,0.25) !important; }
-        .user-profile-top { background: #ffffff !important; border: 1px solid rgba(226,232,240,0.9) !important; border-radius: 999px !important; padding: 0.3rem 0.9rem 0.3rem 0.35rem !important; box-shadow: 0 4px 14px rgba(15,23,42,0.05) !important; }
+        @media (min-width: 769px) {
+          .user-profile-top { background: #ffffff !important; border: 1px solid rgba(226,232,240,0.9) !important; border-radius: 999px !important; padding: 0.3rem 0.9rem 0.3rem 0.35rem !important; box-shadow: 0 4px 14px rgba(15,23,42,0.05) !important; }
+        }
         .dd-dash-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 1.25rem; align-items: start; }
         .dd-col-left, .dd-col-right { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
         .dd-kpi-grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
