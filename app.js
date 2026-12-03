@@ -5965,63 +5965,65 @@ class AttendanceApp {
 
     // Academic Term <select> bar inside Exam Control (with + Create Term option)
     const termSelectBarHtml = `
-      <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:0.75rem 1rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
-        <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; flex:1;">
-          <label for="examTermFilter" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); white-space:nowrap;">
+      <div class="ec-term-bar" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:0.75rem 1rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div class="ec-term-bar-left" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; flex:1;">
+          <label for="examTermFilter" class="ec-term-label" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); white-space:nowrap;">
             Academic Term:
           </label>
-          <select id="examTermFilter" class="form-select"
-            onchange="app.handleExamTermFilterChange(this)"
-            style="font-size:0.84rem; padding:0.42rem 0.75rem; font-weight:700; min-width:260px; max-width:380px; cursor:pointer; border-color:#c7d2fe; background:#f8fafc;"
-            title="Filter Examinations by Academic Term">
-            <option value="all" ${activeTermFilter === 'all' ? 'selected' : ''}>All Terms (${branchExams.length} ${branchExams.length === 1 ? 'Exam' : 'Exams'})</option>
-            ${terms.map(t => {
-              const termCount = branchExams.filter(e => getExamTermLabel(e) === t.name).length;
-              const activeTag = t.status === 'active' ? ' • Active' : '';
-              return `<option value="${this.escapeHtml(t.name)}" ${activeTermFilter === t.name ? 'selected' : ''}>${this.escapeHtml(t.name)}${activeTag} (${termCount})</option>`;
-            }).join('')}
-            ${this.isAdmin ? '<option value="__new__">+ Create New Term...</option>' : ''}
-          </select>
+          <div class="ec-term-controls-row" style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
+            <select id="examTermFilter" class="form-select ec-term-select"
+              onchange="app.handleExamTermFilterChange(this)"
+              style="font-size:0.84rem; padding:0.42rem 0.75rem; font-weight:700; min-width:260px; max-width:380px; cursor:pointer; border-color:#c7d2fe; background:#f8fafc;"
+              title="Filter Examinations by Academic Term">
+              <option value="all" ${activeTermFilter === 'all' ? 'selected' : ''}>All Terms (${branchExams.length} ${branchExams.length === 1 ? 'Exam' : 'Exams'})</option>
+              ${terms.map(t => {
+                const termCount = branchExams.filter(e => getExamTermLabel(e) === t.name).length;
+                const activeTag = t.status === 'active' ? ' • Active' : '';
+                return `<option value="${this.escapeHtml(t.name)}" ${activeTermFilter === t.name ? 'selected' : ''}>${this.escapeHtml(t.name)}${activeTag} (${termCount})</option>`;
+              }).join('')}
+              ${this.isAdmin ? '<option value="__new__">+ Create New Term...</option>' : ''}
+            </select>
+            ${this.isAdmin ? `
+              <button type="button" class="btn btn-secondary ec-create-term-btn"
+                onclick="app.openNewTermModal('examcontrol')"
+                style="font-size:0.78rem; padding:0.4rem 0.85rem; background:#eef2ff; color:#4338ca; border-color:#c7d2fe; font-weight:700; white-space:nowrap; margin-left:auto;">
+                + Create Term
+              </button>
+            ` : ''}
+          </div>
         </div>
-        ${this.isAdmin ? `
-          <button type="button" class="btn btn-secondary"
-            onclick="app.openNewTermModal('examcontrol')"
-            style="font-size:0.78rem; padding:0.4rem 0.85rem; background:#eef2ff; color:#4338ca; border-color:#c7d2fe; font-weight:700; white-space:nowrap;">
-            + Create Term
-          </button>
-        ` : ''}
       </div>
     `;
 
     container.innerHTML = `
       ${termSelectBarHtml}
       <!-- Exam Summary Cards -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL EXAMINATIONS</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${exams.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</span></div>
+      <div class="ec-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+        <div class="ec-kpi-card ec-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
+          <div class="ec-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL EXAMINATIONS</div>
+          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${exams.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">ENROLLED STUDENTS</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${enrolledStudentsCount} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Students</span></div>
+        <div class="ec-kpi-card ec-kpi-green" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
+          <div class="ec-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">ENROLLED STUDENTS</div>
+          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${enrolledStudentsCount} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Students</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #eab308;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">HIGHEST CLASS SCORE</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${highestScoreStr} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Top Mark</span></div>
+        <div class="ec-kpi-card ec-kpi-amber" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #eab308;">
+          <div class="ec-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">HIGHEST CLASS SCORE</div>
+          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${highestScoreStr} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Top Mark</span></div>
         </div>
 
-        <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #a855f7;">
-          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">CLASS PASS RATE</div>
-          <div style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${passRateStr} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Passed</span></div>
+        <div class="ec-kpi-card ec-kpi-purple" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #a855f7;">
+          <div class="ec-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">CLASS PASS RATE</div>
+          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${passRateStr} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Passed</span></div>
         </div>
       </div>
 
       <!-- Exams List & Grade Entry Sheets -->
-      <div style="display:flex; flex-direction:column; gap:1.5rem;">
+      <div class="ec-exams-list" style="display:flex; flex-direction:column; gap:1.5rem;">
         ${exams.length === 0 ? `
-          <div style="text-align:center; padding:3rem; background:#ffffff; border:1px dashed var(--border-color); border-radius:12px;">
+          <div class="ec-empty-card" style="text-align:center; padding:3rem; background:#ffffff; border:1px dashed var(--border-color); border-radius:12px;">
             <p style="font-size:1rem; font-weight:700; color:var(--text-secondary);">No Examinations Found for Selected Criteria</p>
             <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Term: <b>${this.escapeHtml(activeTermFilter === 'all' ? 'All Terms' : activeTermFilter)}</b> • Branch: <b>${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</b></p>
             <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:0.75rem; flex-wrap:wrap;">
@@ -6037,7 +6039,7 @@ class AttendanceApp {
           const examTermLabel = getExamTermLabel(exam);
 
           const branchBadgeHtml = examBranch === 'all'
-            ? `<span class="branch-badge branch-generic" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" title="Applies to All Branches">All Branches</span>`
+            ? `<span class="branch-badge branch-generic ec-pill-branch" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" title="Applies to All Branches">All Branches</span>`
             : this.getBranchBadgeHtml(examBranch);
 
           // Filter eligible students for this specific exam
@@ -6050,37 +6052,37 @@ class AttendanceApp {
           });
 
           return `
-            <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
-                <div>
-                  <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                    <span class="dash-trend-badge" style="background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
-                    <span class="dash-trend-badge" style="background:#e0f2fe; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
+            <div class="ec-exam-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
+              <div class="ec-exam-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
+                <div class="ec-exam-header-info">
+                  <div class="ec-exam-badges" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                    <span class="dash-trend-badge ec-pill-term" style="background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
+                    <span class="dash-trend-badge ec-pill-type" style="background:#e0f2fe; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
                     ${branchBadgeHtml}
-                    <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)}</span>
+                    <span class="ec-exam-meta-text" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)}</span>
                   </div>
-                  <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0.35rem 0 0 0;">${this.escapeHtml(exam.name)}</h3>
+                  <h3 class="ec-exam-title" style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0.35rem 0 0 0;">${this.escapeHtml(exam.name)}</h3>
                 </div>
-                <div style="display:flex; gap:0.5rem; align-items:center;">
-                  <button class="btn btn-secondary" style="font-size:0.775rem; padding:0.4rem 0.65rem; color:#ef4444; border-color:#fca5a5;" onclick="app.handleDeleteExam('${exam.id}')" title="Delete Exam">
+                <div class="ec-exam-actions" style="display:flex; gap:0.5rem; align-items:center;">
+                  <button class="btn btn-secondary ec-btn-delete" style="font-size:0.775rem; padding:0.4rem 0.65rem; color:#ef4444; border-color:#fca5a5;" onclick="app.handleDeleteExam('${exam.id}')" title="Delete Exam">
                     Delete
                   </button>
-                  <button class="btn btn-primary" style="font-size:0.8rem; padding:0.4rem 0.85rem;" onclick="app.handleSaveExamGrades('${exam.id}')">
+                  <button class="btn btn-primary ec-btn-save" style="font-size:0.8rem; padding:0.4rem 0.85rem;" onclick="app.handleSaveExamGrades('${exam.id}')">
                     Save Exam Grades
                   </button>
                 </div>
               </div>
 
               <!-- Student Grade Entry Table with Branch Column -->
-              <div class="table-responsive">
-                <table class="custom-table" style="font-size:0.825rem;">
+              <div class="table-responsive ec-table-wrap">
+                <table class="custom-table ec-grade-table" style="font-size:0.825rem;">
                   <thead>
                     <tr>
                       <th>Student ID</th>
                       <th>Student Name</th>
                       <th>Branch</th>
                       <th>Class</th>
-                      <th>Score / ${exam.maxScore}</th>
+                      <th>SCORE</th>
                       <th>Grade</th>
                       <th>Teacher Remarks</th>
                     </tr>
@@ -6096,20 +6098,20 @@ class AttendanceApp {
 
                       return `
                         <tr>
-                          <td><code style="font-weight:700; color:var(--accent-blue);">${s.id}</code></td>
-                          <td><b>${s.name}</b></td>
-                          <td>${this.getBranchBadgeHtml(s.branch || 'Funmall')}</td>
-                          <td><span class="dash-trend-badge" style="font-size:0.725rem; padding:0.15rem 0.45rem;">${s.class}</span></td>
-                          <td style="width:130px;">
-                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input" value="${scoreVal}" min="0" max="${exam.maxScore}" style="padding:0.25rem 0.5rem; font-size:0.825rem; font-weight:700;" />
+                          <td class="ec-td-id"><code style="font-weight:700; color:var(--accent-blue);">${s.id}</code></td>
+                          <td class="ec-td-name"><b>${s.name}</b></td>
+                          <td class="ec-td-branch">${this.getBranchBadgeHtml(s.branch || 'Funmall')}</td>
+                          <td class="ec-td-class"><span class="dash-trend-badge ec-class-label" style="font-size:0.725rem; padding:0.15rem 0.45rem;">${s.class}</span></td>
+                          <td class="ec-td-score" style="width:130px;">
+                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input ec-score-input" value="${scoreVal}" min="0" max="${exam.maxScore}" style="padding:0.25rem 0.5rem; font-size:0.825rem; font-weight:700;" />
                           </td>
-                          <td>
-                            <span class="badge-status" style="${gradeColor} font-size:0.75rem; padding:0.2rem 0.55rem; font-weight:800;">
+                          <td class="ec-td-grade">
+                            <span class="badge-status ec-grade-pill" style="${gradeColor} font-size:0.75rem; padding:0.2rem 0.55rem; font-weight:800;">
                               ${letterGrade}
                             </span>
                           </td>
-                          <td>
-                            <input type="text" id="grade_remark_${exam.id}_${s.id}" class="form-input" value="${stGrade.remarks || ''}" placeholder="e.g. Excellent project build" style="padding:0.25rem 0.5rem; font-size:0.8rem;" />
+                          <td class="ec-td-remark">
+                            <input type="text" id="grade_remark_${exam.id}_${s.id}" class="form-input ec-remark-input" value="${stGrade.remarks || ''}" placeholder="e.g. Excellent project build" style="padding:0.25rem 0.5rem; font-size:0.8rem;" />
                           </td>
                         </tr>
                       `;

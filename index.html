@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_home_banner">
+  <link rel="stylesheet" href="styles.css?v=20261203_mobile_exam">
 
   <!-- HTML2PDF Library for Direct PDF Export (Local Fast Bundle) -->
   <script src="html2pdf.bundle.min.js"></script>
@@ -816,8 +816,8 @@
                 </p>
               </div>
 
-              <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:0.4rem;">
+              <div class="ec-header-actions" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <div class="ec-branch-filter-wrap" style="display:flex; align-items:center; gap:0.4rem;">
                   <label for="examBranchFilter"
                     style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); white-space:nowrap;">Branch:</label>
                   <select id="examBranchFilter" class="form-select"
@@ -826,11 +826,11 @@
                     <option value="all">All Branches</option>
                   </select>
                 </div>
-                <button id="examCreateBranchBtn" class="btn btn-secondary"
+                <button id="examCreateBranchBtn" class="btn btn-secondary ec-btn-branch"
                   style="font-size:0.825rem; padding:0.45rem 0.85rem;" onclick="app.openCreateBranchModal()">
                   + Create Branch
                 </button>
-                <button id="openNewExamBtn" class="btn btn-primary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+                <button id="openNewExamBtn" class="btn btn-primary ec-btn-new-exam" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
                   onclick="app.openNewExamModal()">
                   + Create New Exam
                 </button>
@@ -2384,8 +2384,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_home_banner"></script>
-    <script src="app.js?v=20261203_home_banner"></script>
+    <script src="storage.js?v=20261203_mobile_exam"></script>
+    <script src="app.js?v=20261203_mobile_exam"></script>
 </body>
 
 </html>

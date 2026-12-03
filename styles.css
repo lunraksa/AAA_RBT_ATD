@@ -7057,6 +7057,471 @@ body,
     min-width: 500px !important;
     font-size: 0.72rem !important;
   }
+
+  /* ========================================================================
+     MOBILE EXAM CONTROL PAGE (MOCKUP LAYOUT — ROYAL BLUE BRAND PALETTE)
+     ======================================================================== */
+  #examcontrol-pane > .pro-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #examcontrol-pane > .pro-card > .pro-card-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.65rem !important;
+    padding: 0 0 0.65rem 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+
+  #examcontrol-pane > .pro-card > .pro-card-header h3 {
+    font-family: var(--font-display) !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+
+  #examcontrol-pane > .pro-card > .pro-card-header p {
+    font-size: 0.72rem !important;
+    color: #64748b !important;
+    line-height: 1.4 !important;
+    margin-top: 0.2rem !important;
+  }
+
+  #examcontrol-pane .ec-header-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    gap: 0.36rem !important;
+    width: 100% !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-branch-filter-wrap {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  #examcontrol-pane .ec-branch-filter-wrap label {
+    display: none !important;
+  }
+
+  #examBranchFilter {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 33px !important;
+    min-height: 33px !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    border: 1px solid #e5eaf3 !important;
+    font-size: 0.67rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 0.2rem 0.5rem !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #examcontrol-pane .ec-btn-branch,
+  #examcontrol-pane .ec-btn-new-exam {
+    height: 33px !important;
+    min-height: 33px !important;
+    border-radius: 10px !important;
+    font-size: 0.63rem !important;
+    font-weight: 700 !important;
+    padding: 0 0.55rem !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-btn-branch {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e5eaf3 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #examcontrol-pane .ec-btn-new-exam {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 5px 12px rgba(52, 70, 234, 0.26) !important;
+  }
+
+  #examControlContainer {
+    padding-top: 0 !important;
+  }
+
+  /* Academic Term Selector Row */
+  #examcontrol-pane .ec-term-bar {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  #examcontrol-pane .ec-term-bar-left {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.35rem !important;
+    width: 100% !important;
+  }
+
+  #examcontrol-pane .ec-term-label {
+    font-size: 0.74rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+
+  #examcontrol-pane .ec-term-controls-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+    width: 100% !important;
+  }
+
+  #examcontrol-pane .ec-term-select {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 0.35rem 0.7rem !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+  }
+
+  #examcontrol-pane .ec-create-term-btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 12px !important;
+    padding: 0 0.75rem !important;
+    font-size: 0.71rem !important;
+    font-weight: 700 !important;
+    background: #eef2ff !important;
+    color: #3446ea !important;
+    border: 1px solid #dce4ff !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 2x2 Crisp White KPI Stat Cards with Rounded Colored Left Accent Bars */
+  #examcontrol-pane .ec-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.58rem !important;
+    margin-bottom: 0.9rem !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card {
+    position: relative !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-left: 1px solid #edf1f7 !important;
+    border-radius: 15px !important;
+    padding: 0.75rem 0.78rem 0.78rem 0.92rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 8px !important;
+    bottom: 8px !important;
+    width: 3.5px !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card.ec-kpi-blue::before {
+    background: #3446ea !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card.ec-kpi-green::before {
+    background: #16a34a !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card.ec-kpi-amber::before {
+    background: #eab308 !important;
+  }
+
+  #examcontrol-pane .ec-kpi-card.ec-kpi-purple::before {
+    background: #a855f7 !important;
+  }
+
+  #examcontrol-pane .ec-kpi-label {
+    font-size: 0.56rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    letter-spacing: 0.02em !important;
+    line-height: 1.25 !important;
+    text-transform: uppercase !important;
+  }
+
+  #examcontrol-pane .ec-kpi-val {
+    font-family: var(--font-display) !important;
+    font-size: 1.15rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin-top: 0.26rem !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-kpi-val span {
+    font-size: 0.65rem !important;
+    font-weight: 700 !important;
+    margin-left: 0.14rem !important;
+  }
+
+  /* Exam Grade Sheet Section */
+  #examcontrol-pane .ec-exams-list {
+    gap: 1rem !important;
+  }
+
+  #examcontrol-pane .ec-exam-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  #examcontrol-pane .ec-exam-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.55rem !important;
+    margin-bottom: 0.65rem !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+
+  #examcontrol-pane .ec-exam-badges {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.35rem !important;
+  }
+
+  #examcontrol-pane .ec-pill-term {
+    background: #e6ebff !important;
+    color: #3446ea !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 0.22rem 0.62rem !important;
+    font-size: 0.63rem !important;
+    font-weight: 700 !important;
+  }
+
+  #examcontrol-pane .ec-pill-type {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 0.22rem 0.62rem !important;
+    font-size: 0.63rem !important;
+    font-weight: 700 !important;
+  }
+
+  #examcontrol-pane .ec-exam-badges .branch-badge {
+    border-radius: 999px !important;
+    padding: 0.2rem 0.6rem !important;
+    font-size: 0.63rem !important;
+    font-weight: 700 !important;
+    border: none !important;
+    background: #eef2f7 !important;
+    color: #334155 !important;
+  }
+
+  #examcontrol-pane .ec-exam-meta-text {
+    display: block !important;
+    width: 100% !important;
+    font-size: 0.64rem !important;
+    color: #64748b !important;
+    margin-top: 0.1rem !important;
+  }
+
+  #examcontrol-pane .ec-exam-title {
+    font-family: var(--font-display) !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin: 0.35rem 0 0 0 !important;
+    line-height: 1.25 !important;
+  }
+
+  #examcontrol-pane .ec-exam-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+  }
+
+  #examcontrol-pane .ec-btn-delete {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 999px !important;
+    padding: 0 0.85rem !important;
+    background: #ffffff !important;
+    color: #dc2626 !important;
+    border: 1px solid #fca5a5 !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+  }
+
+  #examcontrol-pane .ec-btn-save {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 999px !important;
+    padding: 0 0.95rem !important;
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 5px 14px rgba(52, 70, 234, 0.28) !important;
+  }
+
+  /* Crisp Rounded Grade Sheet Table Card */
+  #examcontrol-pane .ec-table-wrap {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #examcontrol-pane .ec-grade-table {
+    width: 100% !important;
+    min-width: 560px !important;
+    border-collapse: collapse !important;
+    font-size: 0.72rem !important;
+  }
+
+  #examcontrol-pane .ec-grade-table thead th {
+    background: #f6f8fc !important;
+    color: #475569 !important;
+    font-size: 0.59rem !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.03em !important;
+    padding: 0.65rem 0.45rem !important;
+    border-bottom: 1px solid #edf1f7 !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-grade-table tbody td {
+    padding: 0.58rem 0.42rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    vertical-align: middle !important;
+  }
+
+  #examcontrol-pane .ec-grade-table tbody tr:last-child td {
+    border-bottom: none !important;
+  }
+
+  #examcontrol-pane .ec-td-id code {
+    background: transparent !important;
+    padding: 0 !important;
+    color: #3446ea !important;
+    font-size: 0.69rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-td-name {
+    min-width: 105px !important;
+    font-size: 0.7rem !important;
+    line-height: 1.25 !important;
+    color: #0f172a !important;
+  }
+
+  #examcontrol-pane .ec-td-branch .branch-badge {
+    border-radius: 999px !important;
+    font-size: 0.61rem !important;
+    font-weight: 700 !important;
+    padding: 0.16rem 0.52rem !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-class-label {
+    background: transparent !important;
+    border: none !important;
+    color: #0f172a !important;
+    font-size: 0.69rem !important;
+    font-weight: 700 !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  #examcontrol-pane .ec-td-score {
+    width: 64px !important;
+    text-align: center !important;
+  }
+
+  #examcontrol-pane .ec-score-input {
+    width: 54px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0.15rem 0.25rem !important;
+    text-align: center !important;
+    background: #f8fafc !important;
+    border: 1px solid #e6ebf2 !important;
+    border-radius: 8px !important;
+    font-size: 0.74rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+
+  #examcontrol-pane .ec-td-grade {
+    text-align: center !important;
+  }
+
+  #examcontrol-pane .ec-grade-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 28px !important;
+    height: 24px !important;
+    border-radius: 999px !important;
+    font-size: 0.66rem !important;
+    font-weight: 800 !important;
+    padding: 0 0.42rem !important;
+  }
+
+  #examcontrol-pane .ec-td-remark {
+    min-width: 135px !important;
+  }
+
+  #examcontrol-pane .ec-remark-input {
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e6ebf2 !important;
+    border-radius: 9px !important;
+    padding: 0.2rem 0.48rem !important;
+    font-size: 0.68rem !important;
+    color: #334155 !important;
+  }
 }
 
 .tc-info-icon {
