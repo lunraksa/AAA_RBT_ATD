@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_mobile_exam">
+  <link rel="stylesheet" href="styles.css?v=20261203_mobile_course">
 
   <!-- HTML2PDF Library for Direct PDF Export (Local Fast Bundle) -->
   <script src="html2pdf.bundle.min.js"></script>
@@ -856,17 +856,17 @@
                 </p>
               </div>
 
-              <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-                <button id="addCourseLevelBtn" class="btn btn-secondary"
+              <div class="course-top-actions" style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <button id="addCourseLevelBtn" class="btn btn-secondary course-btn-add"
                   style="font-size:0.825rem; padding:0.45rem 0.85rem;" onclick="app.openAddCourseLevelModal()">
                   + Add New Level
                 </button>
-                <button id="syncCourseBtn" class="btn btn-secondary"
+                <button id="syncCourseBtn" class="btn btn-secondary course-btn-sync"
                   style="font-size:0.825rem; padding:0.45rem 0.85rem;" onclick="app.handleManualCourseSync()"
                   title="Sync course levels from cloud across mobile and computer">
                   Cloud Sync
                 </button>
-                <button id="saveCourseSessionsBtn" class="btn btn-primary"
+                <button id="saveCourseSessionsBtn" class="btn btn-primary course-btn-save"
                   style="font-size:0.825rem; padding:0.45rem 0.85rem;" onclick="app.handleSaveAllCourseSessions()">
                   Save Course Changes
                 </button>
@@ -2384,8 +2384,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_mobile_exam"></script>
-    <script src="app.js?v=20261203_mobile_exam"></script>
+    <script src="storage.js?v=20261203_mobile_course"></script>
+    <script src="app.js?v=20261203_mobile_course"></script>
 </body>
 
 </html>

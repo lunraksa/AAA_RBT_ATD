@@ -6297,9 +6297,9 @@ class AttendanceApp {
     return `
       <!-- Active Level Header & Syllabus Banner -->
       <div class="course-banner-card">
-        <div>
-          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-            <span class="session-number-badge" style="background:#e0e7ff; color:#4338ca; border-color:#c7d2fe;">
+        <div class="course-banner-main">
+          <div class="course-banner-head-row" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <span class="session-number-badge course-level-tag" style="background:#e0e7ff; color:#4338ca; border-color:#c7d2fe;">
               LEVEL ${currentLevel.levelNumber || 1}
             </span>
             <h3 class="course-banner-title">${currentLevel.name}</h3>
@@ -6307,13 +6307,13 @@ class AttendanceApp {
           <p class="course-banner-desc">${currentLevel.description || 'Specialized curriculum sessions, interactive slide decks, and lesson resources.'}</p>
         </div>
 
-        <div style="display:flex; gap:0.5rem; align-items:center;">
+        <div class="course-banner-actions" style="display:flex; gap:0.5rem; align-items:center;">
           ${this.isAdmin ? `
-            <button type="button" class="btn btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.8rem;" onclick="app.openEditCourseLevelModal('${currentLevel.id}')" title="Rename or modify level details">
+            <button type="button" class="btn btn-secondary course-btn-edit-lvl" style="font-size:0.8rem; padding:0.45rem 0.8rem;" onclick="app.openEditCourseLevelModal('${currentLevel.id}')" title="Rename or modify level details">
               Edit Level Details
             </button>
             ${levels.length > 1 ? `
-              <button type="button" class="btn btn-danger" style="font-size:0.8rem; padding:0.45rem 0.8rem;" onclick="app.handleDeleteCourseLevel('${currentLevel.id}')" title="Delete this level">
+              <button type="button" class="btn btn-danger course-btn-del-lvl" style="font-size:0.8rem; padding:0.45rem 0.8rem;" onclick="app.handleDeleteCourseLevel('${currentLevel.id}')" title="Delete this level">
                 Delete Level
               </button>
             ` : ''}
@@ -6322,14 +6322,14 @@ class AttendanceApp {
       </div>
 
       <!-- 11 Sessions Curriculum Table -->
-      <div class="table-responsive">
-        <table class="custom-table" style="font-size:0.85rem;">
+      <div class="table-responsive course-table-wrap">
+        <table class="custom-table course-sessions-table" style="font-size:0.85rem;">
           <thead>
             <tr>
               <th style="width:110px;">Session</th>
               <th style="min-width:240px;">Lesson Topic / Title</th>
-              <th style="min-width:320px;">Lesson Link (Canva, PDF, Drive, Slides, Video)</th>
-              <th style="width:210px; text-align:center;">Launch & Actions</th>
+              <th style="min-width:320px;">Lesson Link <span class="course-th-link-extra">(Canva, PDF, Drive, Slides, Video)</span></th>
+              <th style="width:210px; text-align:center;"><span class="course-th-actions-label">Launch & Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -6340,31 +6340,31 @@ class AttendanceApp {
 
               return `
                 <tr>
-                  <td>
-                    <span class="session-number-badge">
+                  <td class="course-td-session">
+                    <span class="session-number-badge course-session-pill">
                       Session ${s.session}
                     </span>
                   </td>
-                  <td>
+                  <td class="course-td-topic">
                     ${this.isAdmin ? `
-                      <input type="text" id="course_title_${currentLevel.id}_${s.session}" class="form-input"
+                      <input type="text" id="course_title_${currentLevel.id}_${s.session}" class="form-input course-topic-input"
                         value="${s.title || ''}" placeholder="e.g. Session ${s.session} Topic"
                         style="padding:0.4rem 0.65rem; font-size:0.85rem; font-weight:600; width:100%; box-sizing:border-box;"
                         onchange="app.updateCourseSessionField('${currentLevel.id}', ${s.session}, 'title', this.value)" />
                     ` : `
-                      <div style="font-weight:700; color:var(--text-primary); font-size:0.875rem;">
+                      <div class="course-topic-readonly" style="font-weight:700; color:var(--text-primary); font-size:0.875rem;">
                         ${s.title || `Session ${s.session} Lesson`}
                       </div>
                     `}
                   </td>
-                  <td>
+                  <td class="course-td-link">
                     ${this.isAdmin ? `
-                      <div style="display:flex; align-items:center; gap:0.45rem;">
-                        <span id="course_icon_${currentLevel.id}_${s.session}" style="font-size:1.1rem; min-width:26px; text-align:center; user-select:none;" title="${meta.label}">
+                      <div class="course-link-input-wrap" style="display:flex; align-items:center; gap:0.45rem;">
+                        <span id="course_icon_${currentLevel.id}_${s.session}" class="course-link-icon-slot" style="font-size:1.1rem; min-width:26px; text-align:center; user-select:none;" title="${meta.label}">
                           ${meta.icon}
                         </span>
-                        <input type="text" id="course_link_${currentLevel.id}_${s.session}" class="form-input"
-                          value="${link}" placeholder="Paste Canva, PDF, Drive, or website link (e.g. canva.link/... or doc.pdf)"
+                        <input type="text" id="course_link_${currentLevel.id}_${s.session}" class="form-input course-link-input"
+                          value="${link}" placeholder="Paste Canva, PDF, Drive..."
                           style="padding:0.45rem 0.65rem; font-size:0.825rem; font-family:monospace; width:100%; box-sizing:border-box;"
                           oninput="app.handleCourseLinkInput('${currentLevel.id}', ${s.session}, this.value)"
                           onpaste="setTimeout(() => app.handleCourseLinkInput('${currentLevel.id}', ${s.session}, this.value), 50)"
@@ -6373,20 +6373,20 @@ class AttendanceApp {
                     ` : `
                       ${meta.isEnabled ? `
                         <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                          <a href="${normalizedLink}" target="_blank" rel="noopener noreferrer" style="font-size:0.825rem; color:var(--accent-blue); text-decoration:none; font-family:monospace; word-break:break-all; font-weight:600;">
+                          <a href="${normalizedLink}" target="_blank" rel="noopener noreferrer" class="course-link-readonly" style="font-size:0.825rem; color:var(--accent-blue); text-decoration:none; font-family:monospace; word-break:break-all; font-weight:600;">
                             ${link}
                           </a>
                         </div>
                       ` : `
-                        <span style="font-size:0.825rem; color:var(--text-muted); font-style:italic;">No lesson link provided yet</span>
+                        <span class="course-link-empty" style="font-size:0.825rem; color:var(--text-muted); font-style:italic;">No link yet</span>
                       `}
                     `}
                   </td>
-                  <td style="text-align:center;">
-                    <div style="display:inline-flex; gap:0.4rem; justify-content:center; align-items:center;">
+                  <td class="course-td-actions" style="text-align:center;">
+                    <div class="course-row-actions" style="display:inline-flex; gap:0.4rem; justify-content:center; align-items:center;">
                       <button type="button" 
                         id="course_launch_${currentLevel.id}_${s.session}"
-                        class="${meta.btnClass}"
+                        class="${meta.btnClass} course-launch-btn"
                         onclick="app.openCourseLesson('${currentLevel.id}', ${s.session})" 
                         title="${meta.isEnabled ? 'Open ' + meta.label + ' in new tab' : 'Please enter a URL first'}"
                         ${!meta.isEnabled ? 'disabled' : ''}>
@@ -6394,7 +6394,7 @@ class AttendanceApp {
                       </button>
                       <button type="button" 
                         id="course_copy_${currentLevel.id}_${s.session}"
-                        class="btn btn-secondary ${!meta.isEnabled ? 'disabled' : ''}" 
+                        class="btn btn-secondary course-copy-btn ${!meta.isEnabled ? 'disabled' : ''}" 
                         style="padding:0.45rem 0.65rem; font-size:0.8rem;"
                         onclick="app.copySessionLink('${currentLevel.id}', ${s.session})" 
                         title="Copy lesson link" 
@@ -6412,7 +6412,7 @@ class AttendanceApp {
 
       <!-- Save Floating Bar for Admin -->
       ${this.isAdmin ? `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.5rem; padding:1rem 1.25rem; background:#f8fafc; border:1px solid var(--border-color); border-radius:10px; flex-wrap:wrap; gap:0.75rem;">
+        <div class="course-save-footer" style="display:flex; justify-content:space-between; align-items:center; margin-top:1.5rem; padding:1rem 1.25rem; background:#f8fafc; border:1px solid var(--border-color); border-radius:10px; flex-wrap:wrap; gap:0.75rem;">
           <div style="font-size:0.8rem; color:var(--text-secondary);">
             <b>Tip:</b> Changes to lesson titles, PDF, and Canva links save automatically as you type or paste, or click <b>Save All Changes</b> to sync.
           </div>
@@ -6467,8 +6467,8 @@ class AttendanceApp {
       <!-- Level Navigation Pills & Bar -->
       <div class="course-levels-nav-container">
         <div class="course-levels-header-bar">
-          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-            <span style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); display:flex; align-items:center; gap:0.35rem;">
+          <div class="course-level-select-row" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span class="course-level-select-label" style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); display:flex; align-items:center; gap:0.35rem;">
               <span>Level:</span>
             </span>
             <select id="courseLevelQuickSelect" class="course-level-quick-select" onchange="app.selectCourseLevel(this.value)" title="Quick jump to any course level">
@@ -6476,7 +6476,7 @@ class AttendanceApp {
             </select>
           </div>
 
-          <div style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
+          <div class="course-levels-nav-right" style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
             <button type="button" class="course-level-nav-arrow" onclick="app.scrollCourseLevels(-280)" title="Scroll levels left">
               ◀
             </button>
@@ -6635,7 +6635,7 @@ class AttendanceApp {
     }
 
     if (launchBtn) {
-      launchBtn.className = meta.btnClass;
+      launchBtn.className = `${meta.btnClass} course-launch-btn`;
       launchBtn.title = meta.isEnabled ? `Open ${meta.label} in new tab` : 'Please enter a URL first';
       if (!meta.isEnabled) {
         launchBtn.setAttribute('disabled', 'true');

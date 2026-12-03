@@ -7522,6 +7522,418 @@ body,
     font-size: 0.68rem !important;
     color: #334155 !important;
   }
+
+  /* ========================================================================
+     MOBILE COURSE CURRICULUM PAGE (MOCKUP LAYOUT — ROYAL BLUE BRAND PALETTE)
+     ======================================================================== */
+  #course-pane > .pro-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #course-pane > .pro-card > .pro-card-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+    padding: 0 0 0.7rem 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+
+  #course-pane > .pro-card > .pro-card-header h3 {
+    font-family: var(--font-display) !important;
+    font-size: 0.98rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+
+  #course-pane > .pro-card > .pro-card-header p {
+    font-size: 0.72rem !important;
+    color: #64748b !important;
+    line-height: 1.42 !important;
+    margin-top: 0.2rem !important;
+  }
+
+  #course-pane .course-top-actions {
+    display: grid !important;
+    grid-template-columns: auto auto minmax(0, 1fr) !important;
+    gap: 0.36rem !important;
+    width: 100% !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #course-pane .course-top-actions .btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 10px !important;
+    font-size: 0.63rem !important;
+    font-weight: 700 !important;
+    padding: 0 0.55rem !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+  }
+
+  #course-pane .course-btn-add,
+  #course-pane .course-btn-sync {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e5eaf3 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #course-pane .course-btn-save {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 5px 12px rgba(52, 70, 234, 0.26) !important;
+  }
+
+  #courseControlContainer {
+    padding-top: 0 !important;
+  }
+
+  /* White Rounded Level Selector Card */
+  #course-pane .course-levels-nav-container {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 16px !important;
+    padding: 0.65rem 0.78rem !important;
+    margin-bottom: 0.85rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #course-pane .course-levels-header-bar {
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+  }
+
+  #course-pane .course-level-select-row {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 0.55rem !important;
+    width: 100% !important;
+  }
+
+  #course-pane .course-level-select-label {
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  #courseLevelQuickSelect {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 11px !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 0.3rem 0.65rem !important;
+  }
+
+  #course-pane .course-levels-nav-right,
+  #course-pane .course-levels-bar {
+    display: none !important;
+  }
+
+  /* White Rounded Active Level Banner Card with Left Blue Accent Bar */
+  #course-pane .course-banner-card {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 0.5rem 0.6rem !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-left: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    padding: 0.85rem 0.85rem 0.88rem 0.98rem !important;
+    margin-bottom: 0.85rem !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    overflow: hidden !important;
+  }
+
+  #course-pane .course-banner-card::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    width: 3.5px !important;
+    background: #3446ea !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  #course-pane .course-banner-main {
+    min-width: 0 !important;
+  }
+
+  #course-pane .course-banner-head-row {
+    display: flex !important;
+    align-items: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 0.48rem !important;
+  }
+
+  #course-pane .course-level-tag {
+    background: #eef2ff !important;
+    color: #3446ea !important;
+    border: none !important;
+    border-radius: 9px !important;
+    padding: 0.28rem 0.52rem !important;
+    font-size: 0.63rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    margin-top: 0.05rem !important;
+  }
+
+  #course-pane .course-banner-title {
+    font-family: var(--font-display) !important;
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+  }
+
+  #course-pane .course-banner-desc {
+    font-size: 0.68rem !important;
+    color: #64748b !important;
+    line-height: 1.38 !important;
+    margin: 0.45rem 0 0 0 !important;
+  }
+
+  #course-pane .course-banner-actions {
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 0.35rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  #course-pane .course-btn-edit-lvl,
+  #course-pane .course-btn-del-lvl {
+    border-radius: 10px !important;
+    padding: 0.35rem 0.5rem !important;
+    font-size: 0.62rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    max-width: 64px !important;
+    min-height: 38px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #course-pane .course-btn-edit-lvl {
+    background: #f4f6fb !important;
+    color: #0f172a !important;
+    border: 1px solid #e6ebf5 !important;
+  }
+
+  #course-pane .course-btn-del-lvl {
+    background: #fee2e2 !important;
+    color: #dc2626 !important;
+    border: 1px solid #fecaca !important;
+  }
+
+  /* Crisp White Rounded 11-Session Table Card */
+  #course-pane .course-table-wrap {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #course-pane .course-sessions-table {
+    width: 100% !important;
+    min-width: 470px !important;
+    border-collapse: collapse !important;
+    font-size: 0.7rem !important;
+  }
+
+  #course-pane .course-sessions-table thead th {
+    background: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 0.57rem !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.03em !important;
+    padding: 0.62rem 0.42rem !important;
+    border-bottom: 1px solid #edf1f7 !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  #course-pane .course-th-link-extra,
+  #course-pane .course-th-actions-label {
+    display: none !important;
+  }
+
+  #course-pane .course-sessions-table tbody td {
+    padding: 0.48rem 0.36rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    vertical-align: middle !important;
+  }
+
+  #course-pane .course-sessions-table tbody tr:last-child td {
+    border-bottom: none !important;
+  }
+
+  #course-pane .course-session-pill {
+    background: #eef2ff !important;
+    color: #3446ea !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 0.22rem 0.5rem !important;
+    font-size: 0.61rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    display: inline-block !important;
+  }
+
+  #course-pane .course-td-topic {
+    min-width: 132px !important;
+  }
+
+  #course-pane .course-topic-input {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    padding: 0.2rem 0.28rem !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    line-height: 1.25 !important;
+    min-height: 28px !important;
+  }
+
+  #course-pane .course-topic-input:focus {
+    background: #f8fafc !important;
+    border-color: #c7d2fe !important;
+  }
+
+  #course-pane .course-topic-readonly {
+    font-size: 0.69rem !important;
+    line-height: 1.25 !important;
+    color: #0f172a !important;
+  }
+
+  #course-pane .course-td-link {
+    min-width: 112px !important;
+    max-width: 138px !important;
+  }
+
+  #course-pane .course-link-icon-slot {
+    display: none !important;
+  }
+
+  #course-pane .course-link-input {
+    background: #f8fafc !important;
+    border: 1px solid #e8ecf4 !important;
+    border-radius: 8px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0.15rem 0.42rem !important;
+    font-size: 0.61rem !important;
+    font-family: var(--font-main) !important;
+    color: #334155 !important;
+  }
+
+  #course-pane .course-row-actions {
+    gap: 0.28rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #course-pane .course-launch-btn {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 0.52rem !important;
+    border-radius: 8px !important;
+    font-size: 0.6rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    border: none !important;
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 8px rgba(52, 70, 234, 0.22) !important;
+  }
+
+  #course-pane .course-launch-btn.btn-slides {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+    box-shadow: 0 3px 8px rgba(234, 88, 12, 0.24) !important;
+  }
+
+  #course-pane .course-launch-btn.btn-pdf {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    box-shadow: 0 3px 8px rgba(220, 38, 38, 0.22) !important;
+  }
+
+  #course-pane .course-launch-btn.disabled,
+  #course-pane .course-launch-btn:disabled {
+    background: #eef2ff !important;
+    color: #6366f1 !important;
+    box-shadow: none !important;
+    opacity: 0.85 !important;
+  }
+
+  #course-pane .course-copy-btn {
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 0.45rem !important;
+    border-radius: 8px !important;
+    font-size: 0.6rem !important;
+    font-weight: 700 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e6ebf4 !important;
+    white-space: nowrap !important;
+  }
+
+  #course-pane .course-save-footer {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 16px !important;
+    padding: 0.8rem 0.9rem !important;
+    margin-top: 0.85rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+  }
+
+  #course-pane .course-save-footer > div {
+    font-size: 0.68rem !important;
+    line-height: 1.4 !important;
+  }
+
+  #course-pane .course-save-footer .btn-primary {
+    width: 100% !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+  }
 }
 
 .tc-info-icon {
