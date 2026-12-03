@@ -10751,7 +10751,7 @@ body,
     font-size: 0.82rem !important;
   }
 
-  #photoAdjustModal .photo-adjust-controls > div:last-child button {
+  #photoAdjustModal .photo-adjust-controls>div:last-child button {
     width: 100% !important;
     height: 30px !important;
     min-height: 30px !important;
@@ -10814,11 +10814,11 @@ body,
     border-top: 1px solid #edf1f7 !important;
   }
 
-  #photoAdjustModal .photo-adjust-footer > div:first-child {
+  #photoAdjustModal .photo-adjust-footer>div:first-child {
     display: none !important;
   }
 
-  #photoAdjustModal .photo-adjust-footer > div:last-child {
+  #photoAdjustModal .photo-adjust-footer>div:last-child {
     width: 100% !important;
     display: grid !important;
     grid-template-columns: 0.8fr 1.2fr !important;
@@ -10846,16 +10846,16 @@ body,
 /* Fix Student Count by Level & Program Modal Dropdown Contrast (Desktop & Mobile) */
 #levelCountBranchFilter,
 #levelCountDayFilter {
-  background: rgba(15, 23, 42, 0.48) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  color-scheme: dark !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  color-scheme: light !important;
 }
 
 #levelCountBranchFilter option,
 #levelCountDayFilter option {
-  background-color: #0f172a !important;
-  color: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 @media (max-width: 768px) {

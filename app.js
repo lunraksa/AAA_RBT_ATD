@@ -810,8 +810,8 @@ class AttendanceApp {
     if (levelCountBranchFilter) {
       const prevVal = levelCountBranchFilter.value || 'all';
       levelCountBranchFilter.innerHTML = `
-        <option value="all">All Branches (${branches.length})</option>
-        ${branches.map(b => `<option value="${b}">${b}</option>`).join('')}
+        <option value="all" style="color:#0f172a; background:#ffffff;">All Branches (${branches.length})</option>
+        ${branches.map(b => `<option value="${b}" style="color:#0f172a; background:#ffffff;">${b}</option>`).join('')}
       `;
       levelCountBranchFilter.value = branches.includes(prevVal) || prevVal === 'all' ? prevVal : 'all';
     }
@@ -8327,16 +8327,16 @@ class AttendanceApp {
 
           <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <select id="levelCountBranchFilter" class="form-select" onchange="app.renderStudentLevelCountModal()"
-              style="font-weight:700; font-size:0.8rem; padding:0.4rem 0.7rem; background:rgba(15,23,42,0.42); color:#ffffff; border:1px solid rgba(255,255,255,0.28); border-radius:9px; min-width:148px;"
+              style="font-weight:700; font-size:0.8rem; padding:0.4rem 0.7rem; background:#ffffff; color:#0f172a; border:1px solid rgba(255,255,255,0.7); border-radius:9px; min-width:148px;"
               title="Filter count by Branch">
-              <option value="all">All Branches</option>
+              <option value="all" style="color:#0f172a; background:#ffffff;">All Branches</option>
             </select>
             <select id="levelCountDayFilter" class="form-select" onchange="app.renderStudentLevelCountModal()"
-              style="font-weight:700; font-size:0.8rem; padding:0.4rem 0.7rem; background:rgba(15,23,42,0.42); color:#ffffff; border:1px solid rgba(255,255,255,0.28); border-radius:9px;"
+              style="font-weight:700; font-size:0.8rem; padding:0.4rem 0.7rem; background:#ffffff; color:#0f172a; border:1px solid rgba(255,255,255,0.7); border-radius:9px;"
               title="Filter count by Schedule Day">
-              <option value="all">All Days</option>
-              <option value="Saturday">Saturday</option>
-              <option value="Sunday">Sunday</option>
+              <option value="all" style="color:#0f172a; background:#ffffff;">All Days</option>
+              <option value="Saturday" style="color:#0f172a; background:#ffffff;">Saturday</option>
+              <option value="Sunday" style="color:#0f172a; background:#ffffff;">Sunday</option>
             </select>
             <button type="button" onclick="app.closeStudentLevelCountModal()"
               style="width:34px; height:34px; border-radius:999px; background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.28); font-size:1.2rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; margin-left:0.2rem;"
