@@ -323,32 +323,102 @@ class AttendanceApp {
       heroStatsGrid.style.display = (this.currentTab === 'students') ? '' : 'none';
     }
 
-    // 4. Inject native-feel Mobile Bottom Navigation Bar (shown on <= 768px via CSS)
+    // 4. Inject petite UseMe-style Mobile Quick Hub at top of Check-In tab (mobile-only via CSS)
+    const checkinPane = document.getElementById('checkin-pane');
+    if (checkinPane && !document.getElementById('mobileUseMeHome')) {
+      const studentsCount = (window.storageManager && window.storageManager.getStudents)
+        ? window.storageManager.getStudents().length
+        : 0;
+      const hub = document.createElement('div');
+      hub.id = 'mobileUseMeHome';
+      hub.className = 'mobile-useme-home';
+      hub.innerHTML = `
+        <div class="m-academy-card" onclick="app.openStudentLevelCountModal()">
+          <img class="m-academy-logo" src="assets/robot_badge.png" alt="AAA Robotics" onerror="this.src='assets/robot_logo.svg'" />
+          <div class="m-academy-info">
+            <span class="m-academy-sub">Academy</span>
+            <strong class="m-academy-name">AAA ROBOTICS ACADEMY</strong>
+          </div>
+          <div class="m-academy-count">
+            <strong id="mobileAcademyStudentCount">${studentsCount}</strong>
+            <span>students</span>
+          </div>
+        </div>
+
+        <div class="m-section-title">Quick Actions</div>
+        <div class="m-quick-box">
+          <button type="button" class="m-quick-hero-btn" onclick="const inp=document.getElementById('checkinIdInput'); if(inp){inp.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>inp.focus(),220);}">
+            <span class="m-quick-hero-left">
+              <span class="m-quick-hero-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><path d="M9 14l2 2 4-4"/></svg>
+              </span>
+              <span>Check-In</span>
+            </span>
+            <span class="m-quick-hero-tap">Tap</span>
+          </button>
+
+          <div class="m-quick-grid">
+            <button type="button" class="m-quick-tile" onclick="app.switchTab('students')">
+              <span class="m-tile-ic lavender">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+              </span>
+              <span>Students</span>
+            </button>
+
+            <button type="button" class="m-quick-tile" onclick="app.switchTab('matrix')">
+              <span class="m-tile-ic amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <span>Schedule</span>
+            </button>
+
+            <button type="button" class="m-quick-tile" onclick="app.switchTab('logbook')">
+              <span class="m-tile-ic mint">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </span>
+              <span>Logbook</span>
+            </button>
+
+            <button type="button" class="m-quick-tile" onclick="app.openStudentLevelCountModal()">
+              <span class="m-tile-ic sky">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+              </span>
+              <span>Level Sheet</span>
+            </button>
+          </div>
+        </div>
+      `;
+      checkinPane.insertBefore(hub, checkinPane.firstChild);
+    }
+
+    // 5. Inject petite UseMe-style Mobile Bottom Navigation Bar (shown on <= 768px via CSS)
     if (!document.getElementById('mobileBottomNav')) {
+      const topAv = document.getElementById('topNavAvatar');
+      const avSrc = (topAv && topAv.getAttribute('src')) || 'assets/default_robot_avatar.svg';
       const bnav = document.createElement('nav');
       bnav.id = 'mobileBottomNav';
       bnav.className = 'mobile-bottom-nav';
       bnav.setAttribute('aria-label', 'Mobile quick navigation');
       bnav.innerHTML = `
         <button type="button" class="mobile-bnav-btn active" data-tab="checkin" onclick="app.switchTab('checkin')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Check in</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
         </button>
         <button type="button" class="mobile-bnav-btn" data-tab="students" onclick="app.switchTab('students')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
           <span>Roster</span>
         </button>
         <button type="button" class="mobile-bnav-btn" data-tab="analytics" onclick="app.switchTab('analytics')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-          <span>Dashboard</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Analytics</span>
         </button>
         <button type="button" class="mobile-bnav-btn" data-tab="settings" onclick="app.switchTab('settings')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Settings</span>
         </button>
-        <button type="button" class="mobile-bnav-btn" data-tab="__menu" onclick="app.toggleMobileSidebar()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          <span>More</span>
+        <button type="button" class="mobile-bnav-btn" data-tab="__profile" onclick="app.openProfileModal()">
+          <img id="mobileBottomProfileAvatar" class="m-bnav-avatar" src="${avSrc}" alt="Profile" onerror="this.src='assets/default_robot_avatar.svg'" />
+          <span>Profile</span>
         </button>
       `;
       document.body.appendChild(bnav);
@@ -1445,6 +1515,12 @@ class AttendanceApp {
     if (presentEl) presentEl.textContent = presentCount;
     if (absentEl) absentEl.textContent = absentCount;
     if (lateEl) lateEl.textContent = lateCount;
+
+    const mobCountEl = document.getElementById('mobileAcademyStudentCount');
+    if (mobCountEl) mobCountEl.textContent = totalCount;
+    const topAv = document.getElementById('topNavAvatar');
+    const mobAv = document.getElementById('mobileBottomProfileAvatar');
+    if (topAv && mobAv && topAv.src) mobAv.src = topAv.src;
 
     // Populate Test Scanner Select options dynamically!
     const testScanSelect = document.getElementById('testScanSelect');
