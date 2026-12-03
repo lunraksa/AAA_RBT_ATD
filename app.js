@@ -7153,10 +7153,11 @@ class AttendanceApp {
         <div class="student-log-info">
           <h3 class="student-log-name" title="${this.escapeHtml(student.name)}">${this.escapeHtml(student.name)}</h3>
           <div class="student-log-badges">
-            <span class="pro-badge blue" style="font-weight:700;">ID: ${student.id}</span>
-            <span class="branch-badge branch-${branchClass} branch-generic">${this.escapeHtml(student.branch || 'Campus')}</span>
-            <span class="pro-badge purple">${this.escapeHtml(student.class || 'Level 1')}</span>
-            <span class="pro-badge amber">${this.escapeHtml(student.department || 'Weekend')}</span>
+            <span class="pro-badge blue lb-id-chip" style="font-weight:700;">ID: ${student.id}</span>
+            <span class="branch-badge branch-${branchClass} branch-generic lb-branch-chip">${this.escapeHtml(student.branch || 'Campus')}</span>
+            <span class="lb-meta-sep" aria-hidden="true">|</span>
+            <span class="pro-badge purple lb-class-chip">${this.escapeHtml(student.class || 'Level 1')}</span>
+            <span class="pro-badge amber lb-day-chip">${this.escapeHtml(student.department || 'Weekend')}</span>
           </div>
         </div>
       </div>

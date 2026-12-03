@@ -7934,6 +7934,475 @@ body,
     font-size: 0.74rem !important;
     font-weight: 700 !important;
   }
+
+  /* ========================================================================
+     MOBILE STUDENTS LEARNING LOGBOOK PAGE (MOCKUP LAYOUT — ROYAL BLUE PALETTE)
+     ======================================================================== */
+  #logbook-pane .pro-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #logbook-pane .lb-card-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.72rem !important;
+    padding: 0 0 0.78rem 0 !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+
+  #logbook-pane .lb-card-header h3 {
+    font-family: var(--font-display) !important;
+    font-size: 1.04rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+
+  #logbook-pane .lb-title-badge {
+    display: none !important;
+  }
+
+  #logbook-pane .lb-card-header p {
+    font-size: 0.72rem !important;
+    color: #64748b !important;
+    line-height: 1.42 !important;
+    margin-top: 0.22rem !important;
+  }
+
+  #logbook-pane .lb-header-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 16px !important;
+    padding: 0.5rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  #logbook-pane .lb-btn-print,
+  #logbook-pane .lb-btn-add {
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 11px !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    padding: 0 0.55rem !important;
+    white-space: nowrap !important;
+  }
+
+  #logbook-pane .lb-btn-print {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  #logbook-pane .lb-btn-add {
+    background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 5px 14px rgba(52, 70, 234, 0.28) !important;
+  }
+
+  /* White Rounded 2-Row Student Navigation Toolbar */
+  #logbook-pane .student-log-nav-bar {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 0.85fr) !important;
+    gap: 0.45rem !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 16px !important;
+    padding: 0.6rem !important;
+    margin-bottom: 0.85rem !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+    align-items: center !important;
+  }
+
+  #logbook-pane .lb-nav-select-wrap {
+    min-width: 0 !important;
+    width: 100% !important;
+    grid-column: 2 / 3 !important;
+    grid-row: 1 !important;
+  }
+
+  #logbook-pane .lb-nav-select-label {
+    display: none !important;
+  }
+
+  #logbook-pane .lb-nav-filters {
+    display: contents !important;
+  }
+
+  #logbook-pane .lb-nav-prev {
+    grid-column: 1 / 2 !important;
+    grid-row: 1 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    padding: 0 0.62rem !important;
+    font-size: 0.69rem !important;
+    font-weight: 700 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e6ebf4 !important;
+    white-space: nowrap !important;
+  }
+
+  #logbook-pane .lb-nav-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 0.2rem 0.5rem !important;
+  }
+
+  #logbook-pane .lb-nav-search {
+    grid-column: 3 / 4 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+    border: 1px solid #edf1f7 !important;
+    font-size: 0.68rem !important;
+    padding: 0.2rem 0.5rem !important;
+  }
+
+  #logbook-pane .lb-nav-branch {
+    grid-column: 1 / 3 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+    border: 1px solid #edf1f7 !important;
+    font-size: 0.71rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    padding: 0.2rem 0.6rem !important;
+  }
+
+  #logbook-pane .lb-nav-next {
+    grid-column: 3 / 4 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    padding: 0 0.65rem !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e6ebf4 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Active Student Profile & 2x2 KPI Progress Card */
+  #logbook-pane .student-log-profile-card {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    padding: 0.9rem 0.9rem 0.95rem !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.8rem !important;
+  }
+
+  #logbook-pane .student-log-profile-main {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
+  }
+
+  #logbook-pane .student-log-avatar {
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 50% !important;
+    border: 2.5px solid #4b5efa !important;
+    object-fit: cover !important;
+    flex-shrink: 0 !important;
+  }
+
+  #logbook-pane .student-log-info {
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+
+  #logbook-pane .student-log-name {
+    font-family: var(--font-display) !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    margin: 0 0 0.25rem 0 !important;
+    line-height: 1.2 !important;
+  }
+
+  #logbook-pane .student-log-badges {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.32rem !important;
+  }
+
+  #logbook-pane .lb-id-chip {
+    background: transparent !important;
+    border: none !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    font-size: 0.7rem !important;
+    font-weight: 800 !important;
+  }
+
+  #logbook-pane .lb-branch-chip {
+    border-radius: 999px !important;
+    padding: 0.14rem 0.5rem !important;
+    font-size: 0.64rem !important;
+    font-weight: 700 !important;
+  }
+
+  #logbook-pane .lb-meta-sep {
+    display: inline !important;
+    color: #cbd5e1 !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+  }
+
+  #logbook-pane .lb-class-chip,
+  #logbook-pane .lb-day-chip {
+    background: transparent !important;
+    border: none !important;
+    color: #334155 !important;
+    padding: 0 !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+  }
+
+  #logbook-pane .lb-class-chip::after {
+    content: ',' !important;
+  }
+
+  #logbook-pane .student-log-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.52rem !important;
+  }
+
+  #logbook-pane .student-log-stat-box {
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-radius: 13px !important;
+    padding: 0.65rem 0.72rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.14rem !important;
+  }
+
+  #logbook-pane .student-log-stat-label {
+    font-size: 0.58rem !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.02em !important;
+  }
+
+  #logbook-pane .student-log-stat-val {
+    font-family: var(--font-display) !important;
+    font-size: 1.18rem !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+  }
+
+  #logbook-pane .student-log-stat-sub {
+    font-size: 0.62rem !important;
+    color: #64748b !important;
+    font-weight: 500 !important;
+  }
+
+  #logbook-pane .student-progress-bar-wrap > div:first-child {
+    font-size: 0.66rem !important;
+    color: #0f172a !important;
+    margin-bottom: 0.32rem !important;
+  }
+
+  #logbook-pane .student-progress-track {
+    height: 7px !important;
+    border-radius: 999px !important;
+    background: #e6ebf5 !important;
+  }
+
+  #logbook-pane .student-progress-fill {
+    background: linear-gradient(90deg, #3b82f6 0%, #3446ea 100%) !important;
+    border-radius: 999px !important;
+  }
+
+  /* 11-Session Stacked Cards with Green Left Accent Bar */
+  #studentSessionsContainer {
+    margin-top: 0.85rem !important;
+  }
+
+  #logbook-pane .student-sessions-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.78rem !important;
+  }
+
+  #logbook-pane .student-session-card {
+    position: relative !important;
+    background: #ffffff !important;
+    border: 1px solid #edf1f7 !important;
+    border-left: 1px solid #edf1f7 !important;
+    border-radius: 18px !important;
+    padding: 0.85rem 0.88rem 0.82rem 0.98rem !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+    gap: 0.52rem !important;
+    overflow: hidden !important;
+  }
+
+  #logbook-pane .student-session-card.completed::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    width: 3.5px !important;
+    background: #16a34a !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  #logbook-pane .student-session-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+  }
+
+  #logbook-pane .student-session-num {
+    background: #eef2ff !important;
+    color: #3446ea !important;
+    border: none !important;
+    border-radius: 9px !important;
+    padding: 0.24rem 0.56rem !important;
+    font-size: 0.65rem !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.02em !important;
+  }
+
+  #logbook-pane .student-session-header .pro-badge {
+    border-radius: 999px !important;
+    padding: 0.16rem 0.55rem !important;
+    font-size: 0.64rem !important;
+    font-weight: 700 !important;
+  }
+
+  #logbook-pane .student-session-date {
+    margin-left: auto !important;
+    font-size: 0.66rem !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+  }
+
+  #logbook-pane .student-session-topic {
+    font-family: var(--font-display) !important;
+    font-size: 0.84rem !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.25 !important;
+  }
+
+  #logbook-pane .student-session-rating-row {
+    background: #f8fafc !important;
+    border-radius: 9px !important;
+    padding: 0.42rem 0.6rem !important;
+    font-size: 0.69rem !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  #logbook-pane .student-session-rating-row .rating-stars {
+    color: #d97706 !important;
+    font-size: 0.69rem !important;
+  }
+
+  #logbook-pane .student-project-badge {
+    background: #f2f5ff !important;
+    border: none !important;
+    border-radius: 9px !important;
+    padding: 0.46rem 0.6rem !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 0.65rem !important;
+    font-size: 0.68rem !important;
+  }
+
+  #logbook-pane .student-project-badge > span:first-child {
+    color: #475569 !important;
+    font-weight: 700 !important;
+    flex-shrink: 0 !important;
+  }
+
+  #logbook-pane .student-project-badge > span:last-child {
+    color: #3446ea !important;
+    font-weight: 700 !important;
+    text-align: right !important;
+    line-height: 1.3 !important;
+  }
+
+  #logbook-pane .student-session-footer {
+    border-top: 1px solid #f1f5f9 !important;
+    padding-top: 0.5rem !important;
+    margin-top: 0.1rem !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+
+  #logbook-pane .student-session-teacher {
+    font-size: 0.67rem !important;
+    color: #64748b !important;
+  }
+
+  #logbook-pane .student-session-teacher b {
+    color: #0f172a !important;
+  }
+
+  #logbook-pane .student-session-actions .btn {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    padding: 0.2rem 0.6rem !important;
+    font-size: 0.67rem !important;
+    font-weight: 700 !important;
+    min-height: 26px !important;
+  }
+}
+
+.lb-meta-sep {
+  display: none;
 }
 
 .tc-info-icon {

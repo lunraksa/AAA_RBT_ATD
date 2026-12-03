@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_mobile_course">
+  <link rel="stylesheet" href="styles.css?v=20261203_mobile_logbook">
 
   <!-- HTML2PDF Library for Direct PDF Export (Local Fast Bundle) -->
   <script src="html2pdf.bundle.min.js"></script>
@@ -882,11 +882,11 @@
           <div id="studentLogbookSubView" class="logbook-subview active">
             <div class="pro-card">
               <!-- Header with Title & Primary Actions -->
-              <div class="pro-card-header" style="flex-wrap:wrap; gap:1rem; align-items:center;">
+              <div class="pro-card-header lb-card-header" style="flex-wrap:wrap; gap:1rem; align-items:center;">
                 <div>
                   <h3 style="display:flex; align-items:center; gap:0.5rem;">
                     <span>Students Learning Logbook</span>
-                    <span class="pro-badge green"
+                    <span class="pro-badge green lb-title-badge"
                       style="font-size:0.75rem; padding:0.2rem 0.6rem; border-radius:12px;">1-on-1
                       Student Logbook</span>
                   </h3>
@@ -896,12 +896,13 @@
                   </p>
                 </div>
 
-                <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-secondary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+                <div class="lb-header-actions" style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary lb-btn-print" style="font-size:0.825rem; padding:0.45rem 0.85rem; display:inline-flex; align-items:center; justify-content:center; gap:0.35rem;"
                     onclick="app.printCurrentStudentLogbook()" title="Print Individual Student Academic Sheet">
-                    🖨️ Print Student Report
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    <span>Print Student Report</span>
                   </button>
-                  <button type="button" class="btn btn-primary" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
+                  <button type="button" class="btn btn-primary lb-btn-add" style="font-size:0.825rem; padding:0.45rem 0.85rem;"
                     onclick="app.openNewStudentLogModal()">
                     + Add Session Record
                   </button>
@@ -910,33 +911,33 @@
 
               <!-- Student Navigation & Search Toolbar -->
               <div class="student-log-nav-bar">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="app.navigateStudentLogbook(-1)"
+                <button type="button" class="btn btn-secondary btn-sm lb-nav-prev" onclick="app.navigateStudentLogbook(-1)"
                   title="Previous Student">
-                  ⬅ Previous
+                  ← Previous
                 </button>
 
-                <div style="flex:1; min-width:240px; display:flex; gap:0.5rem; align-items:center;">
-                  <label for="studentLogbookSelect"
+                <div class="lb-nav-select-wrap" style="flex:1; min-width:240px; display:flex; gap:0.5rem; align-items:center;">
+                  <label for="studentLogbookSelect" class="lb-nav-select-label"
                     style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); white-space:nowrap;">Select
                     Student:</label>
-                  <select id="studentLogbookSelect" class="form-select"
+                  <select id="studentLogbookSelect" class="form-select lb-nav-select"
                     style="font-weight:700; font-size:0.85rem; flex:1;"
                     onchange="app.onStudentLogbookSelectChange(this.value)">
                   </select>
                 </div>
 
-                <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
-                  <input type="text" id="studentLogSearchInput" class="form-input"
+                <div class="lb-nav-filters" style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                  <input type="text" id="studentLogSearchInput" class="form-input lb-nav-search"
                     style="font-size:0.8rem; padding:0.35rem 0.65rem; width:150px;" placeholder="Search student..."
                     oninput="app.filterStudentLogbookDropdown()" title="Search by student name or ID" />
-                  <select id="studentLogBranchFilter" class="form-select"
+                  <select id="studentLogBranchFilter" class="form-select lb-nav-branch"
                     style="font-size:0.8rem; padding:0.3rem 0.6rem;" onchange="app.filterStudentLogbookDropdown()"
                     title="Filter by Campus">
                     <option value="all">All Campuses</option>
                   </select>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="app.navigateStudentLogbook(1)"
+                  <button type="button" class="btn btn-secondary btn-sm lb-nav-next" onclick="app.navigateStudentLogbook(1)"
                     title="Next Student">
-                    Next ➡
+                    Next →
                   </button>
                 </div>
               </div>
@@ -2384,8 +2385,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_mobile_course"></script>
-    <script src="app.js?v=20261203_mobile_course"></script>
+    <script src="storage.js?v=20261203_mobile_logbook"></script>
+    <script src="app.js?v=20261203_mobile_logbook"></script>
 </body>
 
 </html>
