@@ -1881,7 +1881,7 @@ class StorageManager {
     const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
 
     const rows = [
-      ['សៀវភៅបញ្ជីឈ្មោះសិស្ស - AAA ROBOTICS'],
+      ['បញ្ជីឈ្មោះសិស្ស - AAA ROBOTICS'],
       ['Export Date', todayStr, 'Branch Filter', branchLabel, 'Schedule Day', dayLabel, 'Total Students', summary.totalStudents],
       [],
       ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday', ...summary.branches]
@@ -2006,12 +2006,12 @@ class StorageManager {
     return this.getGoogleSheetsSettings();
   }
 
-  // Ready-to-deploy Google Apps Script (creates a professionally styled live Google Sheet named សៀវភៅបញ្ជីឈ្មោះសិស្ស
+  // Ready-to-deploy Google Apps Script (creates a professionally styled live Google Sheet named បញ្ជីឈ្មោះសិស្ស
   // with KPI Cards, live =SUM() formulas, embedded Column Chart, and styled Student Directory)
   getGoogleAppsScriptTemplate() {
     return `/**
  * AAA Robotics - Executive Google Sheets Generator
- * Creates a professionally designed Google Sheet titled "សៀវភៅបញ្ជីឈ្មោះសិស្ស"
+ * Creates a professionally designed Google Sheet titled "បញ្ជីឈ្មោះសិស្ស"
  * directly inside your Google Drive with KPI cards, live =SUM() formulas,
  * an embedded Column Chart, and a full filterable Student Directory.
  *
@@ -2026,7 +2026,7 @@ class StorageManager {
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
-    var title = payload.title || 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    var title = payload.title || 'បញ្ជីឈ្មោះសិស្ស';
     var summary = payload.summary || {};
     var includeStudentList = payload.includeStudentList !== false;
 
@@ -2277,7 +2277,7 @@ function doPost(e) {
   // Build richly styled HTML tables specifically for Google Sheets clipboard paste (preserves colors, borders, bold, alignment!)
   buildProfessionalGoogleSheetsHtml(summary, options = {}) {
     const includeStudentList = options.includeStudentList !== false;
-    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const title = 'បញ្ជីឈ្មោះសិស្ស';
     const todayStr = new Date().toISOString().split('T')[0];
     const branchLabel = summary.filters.branch === 'all' ? 'All Branches' : summary.filters.branch;
     const dayLabel = summary.filters.day === 'all' ? 'All Days' : summary.filters.day;
@@ -2407,11 +2407,11 @@ function doPost(e) {
   }
 
   // Pure Google Sheets Export Function (NO Excel):
-  // 1) If Google Apps Script Web App URL is configured -> directly creates a styled live Google Sheet named "សៀវភៅបញ្ជីឈ្មោះសិស្ស" & opens it!
+  // 1) If Google Apps Script Web App URL is configured -> directly creates a styled live Google Sheet named "បញ្ជីឈ្មោះសិស្ស" & opens it!
   // 2) Otherwise -> copies richly styled HTML table to clipboard (keeps all colors/fonts/borders when pasted into Google Sheets) & opens Google Sheets!
   async exportStudentLevelCountGoogleSheet(options = {}) {
     const mode = options.mode || 'google_sheets'; // 'google_sheets' | 'copy'
-    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const title = 'បញ្ជីឈ្មោះសិស្ស';
     const summary = this.getStudentLevelSummary({
       branch: options.branch || 'all',
       day: options.day || 'all'
@@ -2557,7 +2557,7 @@ function doPost(e) {
       }
     }
 
-    // Open live pre-designed Google Sheet (សៀវភៅបញ្ជីឈ្មោះសិស្ស with Level 01-06, 3D, AI, HTML, formulas & chart)
+    // Open live pre-designed Google Sheet (បញ្ជីឈ្មោះសិស្ស with Level 01-06, 3D, AI, HTML, formulas & chart)
     const win = window.open(liveSheetUrl, '_blank', 'noopener');
     const clip = await copyRichToClipboard();
     return {

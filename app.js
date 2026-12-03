@@ -8320,7 +8320,7 @@ class AttendanceApp {
                 Student Count by Level &amp; Program
               </h3>
               <p style="font-size:0.78rem; color:#d1fae5; margin:0.2rem 0 0 0;">
-                សៀវភៅបញ្ជីឈ្មោះសិស្ស • Level 01, 02, 03, AI, 3D • Google Sheets &amp; Telegram
+                បញ្ជីឈ្មោះសិស្ស • Level 01, 02, 03, AI, 3D • Google Sheets &amp; Telegram
               </p>
             </div>
           </div>
@@ -8371,7 +8371,7 @@ class AttendanceApp {
             <button type="button" id="levelCountOpenGoogleSheetBtn" class="btn btn-success"
               style="background:linear-gradient(135deg, #0f9d58, #059669); border:none; font-weight:700; box-shadow:0 4px 12px rgba(15,157,88,0.28);"
               onclick="app.countAndExportStudentLevels({ mode: 'google_sheets' })"
-              title="Open live professionally designed Google Sheet សៀវភៅបញ្ជីឈ្មោះសិស្ស">
+              title="Open live professionally designed Google Sheet បញ្ជីឈ្មោះសិស្ស">
               Open in Google Sheets
             </button>
           </div>
@@ -8519,7 +8519,7 @@ class AttendanceApp {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
           <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <strong>Google Sheet:</strong>
-            <code style="background:#ffffff; color:#065f46; padding:0.15rem 0.5rem; border-radius:6px; border:1px solid #a7f3d0; font-weight:700;">សៀវភៅបញ្ជីឈ្មោះសិស្ស</code>
+            <code style="background:#ffffff; color:#065f46; padding:0.15rem 0.5rem; border-radius:6px; border:1px solid #a7f3d0; font-weight:700;">បញ្ជីឈ្មោះសិស្ស</code>
             ${(() => {
         const gs = window.storageManager.getGoogleSheetsSettings ? window.storageManager.getGoogleSheetsSettings() : { webAppUrl: '' };
         const autoSync = Boolean(gs && gs.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(gs.webAppUrl));
@@ -8541,7 +8541,7 @@ class AttendanceApp {
         </div>
         <div id="gsAutoOpenSetupPanel" style="display:none; background:#ffffff; border:1px solid #a7f3d0; border-radius:10px; padding:0.85rem; color:#1e293b; font-size:0.78rem;">
           <div style="font-weight:800; color:#065f46; margin-bottom:0.4rem;">
-            1-Minute One-Time Setup: Auto-Create Live Google Sheet "សៀវភៅបញ្ជីឈ្មោះសិស្ស" (Zero Paste Needed)
+            1-Minute One-Time Setup: Auto-Create Live Google Sheet "បញ្ជីឈ្មោះសិស្ស" (Zero Paste Needed)
           </div>
           <ol style="margin:0 0 0.65rem 1.2rem; padding:0; line-height:1.55;">
             <li>Click <strong>Copy Apps Script</strong> below, then click <strong>Open script.new</strong> and paste the code.</li>
@@ -8585,7 +8585,7 @@ class AttendanceApp {
   }
 
   async copyGoogleSheetTitle() {
-    const title = 'សៀវភៅបញ្ជីឈ្មោះសិស្ស';
+    const title = 'បញ្ជីឈ្មោះសិស្ស';
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(title);
@@ -8629,7 +8629,7 @@ class AttendanceApp {
     this.renderStudentLevelCountModal();
     if (url) {
       this.playSound('success');
-      this.showToast('Google Sheets Auto-Open Enabled!', 'Clicking "Open in Google Sheets" will now auto-create សៀវភៅបញ្ជីឈ្មោះសិស្ស with all styled data inside!', 'success');
+      this.showToast('Google Sheets Auto-Open Enabled!', 'Clicking "Open in Google Sheets" will now auto-create បញ្ជីឈ្មោះសិស្ស with all styled data inside!', 'success');
     } else {
       this.showToast('Cleared Web App URL', 'Switched back to Quick Styled Paste mode (Ctrl+V).', 'info');
     }
@@ -9397,7 +9397,7 @@ class AttendanceApp {
             <div class="dd-panel-head" style="margin-bottom:0.9rem;">
               <div>
                 <h4>Google Sheets &amp; Quick Reports</h4>
-                <p>សៀវភៅបញ្ជីឈ្មោះសិស្ស • Live formatted sheet &amp; branch count</p>
+                <p>បញ្ជីឈ្មោះសិស្ស • Live formatted sheet &amp; branch count</p>
               </div>
               <span class="dd-pill green">Live Sheet</span>
             </div>

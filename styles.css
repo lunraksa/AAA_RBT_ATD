@@ -7210,20 +7210,21 @@ body,
 
   #termcontrol-pane .tc-header-actions {
     display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr) auto !important;
-    gap: 0.38rem !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
     width: 100% !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
   }
 
   #termcontrol-pane .tc-header-actions .btn {
-    height: 34px !important;
-    min-height: 34px !important;
-    border-radius: 10px !important;
-    font-size: 0.64rem !important;
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 11px !important;
+    font-size: 0.72rem !important;
     font-weight: 700 !important;
-    padding: 0 0.55rem !important;
+    padding: 0 0.65rem !important;
     white-space: nowrap !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -10319,10 +10320,25 @@ body,
   margin-top: 1px;
 }
 
-.ln-item-icon.admin { background: #eef2ff; color: #3446ea; }
-.ln-item-icon.user { background: #dcfce7; color: #15803d; }
-.ln-item-icon.neutral { background: #f1f5f9; color: #475569; }
-.ln-item-icon.danger { background: #fee2e2; color: #dc2626; }
+.ln-item-icon.admin {
+  background: #eef2ff;
+  color: #3446ea;
+}
+
+.ln-item-icon.user {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ln-item-icon.neutral {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ln-item-icon.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
 
 .ln-item-body {
   flex: 1;
@@ -10355,10 +10371,25 @@ body,
   flex-shrink: 0;
 }
 
-.ln-item-pill.admin { background: #e0e7ff; color: #3446ea; }
-.ln-item-pill.user { background: #dcfce7; color: #15803d; }
-.ln-item-pill.neutral { background: #e2e8f0; color: #475569; }
-.ln-item-pill.danger { background: #fee2e2; color: #dc2626; }
+.ln-item-pill.admin {
+  background: #e0e7ff;
+  color: #3446ea;
+}
+
+.ln-item-pill.user {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ln-item-pill.neutral {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.ln-item-pill.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
 
 .ln-item-msg {
   font-size: 0.69rem;
@@ -10451,33 +10482,33 @@ body,
     flex-shrink: 0 !important;
   }
 
-  #reportModal .modal-header > div:first-child {
+  #reportModal .modal-header>div:first-child {
     display: flex !important;
     align-items: center !important;
     gap: 0.58rem !important;
     padding-right: 2.2rem !important;
   }
 
-  #reportModal .modal-header > div:first-child img {
+  #reportModal .modal-header>div:first-child img {
     width: 36px !important;
     height: 36px !important;
     border-radius: 10px !important;
     flex-shrink: 0 !important;
   }
 
-  #reportModal .modal-header > div:first-child h3 {
+  #reportModal .modal-header>div:first-child h3 {
     font-size: 0.88rem !important;
     line-height: 1.2 !important;
     color: #ffffff !important;
   }
 
-  #reportModal .modal-header > div:first-child p {
+  #reportModal .modal-header>div:first-child p {
     font-size: 0.63rem !important;
     color: #94a3b8 !important;
     margin-top: 0.12rem !important;
   }
 
-  #reportModal .modal-header > div:last-child {
+  #reportModal .modal-header>div:last-child {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 0.4rem !important;
@@ -10561,7 +10592,7 @@ body,
     border-top: 1px solid #edf1f7 !important;
   }
 
-  #reportModal .modal-footer > div:first-child {
+  #reportModal .modal-footer>div:first-child {
     width: 100% !important;
   }
 
@@ -10577,7 +10608,7 @@ body,
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.26) !important;
   }
 
-  #reportModal .modal-footer > div:last-child {
+  #reportModal .modal-footer>div:last-child {
     display: grid !important;
     grid-template-columns: 0.85fr 1.15fr !important;
     gap: 0.45rem !important;
@@ -10804,6 +10835,69 @@ body,
     justify-content: center !important;
     padding: 0 0.6rem !important;
     white-space: nowrap !important;
+  }
+}
+
+/* Hide Sync Week with Real Date blue button on Term Control */
+.tc-btn-sync {
+  display: none !important;
+}
+
+/* Fix Student Count by Level & Program Modal Dropdown Contrast (Desktop & Mobile) */
+#levelCountBranchFilter,
+#levelCountDayFilter {
+  background: rgba(15, 23, 42, 0.48) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color-scheme: dark !important;
+}
+
+#levelCountBranchFilter option,
+#levelCountDayFilter option {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  #studentLevelCountModal .modal-header {
+    position: relative !important;
+    padding: 0.85rem 0.9rem !important;
+    gap: 0.65rem !important;
+  }
+
+  #studentLevelCountModal .modal-header > div:first-child {
+    padding-right: 2.2rem !important;
+  }
+
+  #studentLevelCountModal .modal-header > div:last-child {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+    width: 100% !important;
+  }
+
+  #levelCountBranchFilter,
+  #levelCountDayFilter {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0.25rem 0.55rem !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+
+  #studentLevelCountModal .modal-header > div:last-child > button {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    font-size: 1rem !important;
   }
 }
 
