@@ -8493,19 +8493,40 @@ class AttendanceApp {
     const storagePct = Math.min(100, Math.round((storageKB / 5120) * 100));
 
     const tabs = [
-      { id: 'attendance', label: 'Attendance Rules' },
-      { id: 'security', label: 'Admin & Security' },
-      { id: 'branding', label: 'Branding & Levels' },
-      { id: 'integrations', label: 'Telegram & Sheets' },
-      { id: 'backup', label: 'Backup & Diagnostics' }
+      {
+        id: 'attendance',
+        label: 'Attendance Rules',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>'
+      },
+      {
+        id: 'security',
+        label: 'Admin & Security',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>'
+      },
+      {
+        id: 'branding',
+        label: 'Branding & Levels',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>'
+      },
+      {
+        id: 'integrations',
+        label: 'Telegram & Sheets',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+      },
+      {
+        id: 'backup',
+        label: 'Backup & Diagnostics',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>'
+      }
     ];
 
     const tabButtonsHtml = tabs.map(t => {
       const isAct = t.id === activeSub;
       return `
-        <button type="button" onclick="app.switchSettingsSubTab('${t.id}')"
+        <button type="button" class="st-subtab-btn ${isAct ? 'active' : ''}" onclick="app.switchSettingsSubTab('${t.id}')"
           style="padding:0.52rem 1rem; border-radius:999px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:all 0.18s ease; border:1px solid ${isAct ? 'transparent' : '#e2e8f0'}; background:${isAct ? 'linear-gradient(135deg, #4b5efa, #3446ea)' : '#ffffff'}; color:${isAct ? '#ffffff' : '#475569'}; box-shadow:${isAct ? '0 6px 16px rgba(67,85,249,0.28)' : '0 2px 8px rgba(15,23,42,0.04)'};">
-          ${t.label}
+          <span class="st-tab-icon" aria-hidden="true">${t.icon}</span>
+          <span class="st-tab-label">${t.label}</span>
         </button>
       `;
     }).join('');
@@ -8518,86 +8539,113 @@ class AttendanceApp {
 
       bodyHtml = `
         <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
-          <div class="dd-panel-card">
-            <div class="dd-panel-head" style="margin-bottom:1rem;">
-              <div>
+          <div class="dd-panel-card st-card">
+            <div class="dd-panel-head st-card-head" style="margin-bottom:1rem;">
+              <div class="st-card-hero-icon st-hero-cal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="16" cy="16" r="3.5"/><path d="M16 14.5V16l1 1"/></svg>
+              </div>
+              <div class="st-card-head-text">
                 <h4>Check-In Schedule &amp; Time Window</h4>
                 <p>Control which days and hours attendance check-in is allowed</p>
               </div>
-              <span class="dd-pill ${prefs.weekendOnlyCheckin !== false ? 'blue' : 'green'}">${prefs.weekendOnlyCheckin !== false ? 'Weekend Only' : 'All Days Open'}</span>
+              <span class="dd-pill st-status-pill ${prefs.weekendOnlyCheckin !== false ? 'blue' : 'green'}"><span class="st-pill-dot"></span>${prefs.weekendOnlyCheckin !== false ? 'Weekend Only' : 'All Days Open'}</span>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:0.85rem;">
-              <label style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
-                <div>
+            <div class="st-card-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+              <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <div class="st-row-text">
                   <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Weekend-Only Check-In (Sat &amp; Sun)</div>
                   <div style="font-size:0.73rem; color:#64748b;">Turn OFF to allow weekday makeup classes or testing</div>
                 </div>
-                <input type="checkbox" id="settingsWeekendOnlyToggle" ${prefs.weekendOnlyCheckin !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-checkbox" id="settingsWeekendOnlyToggle" ${prefs.weekendOnlyCheckin !== false ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
-              <label style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
-                <div>
+              <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <div class="st-row-text">
                   <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Enforce Class Check-In Hours</div>
                   <div style="font-size:0.73rem; color:#64748b;">Lock check-in outside the open/close time window below</div>
                 </div>
-                <input type="checkbox" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-checkbox" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours !== false ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
-              <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.65rem;">
-                <div>
+              <div class="st-time-row" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.65rem;">
+                <div class="st-time-col">
+                  <span class="st-time-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                  </span>
                   <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Open Time</label>
-                  <input type="time" id="settingsCheckinStart" class="form-input" value="${this.escapeHtml(prefs.checkinStartTime || '08:30')}" />
+                  <input type="time" id="settingsCheckinStart" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinStartTime || '08:30')}" />
                 </div>
-                <div>
+                <div class="st-time-col">
+                  <span class="st-time-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  </span>
                   <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Close Time</label>
-                  <input type="time" id="settingsCheckinEnd" class="form-input" value="${this.escapeHtml(prefs.checkinEndTime || '17:00')}" />
+                  <input type="time" id="settingsCheckinEnd" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinEndTime || '17:00')}" />
                 </div>
-                <div>
-                  <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Late (Min)</label>
-                  <input type="number" id="settingsLateThreshold" class="form-input" min="1" max="120" value="${Number(prefs.lateThresholdMin || 15)}" />
+                <div class="st-time-col">
+                  <span class="st-time-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+                  </span>
+                  <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Late Grace (Min)</label>
+                  <input type="number" id="settingsLateThreshold" class="form-input st-time-input st-grace-input" min="1" max="120" value="${Number(prefs.lateThresholdMin || 15)}" />
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="dd-panel-card">
-            <div class="dd-panel-head" style="margin-bottom:1rem;">
-              <div>
+          <div class="dd-panel-card st-card">
+            <div class="dd-panel-head st-card-head" style="margin-bottom:1rem;">
+              <div class="st-card-hero-icon st-hero-dev" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><polygon points="10 8 15 10.5 10 13 10 8" fill="currentColor"/></svg>
+              </div>
+              <div class="st-card-head-text">
                 <h4>Device &amp; Audio Preferences</h4>
                 <p>Default campus for this computer, sound chimes, and auto reports</p>
               </div>
-              <span class="dd-pill green">Active</span>
+              <span class="dd-pill st-status-pill green"><span class="st-pill-dot"></span>Active</span>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:0.85rem;">
-              <div>
-                <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Default Check-In Branch (This Device)</label>
-                <select id="settingsDefaultBranch" class="form-select">${branchOptions}</select>
+            <div class="st-card-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+              <div class="st-branch-box">
+                <span class="st-row-icon st-icon-campus" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                </span>
+                <div class="st-branch-inner">
+                  <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Default Check-In Branch</label>
+                  <select id="settingsDefaultBranch" class="form-select st-branch-select">${branchOptions}</select>
+                </div>
               </div>
 
-              <label style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
-                <div>
+              <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <span class="st-row-icon st-icon-sound" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </span>
+                <div class="st-row-text">
                   <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Check-In Sound Effects</div>
                   <div style="font-size:0.73rem; color:#64748b;">Play confirmation chime on scan, ID check-in, and save</div>
                 </div>
-                <input type="checkbox" id="settingsSoundToggle" ${prefs.soundEnabled !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-switch-input" id="settingsSoundToggle" ${prefs.soundEnabled !== false ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
-              <label style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
-                <div>
+              <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <span class="st-row-icon st-icon-report" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </span>
+                <div class="st-row-text">
                   <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Automatic Class-Finish Reports</div>
                   <div style="font-size:0.73rem; color:#64748b;">Generate end-of-session weekend attendance summaries</div>
                 </div>
-                <input type="checkbox" id="settingsAutoReportToggle" ${prefs.autoReport !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-switch-input" id="settingsAutoReportToggle" ${prefs.autoReport !== false ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
-              <button type="button" class="btn btn-primary" onclick="app.saveAttendanceSettings()" style="width:100%; font-weight:700; padding:0.65rem;">
-                Save Attendance Rules
+              <button type="button" class="btn btn-primary st-save-rules-btn" onclick="app.saveAttendanceSettings()" style="width:100%; font-weight:700; padding:0.65rem; display:inline-flex; align-items:center; justify-content:center; gap:0.45rem;">
+                <svg class="st-save-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Save Attendance Rules</span>
               </button>
             </div>
           </div>
@@ -8937,12 +8985,17 @@ class AttendanceApp {
     }
 
     container.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1.15rem;">
+      <div class="st-page-head" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1.15rem;">
         <div>
-          <h3 style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; color:#0f172a; margin:0;">System Settings</h3>
-          <p style="font-size:0.82rem; color:#64748b; margin:0.2rem 0 0 0;">Configure check-in rules, security &amp; staff roles, branding, Telegram/Sheets integrations, and full backups.</p>
+          <h3 class="st-page-title" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; color:#0f172a; margin:0;">
+            <span class="st-gear-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span>System Settings</span>
+          </h3>
+          <p class="st-page-sub" style="font-size:0.82rem; color:#64748b; margin:0.2rem 0 0 0;">Configure your system preferences and attendance rules</p>
         </div>
-        <button type="button" class="btn btn-primary" onclick="app.exportFullSystemBackup()" style="font-size:0.8rem; font-weight:700;">
+        <button type="button" class="btn btn-primary st-head-backup-btn" onclick="app.exportFullSystemBackup()" style="font-size:0.8rem; font-weight:700;">
           Download Full Backup (.json)
         </button>
       </div>
