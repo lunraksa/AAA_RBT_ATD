@@ -10843,6 +10843,12 @@ body,
   display: none !important;
 }
 
+/* Hide Level Count & Sheet and Export Report (PDF) buttons on Analytics Dashboard */
+#dashLevelCountSheetBtn,
+#dashExportReportBtn {
+  display: none !important;
+}
+
 /* Fix Student Count by Level & Program Modal Dropdown Contrast (Desktop & Mobile) */
 #levelCountBranchFilter,
 #levelCountDayFilter {
