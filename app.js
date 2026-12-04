@@ -2555,6 +2555,22 @@ class AttendanceApp {
           };
         }
 
+        // Direct fallback alias for SREYMECH LY
+        if (!matchedAdmin && (cleanLower.includes('sreymech') || cleanLower.includes('sreymechly') || cleanLower.includes('lysreymech') || cleanLower === 'mech')) {
+          matchedAdmin = {
+            username: 'sreymechly',
+            name: 'SREYMECH LY',
+            role: 'Administrator & Robotics Lead',
+            photo: 'assets/sreymech_ly.jpg',
+            email: 'sreymech.ly@robotics.edu',
+            phone: '+855 12 444 999',
+            bio: 'Robotics & STEM Department Administrator',
+            password: 'admin123',
+            pin: '1234',
+            isAdmin: true
+          };
+        }
+
         // Direct fallback alias for CHOU KIMHUOY
         if (!matchedAdmin && (cleanLower.includes('kimhuoy') || cleanLower.includes('chou') || cleanLower.includes('huoy'))) {
           matchedAdmin = {
@@ -2701,6 +2717,9 @@ class AttendanceApp {
           }
           if ((cleanLower === 'uongvoleak' || cleanLower === 'voleak' || (displayName && (displayName.toLowerCase().includes('voleak') || displayName.toLowerCase().includes('uong')))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
             photoUrl = 'assets/uong_voleak.jpg';
+          }
+          if ((cleanLower === 'sreymechly' || cleanLower === 'sreymech' || cleanLower === 'lysreymech' || (displayName && displayName.toLowerCase().includes('sreymech'))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
+            photoUrl = 'assets/sreymech_ly.jpg';
           }
         }
         adminRole = matchedAdmin.role || 'Head Administrator';
@@ -2877,6 +2896,11 @@ class AttendanceApp {
       if (session.username === 'uongvoleak' || session.username === 'voleak' || (session.name && (session.name.toLowerCase().includes('voleak') || session.name.toLowerCase().includes('uong')))) {
         if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot')) {
           session.photo = 'assets/uong_voleak.jpg';
+        }
+      }
+      if (session.username === 'sreymechly' || session.username === 'sreymech' || session.username === 'lysreymech' || (session.name && session.name.toLowerCase().includes('sreymech'))) {
+        if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot')) {
+          session.photo = 'assets/sreymech_ly.jpg';
         }
       }
     }
@@ -7882,7 +7906,7 @@ class AttendanceApp {
         ? window.storageManager.getTeachers()
         : (window.storageManager && typeof window.storageManager.getAdmins === 'function'
           ? window.storageManager.getAdmins().map(a => a.name).filter(Boolean)
-          : ['LUN RAKSA', 'ROM PHEAKTRA', 'CHOU KIMHUOY', 'RUN SOKHENG', 'SEAN MONYNEATH', 'SRON SOVANNARY', 'UONG VOLEAK']);
+          : ['LUN RAKSA', 'ROM PHEAKTRA', 'CHOU KIMHUOY', 'RUN SOKHENG', 'SEAN MONYNEATH', 'SRON SOVANNARY', 'UONG VOLEAK', 'SREYMECH LY']);
 
       teachers.forEach(t => {
         const opt = document.createElement('option');

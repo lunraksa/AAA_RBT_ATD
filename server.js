@@ -418,7 +418,7 @@ const AUTHORIZED_ADMIN_USERNAMES = new Set([
   'lunraksa', 'raksa', 'rompheaktra', 'seangnavorn', 'nysokchanthyphynit',
   'leab', 'bleab', 'reach', 'bunchhay', 'romdoul', 'socheata', 'sovanlyseth',
   'kimhuoy', 'choukimhuoy', 'runsokheng', 'sokheng', 'seanmonyneath', 'monyneath',
-  'sronsovannary', 'sovannary', 'uongvoleak', 'voleak'
+  'sronsovannary', 'sovannary', 'uongvoleak', 'voleak', 'sreymechly', 'sreymech', 'lysreymech'
 ]);
 
 app.post('/api/auth/login', loginRateLimiter, (req, res) => {

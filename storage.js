@@ -264,6 +264,18 @@ const DEFAULT_ADMINS = [
     password: 'admin123',
     pin: '1234',
     isAdmin: true
+  },
+  {
+    username: 'sreymechly',
+    name: 'SREYMECH LY',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/sreymech_ly.jpg',
+    email: 'sreymech.ly@robotics.edu',
+    phone: '+855 12 444 999',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
   }
 ];
 
@@ -288,7 +300,10 @@ const KNOWN_ADMIN_NAMES = {
   'sronsovannary': 'SRON SOVANNARY',
   'sovannary': 'SRON SOVANNARY',
   'uongvoleak': 'UONG VOLEAK',
-  'voleak': 'UONG VOLEAK'
+  'voleak': 'UONG VOLEAK',
+  'sreymechly': 'SREYMECH LY',
+  'sreymech': 'SREYMECH LY',
+  'lysreymech': 'SREYMECH LY'
 };
 
 // 5 Recognized Branches across AAA Robotics Academy
@@ -423,6 +438,9 @@ class StorageManager {
       if ((cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
         photo = 'assets/uong_voleak.jpg';
       }
+      if ((cleanUser === 'sreymechly' || cleanUser === 'sreymech' || cleanUser === 'lysreymech' || cleanName.includes('sreymech')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+        photo = 'assets/sreymech_ly.jpg';
+      }
     }
 
     const rawName = session.name || (matchedAdmin && matchedAdmin.name) || adminConfig.name || 'LUN RAKSA';
@@ -454,7 +472,9 @@ class StorageManager {
     const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
 
     let defaultPhoto = 'assets/lun_raksa.jpg';
-    if (cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) {
+    if (cleanUser === 'sreymechly' || cleanUser === 'sreymech' || cleanUser === 'lysreymech' || cleanName.includes('sreymech')) {
+      defaultPhoto = 'assets/sreymech_ly.jpg';
+    } else if (cleanUser === 'uongvoleak' || cleanUser === 'voleak' || cleanName.includes('voleak') || cleanName.includes('uong')) {
       defaultPhoto = 'assets/uong_voleak.jpg';
     } else if (cleanUser === 'sronsovannary' || cleanUser === 'sovannary' || cleanName.includes('sovannary') || cleanName.includes('sron') || cleanName.includes('nary')) {
       defaultPhoto = 'assets/sron_sovannary.jpg';
@@ -695,6 +715,8 @@ class StorageManager {
       found = admins.find(a => a.username === 'sronsovannary' || a.username === 'sovannary');
     } else if (clean.includes('uongvoleak') || clean.includes('voleak') || clean.includes('uong')) {
       found = admins.find(a => a.username === 'uongvoleak');
+    } else if (clean.includes('sreymechly') || clean.includes('sreymech') || clean.includes('lysreymech') || clean === 'mech') {
+      found = admins.find(a => a.username === 'sreymechly' || a.username === 'sreymech');
     }
 
     if (found) {
@@ -879,6 +901,11 @@ class StorageManager {
               activeSession.photo = 'assets/uong_voleak.jpg';
             }
           }
+          if (u === 'sreymechly' || u === 'sreymech' || u === 'lysreymech' || (activeSession.name && activeSession.name.toLowerCase().includes('sreymech'))) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot')) {
+              activeSession.photo = 'assets/sreymech_ly.jpg';
+            }
+          }
           sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
           try {
             localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(activeSession));
@@ -966,6 +993,12 @@ class StorageManager {
               if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
                 updated = true;
                 return { ...a, photo: 'assets/uong_voleak.jpg' };
+              }
+            }
+            if (u === 'sreymechly' || u === 'sreymech' || u === 'lysreymech' || (a.name && a.name.toLowerCase().includes('sreymech'))) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot')) {
+                updated = true;
+                return { ...a, photo: 'assets/sreymech_ly.jpg' };
               }
             }
             return a;
@@ -1121,6 +1154,8 @@ class StorageManager {
                 photo = 'assets/sron_sovannary.jpg';
               } else if ((a.username === 'uongvoleak' || a.username === 'voleak' || (a.name && (a.name.toLowerCase().includes('voleak') || a.name.toLowerCase().includes('uong')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
                 photo = 'assets/uong_voleak.jpg';
+              } else if ((a.username === 'sreymechly' || a.username === 'sreymech' || a.username === 'lysreymech' || (a.name && a.name.toLowerCase().includes('sreymech'))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
+                photo = 'assets/sreymech_ly.jpg';
               } else if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
                 photo = defaultEntry.photo;
               }

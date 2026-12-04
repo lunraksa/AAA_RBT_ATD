@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261203_logout_in_profile">
+  <link rel="stylesheet" href="styles.css?v=20261204_add_sreymech_ly">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1808,6 +1808,8 @@
                 <select class="form-select" style="max-width:140px; font-size:0.775rem;"
                   onchange="document.getElementById('newAdminPhotoUrl').value = this.value;">
                   <option value="assets/favicon.svg">Default</option>
+                  <option value="assets/sreymech_ly.jpg">SREYMECH LY</option>
+                  <option value="assets/uong_voleak.jpg">UONG VOLEAK</option>
                   <option value="assets/sron_sovannary.jpg">SRON SOVANNARY</option>
                   <option value="assets/sean_monyneath.jpg">SEAN MONYNEATH</option>
                   <option value="assets/run_sokheng.jpg">RUN SOKHENG</option>
@@ -1994,6 +1996,14 @@
                 <label style="font-weight:600; font-size:0.85rem; display:block; margin-bottom:0.4rem;">3. Or Choose
                   from Preset Staff Avatars</label>
                 <div class="avatar-preset-grid">
+                  <div class="avatar-preset-card" onclick="app.selectPresetAvatar('assets/sreymech_ly.jpg', this)">
+                    <img src="assets/sreymech_ly.jpg" alt="SREYMECH LY" />
+                    <span>SREYMECH LY</span>
+                  </div>
+                  <div class="avatar-preset-card" onclick="app.selectPresetAvatar('assets/uong_voleak.jpg', this)">
+                    <img src="assets/uong_voleak.jpg" alt="UONG VOLEAK" />
+                    <span>UONG VOLEAK</span>
+                  </div>
                   <div class="avatar-preset-card" onclick="app.selectPresetAvatar('assets/sron_sovannary.jpg', this)">
                     <img src="assets/sron_sovannary.jpg" alt="SRON SOVANNARY" />
                     <span>SRON SOVANNARY</span>
@@ -2641,8 +2651,8 @@
     <script src="firebase-client.js?v=20260925_v16"></script>
     <script src="postgres-client.js"></script>
     <script src="db.js"></script>
-    <script src="storage.js?v=20261203_logout_in_profile"></script>
-    <script src="app.js?v=20261203_logout_in_profile"></script>
+    <script src="storage.js?v=20261204_add_sreymech_ly"></script>
+    <script src="app.js?v=20261204_add_sreymech_ly"></script>
 </body>
 
 </html>
