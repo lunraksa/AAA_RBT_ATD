@@ -1299,6 +1299,9 @@ class StorageManager {
       student.photo = photoDataUrl;
       try {
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+        if (window.dbManager) window.dbManager.saveStudent(student);
+        if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(student);
+        if (window.firebaseClient) window.firebaseClient.saveStudent(student);
         return { success: true, student };
       } catch (e) {
         console.error('[Storage Error] Failed to save photo:', e);
@@ -1376,6 +1379,9 @@ class StorageManager {
 
     if (window.firebaseClient) {
       window.firebaseClient.deleteStudent(cleanTargetId, target);
+      if (Object.keys(idMap).length > 0 && typeof window.firebaseClient.syncAllStudentsToFirestore === 'function') {
+        window.firebaseClient.syncAllStudentsToFirestore(students);
+      }
     }
 
     return { success: true, deletedStudent: target };
@@ -2668,6 +2674,9 @@ function doPost(e) {
 
       if (parsed.students && Array.isArray(parsed.students)) {
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
+        if (window.firebaseClient && typeof window.firebaseClient.restoreAllStudents === 'function') {
+          window.firebaseClient.restoreAllStudents(parsed.students);
+        }
       }
       if (parsed.logs && Array.isArray(parsed.logs)) {
         localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(parsed.logs));

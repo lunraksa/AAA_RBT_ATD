@@ -9522,6 +9522,7 @@ class AttendanceApp {
 
             <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary" onclick="app.syncAllFromCloud()" style="flex:1; font-size:0.78rem; font-weight:700;">Sync Cloud Now</button>
+              <button type="button" class="btn btn-primary" onclick="app.syncAllStudentsToFirestore()" style="flex:1; font-size:0.78rem; font-weight:700;">Sync Students to Firestore</button>
               <button type="button" class="btn btn-secondary" onclick="app.openRestoreModal()" style="flex:1; font-size:0.78rem; font-weight:700;">Open Trash Bin</button>
             </div>
           </div>
@@ -9845,6 +9846,27 @@ class AttendanceApp {
       this.showToast('Cloud Synced!', 'Latest cloud data loaded into your workspace.', 'success');
     } catch (e) {
       this.showToast('Sync Notice', 'Using local cached records.', 'warning');
+    }
+  }
+
+  async syncAllStudentsToFirestore() {
+    if (!this.checkAdminPermission('sync students to Cloud Firestore')) return;
+    if (!window.firebaseClient || typeof window.firebaseClient.syncAllStudentsToFirestore !== 'function') {
+      this.showToast('Firestore Unavailable', 'Cloud Firestore client is not initialized.', 'error');
+      return;
+    }
+    const students = window.storageManager ? window.storageManager.getStudents() : [];
+    this.showToast('Syncing to Firestore...', `Uploading ${students.length} students to Cloud Firestore...`, 'info');
+    try {
+      const res = await window.firebaseClient.syncAllStudentsToFirestore(students);
+      if (res && res.ok) {
+        this.playSound('success');
+        this.showToast('Firestore Synced!', `Synced ${res.synced}/${res.total} students to Cloud Firestore.`, 'success');
+      } else {
+        this.showToast('Firestore Sync Blocked', (res && res.error) || 'Cloud Firestore permission denied. Check Firestore Rules or App Check in Firebase Console.', 'error');
+      }
+    } catch (e) {
+      this.showToast('Firestore Sync Failed', e.message || 'Could not write to Cloud Firestore.', 'error');
     }
   }
 }

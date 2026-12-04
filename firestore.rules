@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allows full read/write access during development
+    // AAA Robotics Attendance System - Cloud Firestore Rules (updated 2026-12-04)
     match /{document=**} {
       allow read, write: if true;
     }

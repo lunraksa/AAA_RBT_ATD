@@ -130,6 +130,12 @@ class FirebaseClient {
       }
 
       this.notifyListeners('students', studentsList);
+
+      // Auto-mirror all existing RTDB students to Cloud Firestore once per session if any are missing
+      if (studentsList.length > 0 && this.firestore && !this._hasAutoSyncedStudentsToFirestore) {
+        this._hasAutoSyncedStudentsToFirestore = true;
+        this.reconcileStudentsToFirestore(studentsList).catch(() => { });
+      }
     }, (err) => console.warn('[FirebaseClient] Students listener error:', err));
 
     // 2. Attendance Logs Realtime Listener
@@ -318,12 +324,51 @@ class FirebaseClient {
   // REALTIME DATABASE & FIRESTORE MUTATION OPERATIONS
   // ==========================================
 
-  // Save or update student in realtime (RTDB + Firestore)
+  // Prepare a Firestore-safe student document (no undefined, no nested arrays, doc size < 1 MiB)
+  prepareStudentFirestorePayload(studentData) {
+    const cleanId = String(studentData.id || '').trim().toUpperCase().replace(/\//g, '_');
+    const sanitizeValue = (val) => {
+      if (val === undefined) return null;
+      if (val === null || typeof val === 'boolean' || typeof val === 'string') return val;
+      if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+      if (Array.isArray(val)) {
+        return val.map(item => Array.isArray(item) ? JSON.stringify(item) : sanitizeValue(item));
+      }
+      if (typeof val === 'object') {
+        const out = {};
+        Object.keys(val).forEach(k => {
+          if (val[k] !== undefined) out[k] = sanitizeValue(val[k]);
+        });
+        return out;
+      }
+      return String(val);
+    };
+
+    const cleanStudent = sanitizeValue(studentData) || {};
+    const payload = {
+      ...cleanStudent,
+      id: cleanId,
+      name: cleanStudent.name || 'Unknown',
+      branch: cleanStudent.branch || 'Funmall',
+      class: cleanStudent.class || 'AI',
+      department: cleanStudent.department || 'Saturday',
+      updatedAt: Date.now(),
+      syncedToFirestoreAt: new Date().toISOString()
+    };
+
+    // Guard against Firestore 1 MiB document size limit on oversized base64 images
+    if (typeof payload.photo === 'string' && payload.photo.length > 750000) {
+      payload.photo = 'assets/default_robot_avatar.svg';
+    }
+    return payload;
+  }
+
+  // Save or update student in realtime (RTDB + Cloud Firestore + Backend API)
   async saveStudent(studentData) {
     if (!studentData || !studentData.id) return false;
-    const cleanId = String(studentData.id).trim().toUpperCase();
+    const cleanId = String(studentData.id).trim().toUpperCase().replace(/\//g, '_');
 
-    // Cleanse undefined values to satisfy Firestore
+    // Cleanse undefined values to satisfy RTDB & Firestore
     let cleanStudent = {};
     try {
       cleanStudent = JSON.parse(JSON.stringify(studentData));
@@ -348,26 +393,90 @@ class FirebaseClient {
 
     if (this.firestore) {
       try {
-        await this.firestore.collection('students').doc(cleanId).set(payload, { merge: true });
+        const fsPayload = this.prepareStudentFirestorePayload(payload);
+        await this.firestore.collection('students').doc(cleanId).set(fsPayload, { merge: true });
         console.log(`[FirebaseClient] Student ${cleanId} synced to Cloud Firestore.`);
       } catch (fErr) {
         console.warn('[FirebaseClient] Firestore save student notice:', fErr.message);
       }
     }
 
-    // Always attempt backend API sync (Bypasses client rules using Admin SDK)
+    // Always attempt backend API sync (passes signed session token + cookies)
     try {
       const apiBase = (typeof window !== 'undefined' && window.location.origin.includes('http'))
         ? `${window.location.origin}/api`
         : 'http://localhost:5000/api';
+      const headers = { 'Content-Type': 'application/json' };
+      try {
+        const token = sessionStorage.getItem('aaa_rbt_auth_token');
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      } catch (e) { }
       fetch(`${apiBase}/students`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers,
         body: JSON.stringify(payload)
       }).catch(() => { });
     } catch (apiErr) { }
 
     return true;
+  }
+
+  // Sync ALL students to Cloud Firestore in safe chunks (max 400 per batch)
+  async syncAllStudentsToFirestore(studentsList = []) {
+    if (!this.firestore) {
+      return { ok: false, synced: 0, total: 0, error: 'Cloud Firestore is not initialized.' };
+    }
+    let list = Array.isArray(studentsList) ? studentsList.filter(s => s && s.id) : [];
+    if (list.length === 0 && this.db) {
+      try {
+        const snap = await this.db.ref('students').once('value');
+        const data = snap.val();
+        if (data) list = Object.values(data).filter(s => s && s.id);
+      } catch (e) { }
+    }
+    if (list.length === 0) {
+      return { ok: true, synced: 0, total: 0, error: null };
+    }
+
+    const CHUNK_SIZE = 400;
+    let synced = 0;
+    try {
+      for (let i = 0; i < list.length; i += CHUNK_SIZE) {
+        const chunk = list.slice(i, i + CHUNK_SIZE);
+        const batch = this.firestore.batch();
+        chunk.forEach(student => {
+          const fsPayload = this.prepareStudentFirestorePayload(student);
+          if (!fsPayload.id) return;
+          const docRef = this.firestore.collection('students').doc(fsPayload.id);
+          batch.set(docRef, fsPayload, { merge: true });
+        });
+        await batch.commit();
+        synced += chunk.length;
+      }
+      console.log(`[FirebaseClient] Synced ${synced}/${list.length} students to Cloud Firestore.`);
+      return { ok: true, synced, total: list.length, error: null };
+    } catch (err) {
+      console.warn('[FirebaseClient] Bulk sync students to Cloud Firestore failed:', err.message);
+      return { ok: false, synced, total: list.length, error: err.message || 'Firestore write failed' };
+    }
+  }
+
+  // Reconcile any missing RTDB students into Cloud Firestore automatically
+  async reconcileStudentsToFirestore(studentsList = []) {
+    if (!this.firestore || !Array.isArray(studentsList) || studentsList.length === 0) return;
+    try {
+      const fsSnap = await this.firestore.collection('students').get();
+      const existingIds = new Set();
+      fsSnap.forEach(doc => existingIds.add(String(doc.id).trim().toUpperCase()));
+      const missing = studentsList.filter(s => s && s.id && !existingIds.has(String(s.id).trim().toUpperCase().replace(/\//g, '_')));
+      if (missing.length > 0) {
+        console.log(`[FirebaseClient] Reconciling ${missing.length} missing students to Cloud Firestore...`);
+        await this.syncAllStudentsToFirestore(missing);
+      }
+    } catch (err) {
+      console.warn('[FirebaseClient] Firestore student reconciliation notice:', err.message);
+    }
   }
 
   // Delete student in realtime (RTDB + Firestore)
@@ -445,12 +554,7 @@ class FirebaseClient {
       }
 
       if (this.firestore) {
-        const batch = this.firestore.batch();
-        allStudentsList.forEach(s => {
-          const docRef = this.firestore.collection('students').doc(s.id);
-          batch.set(docRef, { ...s, updatedAt: Date.now() }, { merge: true });
-        });
-        await batch.commit();
+        await this.syncAllStudentsToFirestore(allStudentsList);
       }
       console.log(`[FirebaseClient] All students restored across Realtime DB and Cloud Firestore.`);
       return true;
