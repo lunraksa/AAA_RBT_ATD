@@ -233,6 +233,21 @@ class FirebaseClient {
           }
         }, (err) => console.warn('[FirebaseClient] Courses listener notice (Firestore fallback active):', err.message));
       } catch (e) { }
+
+      // D. Live Google Sheets Auto-Sync Config shared across all devices
+      try {
+        this.db.ref('admin_profile/google_sheets_config').on('value', (snap) => {
+          const cfg = snap.val();
+          if (cfg && typeof cfg.webAppUrl === 'string') {
+            try {
+              const stored = localStorage.getItem('face_attendance_settings');
+              const parsed = stored ? JSON.parse(stored) : {};
+              parsed.googleSheets = { ...(parsed.googleSheets || {}), webAppUrl: cfg.webAppUrl.trim() };
+              localStorage.setItem('face_attendance_settings', JSON.stringify(parsed));
+            } catch (e) { }
+          }
+        });
+      } catch (e) { }
     }
   }
 
@@ -988,6 +1003,24 @@ class FirebaseClient {
       try {
         await this.firestore.collection('exams').doc(examId).delete();
         console.log(`[FirebaseClient] Exam ${examId} removed from Cloud Firestore.`);
+      } catch (fErr) { }
+    }
+    return true;
+  }
+
+  // Save shared Google Sheets Web App Auto-Sync URL to RTDB + Firestore
+  async saveGoogleSheetsConfig(cfg) {
+    const webAppUrl = String((cfg && cfg.webAppUrl) || '').trim();
+    const payload = { webAppUrl, updatedAt: Date.now() };
+    if (this.db) {
+      try {
+        await this.db.ref('admin_profile/google_sheets_config').set(payload);
+        console.log('[FirebaseClient] Google Sheets auto-sync config saved to RTDB.');
+      } catch (err) { }
+    }
+    if (this.firestore) {
+      try {
+        await this.firestore.collection('admin_profile').doc('google_sheets_config').set(payload, { merge: true });
       } catch (fErr) { }
     }
     return true;

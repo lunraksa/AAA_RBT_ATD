@@ -1287,6 +1287,9 @@ class StorageManager {
     if (window.firebaseClient) {
       window.firebaseClient.saveStudent(studentData);
     }
+    if (typeof this.scheduleGoogleSheetsAutoSync === 'function') {
+      this.scheduleGoogleSheetsAutoSync();
+    }
     return studentData;
   }
 
@@ -1302,6 +1305,7 @@ class StorageManager {
         if (window.dbManager) window.dbManager.saveStudent(student);
         if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(student);
         if (window.firebaseClient) window.firebaseClient.saveStudent(student);
+        if (typeof this.scheduleGoogleSheetsAutoSync === 'function') this.scheduleGoogleSheetsAutoSync();
         return { success: true, student };
       } catch (e) {
         console.error('[Storage Error] Failed to save photo:', e);
@@ -1321,6 +1325,7 @@ class StorageManager {
       if (window.dbManager) window.dbManager.saveStudent(students[index]);
       if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(students[index]);
       if (window.firebaseClient) window.firebaseClient.saveStudent(students[index]);
+      if (typeof this.scheduleGoogleSheetsAutoSync === 'function') this.scheduleGoogleSheetsAutoSync();
       return { success: true, student: students[index] };
     }
     return { success: false, reason: 'Student not found' };
@@ -1383,6 +1388,9 @@ class StorageManager {
         window.firebaseClient.syncAllStudentsToFirestore(students);
       }
     }
+    if (typeof this.scheduleGoogleSheetsAutoSync === 'function') {
+      this.scheduleGoogleSheetsAutoSync();
+    }
 
     return { success: true, deletedStudent: target };
   }
@@ -1429,6 +1437,9 @@ class StorageManager {
     }
     if (window.pgClient && window.pgClient.isConnected) {
       window.pgClient.saveStudent(restored);
+    }
+    if (typeof this.scheduleGoogleSheetsAutoSync === 'function') {
+      this.scheduleGoogleSheetsAutoSync();
     }
 
     return { success: true, student: restored };
@@ -1830,8 +1841,8 @@ class StorageManager {
     const branches = branchFilter && branchFilter !== 'all' ? [branchFilter] : Array.from(branchSet);
 
     // Core categories always displayed first in exact order (even when count is 0)
-    const primaryOrder = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML'];
-    const secondaryOrder = ['Python'];
+    const primaryOrder = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML', 'Python'];
+    const secondaryOrder = [];
 
     const map = new Map();
     const ensureBucket = (label, isPrimary = false) => {
@@ -2012,11 +2023,21 @@ class StorageManager {
         webAppUrl: String((googleSheetsSettings && googleSheetsSettings.webAppUrl) || '').trim()
       };
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      // Sync to Firebase Realtime Database so all devices/admins share live Google Sheets auto-sync
+      if (window.firebaseClient && typeof window.firebaseClient.saveGoogleSheetsConfig === 'function') {
+        window.firebaseClient.saveGoogleSheetsConfig(settings.googleSheets);
+      }
       // Sync to backend so all devices/browsers share the same 1-click Google Sheets endpoint
       if (typeof fetch === 'function') {
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+          const token = sessionStorage.getItem('aaa_rbt_auth_token');
+          if (token) headers['Authorization'] = `Bearer ${token}`;
+        } catch (e) { }
         fetch('/api/config/google-sheets', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          headers,
           body: JSON.stringify({ webAppUrl: settings.googleSheets.webAppUrl })
         }).catch(() => { });
       }
@@ -2031,6 +2052,21 @@ class StorageManager {
     try {
       const local = this.getGoogleSheetsSettings();
       if (local && local.webAppUrl) return local;
+      // 1. Check Firebase Realtime Database first (works on Firebase Hosting & Vercel)
+      if (window.firebaseClient && window.firebaseClient.db) {
+        try {
+          const snap = await window.firebaseClient.db.ref('admin_profile/google_sheets_config').once('value');
+          const fbCfg = snap && snap.val();
+          if (fbCfg && fbCfg.webAppUrl) {
+            let settings = {};
+            const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (stored) settings = JSON.parse(stored) || {};
+            settings.googleSheets = { webAppUrl: String(fbCfg.webAppUrl).trim() };
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+            return settings.googleSheets;
+          }
+        } catch (e) { }
+      }
       if (typeof fetch !== 'function') return local;
       const res = await fetch('/api/config/google-sheets');
       if (!res.ok) return local;
@@ -2047,272 +2083,57 @@ class StorageManager {
     return this.getGoogleSheetsSettings();
   }
 
+  // Debounced automatic background sync to live Google Sheet whenever students are added/edited/deleted
+  scheduleGoogleSheetsAutoSync(delayMs = 2500) {
+    const gsSettings = this.getGoogleSheetsSettings();
+    const webAppUrl = (gsSettings && gsSettings.webAppUrl || '').trim();
+    if (!webAppUrl || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(webAppUrl)) return;
+    if (this._gsAutoSyncTimer) clearTimeout(this._gsAutoSyncTimer);
+    this._gsAutoSyncTimer = setTimeout(() => {
+      this._gsAutoSyncTimer = null;
+      this.syncGoogleSheetNow({ silent: true }).catch(() => { });
+    }, delayMs);
+  }
+
+  // Push ALL current students & level counts directly into the live Google Sheet (in place!)
+  async syncGoogleSheetNow(options = {}) {
+    const gsSettings = this.getGoogleSheetsSettings();
+    const webAppUrl = (options.webAppUrl || (gsSettings && gsSettings.webAppUrl) || '').trim();
+    if (!webAppUrl || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(webAppUrl)) {
+      return { ok: false, error: 'Google Sheets Auto-Sync Web App URL is not configured yet.' };
+    }
+    const summary = this.getStudentLevelSummary({
+      branch: options.branch || 'all',
+      day: options.day || 'all'
+    });
+    try {
+      const res = await fetch(webAppUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          title: 'បញ្ជីឈ្មោះសិស្ស',
+          sheetId: '1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw',
+          dateStr: new Date().toISOString().split('T')[0],
+          includeStudentList: true,
+          summary
+        })
+      });
+      const data = await res.json();
+      if (data && data.ok) {
+        console.log(`[GoogleSheets] Live sheet updated with ${summary.totalStudents} students.`);
+        return { ok: true, totalStudents: summary.totalStudents, url: data.url };
+      }
+      return { ok: false, error: (data && data.error) || 'Apps Script returned an error.' };
+    } catch (err) {
+      if (!options.silent) console.error('[GoogleSheets] Live sync error:', err);
+      return { ok: false, error: err.message };
+    }
+  }
+
   // Ready-to-deploy Google Apps Script (creates a professionally styled live Google Sheet named បញ្ជីឈ្មោះសិស្ស
   // with KPI Cards, live =SUM() formulas, embedded Column Chart, and styled Student Directory)
   getGoogleAppsScriptTemplate() {
-    return `/**
- * AAA Robotics - Executive Google Sheets Generator
- * Creates a professionally designed Google Sheet titled "បញ្ជីឈ្មោះសិស្ស"
- * directly inside your Google Drive with KPI cards, live =SUM() formulas,
- * an embedded Column Chart, and a full filterable Student Directory.
- *
- * ONE-TIME SETUP (~60 seconds):
- * 1. Go to https://script.new
- * 2. Delete everything and paste this entire script
- * 3. Click Deploy -> New deployment -> Select type: Web app
- * 4. Execute as: Me | Who has access: Anyone -> Click Deploy -> Authorize
- * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
- *    and paste it into the app's "Auto-Open Setup" box!
- */
-function doPost(e) {
-  try {
-    var payload = JSON.parse(e.postData.contents);
-    var title = payload.title || 'បញ្ជីឈ្មោះសិស្ស';
-    var summary = payload.summary || {};
-    var includeStudentList = payload.includeStudentList !== false;
-
-    var ss = SpreadsheetApp.create(title);
-    var summarySheet = ss.getActiveSheet();
-    summarySheet.setName('សរុបចំនួនសិស្ស');
-
-    var branches = summary.branches || [];
-    var headers = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday'].concat(branches);
-    var totalCols = Math.max(headers.length, 6);
-    var dateStr = payload.dateStr || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    var branchLabel = summary.filters && summary.filters.branch !== 'all' ? summary.filters.branch : 'All Branches';
-    var dayLabel = summary.filters && summary.filters.day !== 'all' ? summary.filters.day : 'All Days';
-
-    var levelThemes = {
-      'Level 01': { bg: '#E0E7FF', fg: '#3730A3', accent: '#4F46E5' },
-      'Level 02': { bg: '#CCFBF1', fg: '#0F766E', accent: '#0D9488' },
-      'Level 03': { bg: '#ECFCCB', fg: '#3F6212', accent: '#65A30D' },
-      'Level 04': { bg: '#FFE4E6', fg: '#BE123C', accent: '#E11D48' },
-      'Level 05': { bg: '#FAE8FF', fg: '#86198F', accent: '#A21CAF' },
-      'Level 06': { bg: '#FFEDD5', fg: '#9A3412', accent: '#EA580C' },
-      'AI':       { bg: '#DCFCE7', fg: '#15803D', accent: '#16A34A' },
-      '3D':       { bg: '#E0F2FE', fg: '#0369A1', accent: '#0284C7' },
-      'HTML':     { bg: '#F3E8FF', fg: '#7E22CE', accent: '#9333EA' },
-      'Python':   { bg: '#FEF3C7', fg: '#B45309', accent: '#D97706' }
-    };
-
-    // 1. Executive Title Banner
-    summarySheet.getRange(1, 1, 1, totalCols).merge()
-      .setValue(title + '   •   AAA ROBOTICS ACADEMY')
-      .setBackground('#064E3B').setFontColor('#FFFFFF')
-      .setFontFamily('Arial').setFontSize(16).setFontWeight('bold')
-      .setHorizontalAlignment('left').setVerticalAlignment('middle');
-    summarySheet.setRowHeight(1, 46);
-
-    // 2. Metadata Info Bar
-    summarySheet.getRange(2, 1, 1, totalCols).merge()
-      .setValue('Date: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0))
-      .setBackground('#ECFDF5').setFontColor('#065F46')
-      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
-      .setHorizontalAlignment('left').setVerticalAlignment('middle');
-    summarySheet.setRowHeight(2, 26);
-    summarySheet.setRowHeight(3, 12);
-
-    // 3. Executive KPI Cards (Total, Level 01, Level 02, Level 03, AI, 3D)
-    var counts = summary.countsByLevel || {};
-    var kpis = [
-      { label: 'TOTAL STUDENTS', val: summary.totalStudents || 0, labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },
-      { label: 'LEVEL 01',       val: counts['Level 01'] || 0,    labelBg: '#4F46E5', labelFg: '#FFFFFF', valBg: '#EEF2FF', valFg: '#3730A3' },
-      { label: 'LEVEL 02',       val: counts['Level 02'] || 0,    labelBg: '#0D9488', labelFg: '#FFFFFF', valBg: '#F0FDFA', valFg: '#0F766E' },
-      { label: 'LEVEL 03',       val: counts['Level 03'] || 0,    labelBg: '#65A30D', labelFg: '#FFFFFF', valBg: '#F7FEE7', valFg: '#3F6212' },
-      { label: 'AI PROGRAM',     val: counts['AI'] || 0,          labelBg: '#16A34A', labelFg: '#FFFFFF', valBg: '#F0FDF4', valFg: '#15803D' },
-      { label: '3D PROGRAM',     val: counts['3D'] || 0,          labelBg: '#0284C7', labelFg: '#FFFFFF', valBg: '#F0F9FF', valFg: '#0369A1' }
-    ];
-    summarySheet.setRowHeight(4, 24);
-    summarySheet.setRowHeight(5, 38);
-    for (var k = 0; k < kpis.length; k++) {
-      var col = k + 1;
-      summarySheet.getRange(4, col).setValue(kpis[k].label)
-        .setBackground(kpis[k].labelBg).setFontColor(kpis[k].labelFg)
-        .setFontFamily('Arial').setFontSize(9).setFontWeight('bold')
-        .setHorizontalAlignment('center').setVerticalAlignment('middle');
-      summarySheet.getRange(5, col).setValue(kpis[k].val)
-        .setBackground(kpis[k].valBg).setFontColor(kpis[k].valFg)
-        .setFontFamily('Arial').setFontSize(18).setFontWeight('bold')
-        .setHorizontalAlignment('center').setVerticalAlignment('middle');
-    }
-    summarySheet.getRange(4, 1, 2, kpis.length)
-      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
-    summarySheet.setRowHeight(6, 14);
-
-    // 4. Breakdown Table Header
-    var headerRow = 7;
-    summarySheet.getRange(headerRow, 1, 1, headers.length).setValues([headers])
-      .setBackground('#0F172A').setFontColor('#FFFFFF')
-      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
-      .setHorizontalAlignment('center').setVerticalAlignment('middle');
-    summarySheet.getRange(headerRow, 1).setHorizontalAlignment('left');
-    summarySheet.setRowHeight(headerRow, 32);
-
-    var categories = summary.categories || [];
-    var dataStartRow = headerRow + 1;
-    var dataRows = categories.map(function(cat) {
-      var bCols = branches.map(function(b) { return (cat.byBranch && cat.byBranch[b]) || 0; });
-      return [cat.label, cat.count, (cat.percentage || 0) + '%', cat.saturdayCount || 0, cat.sundayCount || 0].concat(bCols);
-    });
-
-    if (dataRows.length > 0) {
-      var dataRange = summarySheet.getRange(dataStartRow, 1, dataRows.length, headers.length);
-      dataRange.setValues(dataRows)
-        .setFontFamily('Arial').setFontSize(10)
-        .setHorizontalAlignment('center').setVerticalAlignment('middle');
-
-      for (var i = 0; i < dataRows.length; i++) {
-        var r = dataStartRow + i;
-        summarySheet.setRowHeight(r, 28);
-        var rowBg = (i % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
-        summarySheet.getRange(r, 1, 1, headers.length).setBackground(rowBg);
-
-        var lbl = dataRows[i][0];
-        var theme = levelThemes[lbl] || { bg: '#F1F5F9', fg: '#334155' };
-        summarySheet.getRange(r, 1)
-          .setBackground(theme.bg).setFontColor(theme.fg)
-          .setFontWeight('bold').setHorizontalAlignment('left');
-        summarySheet.getRange(r, 2).setFontWeight('bold').setFontSize(11).setFontColor('#0F172A');
-        summarySheet.getRange(r, 4).setFontColor('#2563EB').setFontWeight('bold');
-        summarySheet.getRange(r, 5).setFontColor('#DB2777').setFontWeight('bold');
-      }
-    }
-
-    // 5. Live Formula TOTAL Row
-    var totalRowNum = dataStartRow + dataRows.length;
-    var lastDataRow = Math.max(dataStartRow, totalRowNum - 1);
-    var colLetter = function(colIdx) {
-      var n = colIdx, s = '';
-      while (n > 0) { var rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
-      return s;
-    };
-    var totalRowValues = ['TOTAL ENROLLED'];
-    for (var tc = 2; tc <= headers.length; tc++) {
-      if (tc === 3) {
-        totalRowValues.push((summary.totalStudents || 0) > 0 ? '100%' : '0%');
-      } else {
-        var letter = colLetter(tc);
-        totalRowValues.push(dataRows.length > 0 ? '=SUM(' + letter + dataStartRow + ':' + letter + lastDataRow + ')' : 0);
-      }
-    }
-
-    summarySheet.getRange(totalRowNum, 1, 1, headers.length).setValues([totalRowValues])
-      .setBackground('#D1FAE5').setFontColor('#064E3B')
-      .setFontFamily('Arial').setFontSize(11).setFontWeight('bold')
-      .setHorizontalAlignment('center').setVerticalAlignment('middle');
-    summarySheet.getRange(totalRowNum, 1).setHorizontalAlignment('left');
-    summarySheet.setRowHeight(totalRowNum, 34);
-
-    summarySheet.getRange(headerRow, 1, dataRows.length + 2, headers.length)
-      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
-    summarySheet.setFrozenRows(headerRow);
-    summarySheet.setHiddenGridlines(false);
-    for (var c = 1; c <= totalCols; c++) {
-      summarySheet.autoResizeColumn(c);
-      summarySheet.setColumnWidth(c, Math.max(summarySheet.getColumnWidth(c) + 24, c === 1 ? 185 : 120));
-    }
-
-    // 6. Embedded Professional Column Chart
-    if (dataRows.length > 0) {
-      var chart = summarySheet.newChart()
-        .setChartType(Charts.ChartType.COLUMN)
-        .addRange(summarySheet.getRange(headerRow, 1, dataRows.length + 1, 2))
-        .setPosition(totalRowNum + 2, 1, 0, 0)
-        .setOption('title', title + ' — Students by Level & Program')
-        .setOption('legend', { position: 'none' })
-        .setOption('colors', ['#059669'])
-        .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' } })
-        .setOption('hAxis', { textStyle: { bold: true, color: '#1E293B' } })
-        .setOption('titleTextStyle', { color: '#064E3B', fontSize: 13, bold: true })
-        .setOption('width', 680)
-        .setOption('height', 320)
-        .build();
-      summarySheet.insertChart(chart);
-    }
-
-    // 7. Sheet 2: Detailed Student Directory
-    if (includeStudentList) {
-      var rosterSheet = ss.insertSheet('បញ្ជីឈ្មោះសិស្ស');
-      var rHeaders = ['No.', 'Student ID', 'Student Name', 'Level / Program', 'Branch', 'Schedule Day', 'Session', 'Email'];
-
-      rosterSheet.getRange(1, 1, 1, rHeaders.length).merge()
-        .setValue(title + '   •   បញ្ជីឈ្មោះសិស្សលម្អិត (STUDENT DIRECTORY)')
-        .setBackground('#0F172A').setFontColor('#FFFFFF')
-        .setFontFamily('Arial').setFontSize(14).setFontWeight('bold')
-        .setHorizontalAlignment('left').setVerticalAlignment('middle');
-      rosterSheet.setRowHeight(1, 42);
-
-      rosterSheet.getRange(2, 1, 1, rHeaders.length).merge()
-        .setValue('Total Students: ' + (summary.totalStudents || 0) + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Date: ' + dateStr)
-        .setBackground('#EFF6FF').setFontColor('#1E40AF')
-        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
-        .setHorizontalAlignment('left').setVerticalAlignment('middle');
-      rosterSheet.setRowHeight(2, 26);
-      rosterSheet.setRowHeight(3, 10);
-
-      rosterSheet.getRange(4, 1, 1, rHeaders.length).setValues([rHeaders])
-        .setBackground('#1E293B').setFontColor('#FFFFFF')
-        .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
-        .setHorizontalAlignment('center').setVerticalAlignment('middle');
-      rosterSheet.setRowHeight(4, 32);
-
-      var rosterRows = [];
-      categories.forEach(function(cat) {
-        (cat.students || []).forEach(function(s) {
-          rosterRows.push([
-            rosterRows.length + 1,
-            s.id || '',
-            s.name || '',
-            cat.label,
-            s.branch || 'Funmall',
-            s.department || 'Saturday',
-            s.session || 'Session 1',
-            s.email || ''
-          ]);
-        });
-      });
-
-      if (rosterRows.length > 0) {
-        rosterSheet.getRange(5, 1, rosterRows.length, rHeaders.length).setValues(rosterRows)
-          .setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle');
-
-        for (var j = 0; j < rosterRows.length; j++) {
-          var rr = 5 + j;
-          rosterSheet.setRowHeight(rr, 27);
-          rosterSheet.getRange(rr, 1, 1, rHeaders.length).setBackground((j % 2 === 1) ? '#F8FAFC' : '#FFFFFF');
-          rosterSheet.getRange(rr, 1, 1, 2).setHorizontalAlignment('center');
-          rosterSheet.getRange(rr, 2).setFontWeight('bold').setFontColor('#2563EB');
-          rosterSheet.getRange(rr, 3).setFontWeight('bold').setFontColor('#0F172A');
-          var t = levelThemes[rosterRows[j][3]] || { bg: '#F1F5F9', fg: '#334155' };
-          rosterSheet.getRange(rr, 4).setBackground(t.bg).setFontColor(t.fg).setFontWeight('bold').setHorizontalAlignment('center');
-          rosterSheet.getRange(rr, 5, 1, 3).setHorizontalAlignment('center');
-          rosterSheet.getRange(rr, 6).setFontWeight('bold').setFontColor(rosterRows[j][5] === 'Sunday' ? '#DB2777' : '#2563EB');
-        }
-        rosterSheet.getRange(4, 1, rosterRows.length + 1, rHeaders.length).createFilter();
-      }
-
-      rosterSheet.getRange(4, 1, Math.max(1, rosterRows.length) + 1, rHeaders.length)
-        .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
-      rosterSheet.setFrozenRows(4);
-      for (var m = 1; m <= rHeaders.length; m++) {
-        rosterSheet.autoResizeColumn(m);
-        rosterSheet.setColumnWidth(m, Math.max(rosterSheet.getColumnWidth(m) + 22, m === 3 ? 220 : 105));
-      }
-    }
-
-    return ContentService.createTextOutput(JSON.stringify({
-      ok: true,
-      url: ss.getUrl(),
-      id: ss.getId(),
-      title: title
-    })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      ok: false,
-      error: String(err && err.message ? err.message : err)
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
+    return "/**\n * AAA Robotics - Live Google Sheets Auto-Sync (បញ្ជីឈ្មោះសិស្ស)\n * Updates the SAME live Google Sheet in place (no duplicate files!) with:\n *   - Tab 1 (\"សរុបចំនួនសិស្ស\"): Executive banner, KPI cards, live COUNTIF/COUNTIFS/SUM\n *     breakdown by Level (Level 01-06, 3D, AI, HTML, Python + custom), Branch, and Day,\n *     plus an embedded Column Chart.\n *   - Tab 2 (\"បញ្ជីឈ្មោះសិស្ស\"): Complete live student directory (ALL students from Firebase).\n *\n * ONE-TIME SETUP (~60 seconds):\n * 1. Open your Google Sheet:\n *    https://docs.google.com/spreadsheets/d/1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw/edit\n * 2. Click Extensions -> Apps Script\n * 3. Delete everything in Code.gs and paste this entire script, then click Save\n * 4. Run \"syncFromFirebase\" once (click Run -> Authorize) to pull all students immediately!\n * 5. (Optional for automatic 1-minute updates): Run \"enableAutoSyncTrigger\" once OR\n *    use the custom menu \"AAA Robotics -> Turn ON Auto-Sync (Every 1 Min)\" inside the sheet.\n * 6. (For instant updates when adding students in the web app):\n *    Click Deploy -> New deployment -> Web app -> Execute as: Me | Who has access: Anyone -> Deploy\n *    Copy the Web App URL (https://script.google.com/macros/s/.../exec) and paste it into\n *    Settings -> Telegram & Sheets -> Google Sheets Auto-Sync URL in the web app!\n */\n\nvar LIVE_SHEET_ID = '1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw';\nvar FIREBASE_STUDENTS_URL = 'https://system-300c6-default-rtdb.firebaseio.com/students.json';\nvar DEFAULT_SHEET_TITLE = 'បញ្ជីឈ្មោះសិស្ស';\nvar SUMMARY_TAB_NAME = 'សរុបចំនួនសិស្ស';\nvar ROSTER_TAB_NAME = 'បញ្ជីឈ្មោះសិស្ស';\n\nfunction onOpen() {\n  try {\n    SpreadsheetApp.getUi()\n      .createMenu('AAA Robotics')\n      .addItem('Sync All Students from Firebase Now', 'syncFromFirebase')\n      .addSeparator()\n      .addItem('Turn ON Auto-Sync (Every 1 Min)', 'enableAutoSyncTrigger')\n      .addItem('Turn OFF Auto-Sync', 'disableAutoSyncTrigger')\n      .addToUi();\n  } catch (e) { }\n}\n\nfunction enableAutoSyncTrigger() {\n  disableAutoSyncTrigger();\n  ScriptApp.newTrigger('syncFromFirebase')\n    .timeBased()\n    .everyMinutes(1)\n    .create();\n  syncFromFirebase();\n  try {\n    SpreadsheetApp.getUi().alert('Auto-Sync Enabled! This Google Sheet will now automatically sync all students from Firebase every 1 minute.');\n  } catch (e) { }\n}\n\nfunction disableAutoSyncTrigger() {\n  var triggers = ScriptApp.getProjectTriggers();\n  for (var i = 0; i < triggers.length; i++) {\n    if (triggers[i].getHandlerFunction() === 'syncFromFirebase') {\n      ScriptApp.deleteTrigger(triggers[i]);\n    }\n  }\n}\n\nfunction normalizeLevelName_(rawClass) {\n  var cleaned = String(rawClass || '').trim();\n  if (!cleaned) return 'Unassigned';\n  var compact = cleaned.toLowerCase().replace(/[\\s_-]+/g, '');\n  if (/^(level|lvl|l)0?1$/.test(compact)) return 'Level 01';\n  if (/^(level|lvl|l)0?2$/.test(compact)) return 'Level 02';\n  if (/^(level|lvl|l)0?3$/.test(compact)) return 'Level 03';\n  if (/^(level|lvl|l)0?4$/.test(compact)) return 'Level 04';\n  if (/^(level|lvl|l)0?5$/.test(compact)) return 'Level 05';\n  if (/^(level|lvl|l)0?6$/.test(compact)) return 'Level 06';\n  if (compact === '3d') return '3D';\n  if (compact === 'ai') return 'AI';\n  if (compact === 'html') return 'HTML';\n  if (compact === 'python') return 'Python';\n  return cleaned;\n}\n\nfunction buildSummaryFromStudents_(students, filters) {\n  filters = filters || { branch: 'all', day: 'all' };\n  var branchFilter = filters.branch || 'all';\n  var dayFilter = filters.day || 'all';\n\n  var filtered = (students || []).filter(function(s) {\n    if (!s || typeof s !== 'object') return false;\n    if (branchFilter !== 'all' && (s.branch || 'Funmall') !== branchFilter) return false;\n    if (dayFilter !== 'all' && String(s.department || 'Saturday').toLowerCase() !== String(dayFilter).toLowerCase()) return false;\n    return true;\n  });\n\n  // Sort cleanly by Student ID number (STU-001, STU-002, ...)\n  filtered.sort(function(a, b) {\n    var na = parseInt(String(a.id || '').replace(/\\D/g, ''), 10) || 0;\n    var nb = parseInt(String(b.id || '').replace(/\\D/g, ''), 10) || 0;\n    return na - nb || String(a.id || '').localeCompare(String(b.id || ''));\n  });\n\n  var baseBranches = ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];\n  var branchMap = {};\n  var branches = [];\n  if (branchFilter !== 'all') {\n    branches.push(branchFilter);\n    branchMap[branchFilter] = true;\n  } else {\n    baseBranches.forEach(function(b) {\n      if (!branchMap[b]) { branchMap[b] = true; branches.push(b); }\n    });\n    filtered.forEach(function(s) {\n      var b = s.branch || 'Funmall';\n      if (!branchMap[b]) { branchMap[b] = true; branches.push(b); }\n    });\n  }\n\n  var primaryOrder = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML', 'Python'];\n  var bucketMap = {};\n  var bucketOrder = [];\n\n  function ensureBucket(label) {\n    if (!bucketMap[label]) {\n      var byBranch = {};\n      branches.forEach(function(b) { byBranch[b] = 0; });\n      bucketMap[label] = {\n        label: label,\n        count: 0,\n        percentage: 0,\n        saturdayCount: 0,\n        sundayCount: 0,\n        byBranch: byBranch,\n        students: []\n      };\n      bucketOrder.push(label);\n    }\n    return bucketMap[label];\n  }\n\n  primaryOrder.forEach(ensureBucket);\n\n  filtered.forEach(function(s) {\n    var lvl = normalizeLevelName_(s.class);\n    var bucket = ensureBucket(lvl);\n    var br = s.branch || 'Funmall';\n    var isSun = String(s.department || 'Saturday').toLowerCase() === 'sunday';\n    bucket.count += 1;\n    if (isSun) bucket.sundayCount += 1; else bucket.saturdayCount += 1;\n    if (bucket.byBranch[br] === undefined) bucket.byBranch[br] = 0;\n    bucket.byBranch[br] += 1;\n    bucket.students.push(s);\n  });\n\n  var total = filtered.length;\n  var categories = bucketOrder.map(function(lbl) {\n    var c = bucketMap[lbl];\n    c.percentage = total > 0 ? Number(((c.count / total) * 100).toFixed(1)) : 0;\n    return c;\n  });\n\n  var countsByLevel = {};\n  categories.forEach(function(c) { countsByLevel[c.label] = c.count; });\n\n  return {\n    totalStudents: total,\n    branches: branches,\n    categories: categories,\n    countsByLevel: countsByLevel,\n    students: filtered,\n    filters: { branch: branchFilter, day: dayFilter }\n  };\n}\n\nfunction fetchStudentsFromFirebase_() {\n  var res = UrlFetchApp.fetch(FIREBASE_STUDENTS_URL, { muteHttpExceptions: true });\n  if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) {\n    throw new Error('Firebase RTDB fetch failed: HTTP ' + res.getResponseCode());\n  }\n  var raw = JSON.parse(res.getContentText() || 'null');\n  if (!raw || typeof raw !== 'object') return [];\n  var list = [];\n  Object.keys(raw).forEach(function(k) {\n    var s = raw[k];\n    if (s && typeof s === 'object') {\n      if (!s.id) s.id = k;\n      list.push(s);\n    }\n  });\n  return list;\n}\n\nfunction getTargetSpreadsheet_(sheetId) {\n  var id = sheetId || LIVE_SHEET_ID;\n  if (id) {\n    try {\n      return SpreadsheetApp.openById(id);\n    } catch (e) { }\n  }\n  var active = SpreadsheetApp.getActiveSpreadsheet();\n  if (active) return active;\n  return SpreadsheetApp.create(DEFAULT_SHEET_TITLE);\n}\n\nfunction getOrCreateTab_(ss, tabName, fallbackFirst) {\n  var sheet = ss.getSheetByName(tabName);\n  if (sheet) return sheet;\n  if (fallbackFirst) {\n    var first = ss.getSheets()[0];\n    if (first && first.getName() !== ROSTER_TAB_NAME) {\n      first.setName(tabName);\n      return first;\n    }\n  }\n  return ss.insertSheet(tabName);\n}\n\nfunction colLetter_(colIdx) {\n  var n = colIdx, s = '';\n  while (n > 0) {\n    var rem = (n - 1) % 26;\n    s = String.fromCharCode(65 + rem) + s;\n    n = Math.floor((n - 1) / 26);\n  }\n  return s;\n}\n\nfunction updateLiveSpreadsheet_(summary, options) {\n  options = options || {};\n  var title = options.title || DEFAULT_SHEET_TITLE;\n  var includeStudentList = options.includeStudentList !== false;\n  var ss = getTargetSpreadsheet_(options.sheetId);\n  try {\n    if (ss.getName() !== title) ss.rename(title);\n  } catch (e) { }\n\n  var summarySheet = getOrCreateTab_(ss, SUMMARY_TAB_NAME, true);\n  var rosterSheet = getOrCreateTab_(ss, ROSTER_TAB_NAME, false);\n\n  var tz = Session.getScriptTimeZone() || 'Asia/Phnom_Penh';\n  var dateStr = options.dateStr || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');\n  var branches = summary.branches || ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];\n  var categories = summary.categories || [];\n  var branchLabel = (summary.filters && summary.filters.branch && summary.filters.branch !== 'all') ? summary.filters.branch : 'All Branches';\n  var dayLabel = (summary.filters && summary.filters.day && summary.filters.day !== 'all') ? summary.filters.day : 'All Days';\n\n  var levelThemes = {\n    'Level 01': { bg: '#E0E7FF', fg: '#3730A3' },\n    'Level 02': { bg: '#CCFBF1', fg: '#0F766E' },\n    'Level 03': { bg: '#ECFCCB', fg: '#3F6212' },\n    'Level 04': { bg: '#FFE4E6', fg: '#BE123C' },\n    'Level 05': { bg: '#FAE8FF', fg: '#86198F' },\n    'Level 06': { bg: '#FFEDD5', fg: '#9A3412' },\n    'AI':       { bg: '#DCFCE7', fg: '#15803D' },\n    '3D':       { bg: '#E0F2FE', fg: '#0369A1' },\n    'HTML':     { bg: '#F3E8FF', fg: '#7E22CE' },\n    'Python':   { bg: '#FEF3C7', fg: '#B45309' }\n  };\n\n  // ================================================================\n  // 1. UPDATE TAB 2 FIRST: FULL STUDENT DIRECTORY (បញ្ជីឈ្មោះសិស្ស)\n  // ================================================================\n  if (includeStudentList) {\n    var existingFilter = rosterSheet.getFilter();\n    if (existingFilter) existingFilter.remove();\n    rosterSheet.clear();\n\n    var rHeaders = ['No.', 'Student ID', 'Student Name', 'Level / Program', 'Branch', 'Schedule Day', 'Session', 'Email'];\n\n    rosterSheet.getRange(1, 1, 1, rHeaders.length).merge()\n      .setValue(title + '   •   បញ្ជីឈ្មោះសិស្សលម្អិត (LIVE STUDENT DIRECTORY)')\n      .setBackground('#0F172A').setFontColor('#FFFFFF')\n      .setFontFamily('Arial').setFontSize(14).setFontWeight('bold')\n      .setHorizontalAlignment('left').setVerticalAlignment('middle');\n    rosterSheet.setRowHeight(1, 42);\n\n    rosterSheet.getRange(2, 1, 1, rHeaders.length).merge()\n      .setValue('Total Students: ' + (summary.totalStudents || 0) + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Last Synced: ' + dateStr)\n      .setBackground('#EFF6FF').setFontColor('#1E40AF')\n      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')\n      .setHorizontalAlignment('left').setVerticalAlignment('middle');\n    rosterSheet.setRowHeight(2, 26);\n    rosterSheet.setRowHeight(3, 10);\n\n    rosterSheet.getRange(4, 1, 1, rHeaders.length).setValues([rHeaders])\n      .setBackground('#1E293B').setFontColor('#FFFFFF')\n      .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')\n      .setHorizontalAlignment('center').setVerticalAlignment('middle');\n    rosterSheet.setRowHeight(4, 32);\n\n    // Flatten all students cleanly (sorted by Student ID)\n    var flatStudents = [];\n    if (Array.isArray(summary.students) && summary.students.length > 0) {\n      flatStudents = summary.students.slice();\n    } else {\n      categories.forEach(function(cat) {\n        (cat.students || []).forEach(function(s) { flatStudents.push(s); });\n      });\n    }\n    flatStudents.sort(function(a, b) {\n      var na = parseInt(String(a.id || '').replace(/\\D/g, ''), 10) || 0;\n      var nb = parseInt(String(b.id || '').replace(/\\D/g, ''), 10) || 0;\n      return na - nb || String(a.id || '').localeCompare(String(b.id || ''));\n    });\n\n    var rosterRows = flatStudents.map(function(s, idx) {\n      return [\n        idx + 1,\n        s.id || '',\n        s.name || '',\n        normalizeLevelName_(s.class),\n        s.branch || 'Funmall',\n        s.department || 'Saturday',\n        s.session || 'Session 1',\n        s.email || ''\n      ];\n    });\n\n    if (rosterRows.length > 0) {\n      rosterSheet.getRange(5, 1, rosterRows.length, rHeaders.length).setValues(rosterRows)\n        .setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle');\n\n      var bgColors = [];\n      var fontColors = [];\n      var fontWeights = [];\n      var hAligns = [];\n      for (var j = 0; j < rosterRows.length; j++) {\n        var rowBg = (j % 2 === 1) ? '#F8FAFC' : '#FFFFFF';\n        var lvl = rosterRows[j][3];\n        var theme = levelThemes[lvl] || { bg: '#F1F5F9', fg: '#334155' };\n        var isSun = String(rosterRows[j][5]).toLowerCase() === 'sunday';\n\n        bgColors.push([rowBg, rowBg, rowBg, theme.bg, rowBg, rowBg, rowBg, rowBg]);\n        fontColors.push(['#475569', '#2563EB', '#0F172A', theme.fg, '#1E293B', isSun ? '#DB2777' : '#2563EB', '#475569', '#475569']);\n        fontWeights.push(['normal', 'bold', 'bold', 'bold', 'normal', 'bold', 'normal', 'normal']);\n        hAligns.push(['center', 'center', 'left', 'center', 'center', 'center', 'center', 'left']);\n      }\n      var bodyRange = rosterSheet.getRange(5, 1, rosterRows.length, rHeaders.length);\n      bodyRange.setBackgrounds(bgColors)\n        .setFontColors(fontColors)\n        .setFontWeights(fontWeights)\n        .setHorizontalAlignments(hAligns);\n      rosterSheet.setRowHeightsForced(5, rosterRows.length, 26);\n      rosterSheet.getRange(4, 1, rosterRows.length + 1, rHeaders.length).createFilter();\n    }\n\n    rosterSheet.getRange(4, 1, Math.max(1, rosterRows.length) + 1, rHeaders.length)\n      .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);\n    rosterSheet.setFrozenRows(4);\n    for (var m = 1; m <= rHeaders.length; m++) {\n      rosterSheet.autoResizeColumn(m);\n      rosterSheet.setColumnWidth(m, Math.max(rosterSheet.getColumnWidth(m) + 20, m === 3 ? 220 : 105));\n    }\n  }\n\n  // ================================================================\n  // 2. UPDATE TAB 1: LIVE FORMULA SUMMARY (សរុបចំនួនសិស្ស)\n  // ================================================================\n  var oldCharts = summarySheet.getCharts();\n  for (var ch = 0; ch < oldCharts.length; ch++) {\n    summarySheet.removeChart(oldCharts[ch]);\n  }\n  summarySheet.clear();\n\n  var headers = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday'].concat(branches);\n  var totalCols = Math.max(headers.length, 6);\n  var rosterRef = \"'\" + ROSTER_TAB_NAME + \"'\";\n\n  // Row 1: Banner\n  summarySheet.getRange(1, 1, 1, totalCols).merge()\n    .setValue(title + '   •   AAA ROBOTICS ACADEMY (LIVE AUTO-SYNC)')\n    .setBackground('#064E3B').setFontColor('#FFFFFF')\n    .setFontFamily('Arial').setFontSize(16).setFontWeight('bold')\n    .setHorizontalAlignment('left').setVerticalAlignment('middle');\n  summarySheet.setRowHeight(1, 46);\n\n  // Row 2: Metadata\n  summarySheet.getRange(2, 1, 1, totalCols).merge()\n    .setValue('Last Synced: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0))\n    .setBackground('#ECFDF5').setFontColor('#065F46')\n    .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')\n    .setHorizontalAlignment('left').setVerticalAlignment('middle');\n  summarySheet.setRowHeight(2, 26);\n  summarySheet.setRowHeight(3, 12);\n\n  // Rows 4-5: Executive KPI Cards (driven by LIVE formulas referencing the roster!)\n  var headerRow = 7;\n  var dataStartRow = headerRow + 1;\n  var totalRowNum = dataStartRow + categories.length;\n  var lastDataRow = Math.max(dataStartRow, totalRowNum - 1);\n\n  var kpis = [\n    { label: 'TOTAL STUDENTS', formula: '=COUNTA(' + rosterRef + '!$B$5:$B)', labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },\n    { label: 'LEVEL 01',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,\"Level 01\")', labelBg: '#4F46E5', labelFg: '#FFFFFF', valBg: '#EEF2FF', valFg: '#3730A3' },\n    { label: 'LEVEL 02',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,\"Level 02\")', labelBg: '#0D9488', labelFg: '#FFFFFF', valBg: '#F0FDFA', valFg: '#0F766E' },\n    { label: 'LEVEL 03',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,\"Level 03\")', labelBg: '#65A30D', labelFg: '#FFFFFF', valBg: '#F7FEE7', valFg: '#3F6212' },\n    { label: 'LEVEL 04',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,\"Level 04\")', labelBg: '#E11D48', labelFg: '#FFFFFF', valBg: '#FFF1F2', valFg: '#BE123C' },\n    { label: 'LEVEL 05',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,\"Level 05\")', labelBg: '#A21CAF', labelFg: '#FFFFFF', valBg: '#FDF4FF', valFg: '#86198F' }\n  ];\n  summarySheet.setRowHeight(4, 24);\n  summarySheet.setRowHeight(5, 38);\n  for (var k = 0; k < kpis.length; k++) {\n    var col = k + 1;\n    summarySheet.getRange(4, col).setValue(kpis[k].label)\n      .setBackground(kpis[k].labelBg).setFontColor(kpis[k].labelFg)\n      .setFontFamily('Arial').setFontSize(9).setFontWeight('bold')\n      .setHorizontalAlignment('center').setVerticalAlignment('middle');\n    summarySheet.getRange(5, col).setFormula(kpis[k].formula)\n      .setBackground(kpis[k].valBg).setFontColor(kpis[k].valFg)\n      .setFontFamily('Arial').setFontSize(18).setFontWeight('bold')\n      .setHorizontalAlignment('center').setVerticalAlignment('middle');\n  }\n  summarySheet.getRange(4, 1, 2, kpis.length)\n    .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);\n  summarySheet.setRowHeight(6, 14);\n\n  // Row 7: Breakdown Table Header\n  summarySheet.getRange(headerRow, 1, 1, headers.length).setValues([headers])\n    .setBackground('#0F172A').setFontColor('#FFFFFF')\n    .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')\n    .setHorizontalAlignment('center').setVerticalAlignment('middle');\n  summarySheet.getRange(headerRow, 1).setHorizontalAlignment('left');\n  summarySheet.setRowHeight(headerRow, 32);\n\n  // Rows 8..N: Live COUNTIF / COUNTIFS formulas per Level!\n  if (categories.length > 0) {\n    var tableRows = categories.map(function(cat, idx) {\n      var r = dataStartRow + idx;\n      var row = [\n        cat.label,\n        '=COUNTIF(' + rosterRef + '!$D$5:$D, A' + r + ')',\n        '=IF($B$' + totalRowNum + '>0, B' + r + '/$B$' + totalRowNum + ', 0)',\n        '=COUNTIFS(' + rosterRef + '!$D$5:$D, A' + r + ', ' + rosterRef + '!$F$5:$F, \"Saturday\")',\n        '=COUNTIFS(' + rosterRef + '!$D$5:$D, A' + r + ', ' + rosterRef + '!$F$5:$F, \"Sunday\")'\n      ];\n      for (var b = 0; b < branches.length; b++) {\n        var bColLetter = colLetter_(6 + b);\n        row.push('=COUNTIFS(' + rosterRef + '!$D$5:$D, A' + r + ', ' + rosterRef + '!$E$5:$E, ' + bColLetter + '$' + headerRow + ')');\n      }\n      return row;\n    });\n\n    var dataRange = summarySheet.getRange(dataStartRow, 1, tableRows.length, headers.length);\n    dataRange.setValues(tableRows)\n      .setFontFamily('Arial').setFontSize(10)\n      .setHorizontalAlignment('center').setVerticalAlignment('middle');\n    summarySheet.getRange(dataStartRow, 3, tableRows.length, 1).setNumberFormat('0.0%');\n\n    for (var i = 0; i < categories.length; i++) {\n      var r = dataStartRow + i;\n      summarySheet.setRowHeight(r, 28);\n      var rBg = (i % 2 === 1) ? '#F8FAFC' : '#FFFFFF';\n      summarySheet.getRange(r, 1, 1, headers.length).setBackground(rBg);\n      var t = levelThemes[categories[i].label] || { bg: '#F1F5F9', fg: '#334155' };\n      summarySheet.getRange(r, 1).setBackground(t.bg).setFontColor(t.fg).setFontWeight('bold').setHorizontalAlignment('left');\n      summarySheet.getRange(r, 2).setFontWeight('bold').setFontSize(11).setFontColor('#0F172A');\n      summarySheet.getRange(r, 4).setFontColor('#2563EB').setFontWeight('bold');\n      summarySheet.getRange(r, 5).setFontColor('#DB2777').setFontWeight('bold');\n    }\n  }\n\n  // Total Row with live =SUM() formulas\n  var totalRowValues = ['TOTAL ENROLLED'];\n  for (var tc = 2; tc <= headers.length; tc++) {\n    if (tc === 3) {\n      totalRowValues.push('=IF(B' + totalRowNum + '>0, 1, 0)');\n    } else {\n      var ltr = colLetter_(tc);\n      totalRowValues.push(categories.length > 0 ? '=SUM(' + ltr + dataStartRow + ':' + ltr + lastDataRow + ')' : 0);\n    }\n  }\n  summarySheet.getRange(totalRowNum, 1, 1, headers.length).setValues([totalRowValues])\n    .setBackground('#D1FAE5').setFontColor('#064E3B')\n    .setFontFamily('Arial').setFontSize(11).setFontWeight('bold')\n    .setHorizontalAlignment('center').setVerticalAlignment('middle');\n  summarySheet.getRange(totalRowNum, 1).setHorizontalAlignment('left');\n  summarySheet.getRange(totalRowNum, 3).setNumberFormat('0%');\n  summarySheet.setRowHeight(totalRowNum, 34);\n\n  summarySheet.getRange(headerRow, 1, categories.length + 2, headers.length)\n    .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);\n  summarySheet.setFrozenRows(headerRow);\n  summarySheet.setHiddenGridlines(false);\n  for (var c = 1; c <= totalCols; c++) {\n    summarySheet.autoResizeColumn(c);\n    summarySheet.setColumnWidth(c, Math.max(summarySheet.getColumnWidth(c) + 22, c === 1 ? 185 : 115));\n  }\n\n  // Embedded Column Chart\n  if (categories.length > 0) {\n    var chart = summarySheet.newChart()\n      .setChartType(Charts.ChartType.COLUMN)\n      .addRange(summarySheet.getRange(headerRow, 1, categories.length + 1, 2))\n      .setPosition(totalRowNum + 2, 1, 0, 0)\n      .setOption('title', title + ' — Students by Level & Program')\n      .setOption('legend', { position: 'none' })\n      .setOption('colors', ['#059669'])\n      .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' } })\n      .setOption('hAxis', { textStyle: { bold: true, color: '#1E293B' } })\n      .setOption('titleTextStyle', { color: '#064E3B', fontSize: 13, bold: true })\n      .setOption('width', 720)\n      .setOption('height', 320)\n      .build();\n    summarySheet.insertChart(chart);\n  }\n\n  SpreadsheetApp.flush();\n  return {\n    ok: true,\n    url: ss.getUrl(),\n    id: ss.getId(),\n    title: title,\n    totalStudents: summary.totalStudents || 0\n  };\n}\n\n/**\n * Pull ALL students directly from Firebase Realtime Database and update the live sheet!\n */\nfunction syncFromFirebase() {\n  var students = fetchStudentsFromFirebase_();\n  var summary = buildSummaryFromStudents_(students, { branch: 'all', day: 'all' });\n  return updateLiveSpreadsheet_(summary, { title: DEFAULT_SHEET_TITLE, includeStudentList: true });\n}\n\nfunction doGet(e) {\n  try {\n    var result = syncFromFirebase();\n    return ContentService.createTextOutput(JSON.stringify(result))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: false,\n      error: String(err && err.message ? err.message : err)\n    })).setMimeType(ContentService.MimeType.JSON);\n  }\n}\n\nfunction doPost(e) {\n  try {\n    var payload = (e && e.postData && e.postData.contents) ? JSON.parse(e.postData.contents) : {};\n    var summary = payload.summary;\n    // Always prefer fresh Firebase data when requested or when summary is missing\n    if (!summary || payload.syncFromFirebase === true) {\n      var students = fetchStudentsFromFirebase_();\n      summary = buildSummaryFromStudents_(students, (summary && summary.filters) || { branch: 'all', day: 'all' });\n    }\n    var result = updateLiveSpreadsheet_(summary, {\n      title: payload.title || DEFAULT_SHEET_TITLE,\n      sheetId: payload.sheetId || LIVE_SHEET_ID,\n      dateStr: payload.dateStr,\n      includeStudentList: payload.includeStudentList !== false\n    });\n    return ContentService.createTextOutput(JSON.stringify(result))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService.createTextOutput(JSON.stringify({\n      ok: false,\n      error: String(err && err.message ? err.message : err)\n    })).setMimeType(ContentService.MimeType.JSON);\n  }\n}\n";
   }
 
   // Build richly styled HTML tables specifically for Google Sheets clipboard paste (preserves colors, borders, bold, alignment!)
@@ -2540,8 +2361,8 @@ function doPost(e) {
           `<body style="margin:0; font-family:Inter,Arial,sans-serif; background:#0f172a; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh;">` +
           `<div style="text-align:center; padding:2rem; background:#1e293b; border-radius:16px; border:1px solid #334155; max-width:420px;">` +
           `<div style="font-size:2rem; margin-bottom:0.75rem;">📊</div>` +
-          `<h2 style="margin:0 0 0.5rem 0; color:#34d399;">Creating Google Sheet...</h2>` +
-          `<p style="margin:0; color:#cbd5e1; font-size:0.95rem;">Building <strong>${title}</strong> with ${summary.totalStudents} students and executive formatting...</p>` +
+          `<h2 style="margin:0 0 0.5rem 0; color:#34d399;">Updating Live Google Sheet...</h2>` +
+          `<p style="margin:0; color:#cbd5e1; font-size:0.95rem;">Syncing all <strong>${summary.totalStudents} students</strong> into <strong>${title}</strong>...</p>` +
           `</div></body></html>`
         );
       }
@@ -2552,6 +2373,7 @@ function doPost(e) {
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             title,
+            sheetId: '1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw',
             dateStr: new Date().toISOString().split('T')[0],
             includeStudentList,
             summary
@@ -2676,6 +2498,9 @@ function doPost(e) {
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
         if (window.firebaseClient && typeof window.firebaseClient.restoreAllStudents === 'function') {
           window.firebaseClient.restoreAllStudents(parsed.students);
+        }
+        if (typeof this.scheduleGoogleSheetsAutoSync === 'function') {
+          this.scheduleGoogleSheetsAutoSync(500);
         }
       }
       if (parsed.logs && Array.isArray(parsed.logs)) {

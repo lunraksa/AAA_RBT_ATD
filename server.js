@@ -1010,6 +1010,95 @@ app.post('/api/config/google-sheets', apiWriteRateLimiter, requireAdmin, (req, r
   }
 });
 
+// 18b. Live CSV Feeds from Firebase RTDB for Google Sheets =IMPORTDATA(...)
+const csvEscapeCell = (v) => {
+  const s = String(v == null ? '' : v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const normalizeLevelForSheet = (raw) => {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return 'Unassigned';
+  const compact = cleaned.toLowerCase().replace(/[\s_-]+/g, '');
+  if (/^(level|lvl|l)0?1$/.test(compact)) return 'Level 01';
+  if (/^(level|lvl|l)0?2$/.test(compact)) return 'Level 02';
+  if (/^(level|lvl|l)0?3$/.test(compact)) return 'Level 03';
+  if (/^(level|lvl|l)0?4$/.test(compact)) return 'Level 04';
+  if (/^(level|lvl|l)0?5$/.test(compact)) return 'Level 05';
+  if (/^(level|lvl|l)0?6$/.test(compact)) return 'Level 06';
+  if (compact === '3d') return '3D';
+  if (compact === 'ai') return 'AI';
+  if (compact === 'html') return 'HTML';
+  if (compact === 'python') return 'Python';
+  return cleaned;
+};
+const fetchLiveStudentsForCsv = async () => {
+  const rtdbUrl = (process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com').replace(/\/$/, '') + '/students.json';
+  const r = await fetch(rtdbUrl);
+  const raw = await r.json();
+  const list = (raw && typeof raw === 'object') ? Object.values(raw).filter(Boolean) : [];
+  list.sort((a, b) => {
+    const na = parseInt(String(a.id || '').replace(/\D/g, ''), 10) || 0;
+    const nb = parseInt(String(b.id || '').replace(/\D/g, ''), 10) || 0;
+    return na - nb || String(a.id || '').localeCompare(String(b.id || ''));
+  });
+  return list;
+};
+
+app.get('/api/sheets/students.csv', async (req, res) => {
+  try {
+    const students = await fetchLiveStudentsForCsv();
+    const rows = [
+      ['No.', 'Student ID', 'Student Name', 'Level / Program', 'Branch', 'Schedule Day', 'Session', 'Email'],
+      ...students.map((s, idx) => [
+        idx + 1,
+        s.id || '',
+        s.name || '',
+        normalizeLevelForSheet(s.class),
+        s.branch || 'Funmall',
+        s.department || 'Saturday',
+        s.session || 'Session 1',
+        s.email || ''
+      ])
+    ];
+    const csv = '\uFEFF' + rows.map(r => r.map(csvEscapeCell).join(',')).join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.send(csv);
+  } catch (err) {
+    res.status(500).send('Error,' + csvEscapeCell(err.message));
+  }
+});
+
+app.get('/api/sheets/summary.csv', async (req, res) => {
+  try {
+    const students = await fetchLiveStudentsForCsv();
+    const branches = ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    students.forEach(s => { const b = s.branch || 'Funmall'; if (!branches.includes(b)) branches.push(b); });
+    const levels = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML', 'Python'];
+    students.forEach(s => { const l = normalizeLevelForSheet(s.class); if (!levels.includes(l)) levels.push(l); });
+
+    const total = students.length;
+    const header = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday', ...branches];
+    const body = levels.map(lvl => {
+      const subset = students.filter(s => normalizeLevelForSheet(s.class) === lvl);
+      const sat = subset.filter(s => String(s.department || 'Saturday').toLowerCase() !== 'sunday').length;
+      const sun = subset.filter(s => String(s.department || 'Saturday').toLowerCase() === 'sunday').length;
+      const pct = total > 0 ? ((subset.length / total) * 100).toFixed(1) + '%' : '0%';
+      return [lvl, subset.length, pct, sat, sun, ...branches.map(b => subset.filter(s => (s.branch || 'Funmall') === b).length)];
+    });
+    const satTotal = students.filter(s => String(s.department || 'Saturday').toLowerCase() !== 'sunday').length;
+    const sunTotal = students.filter(s => String(s.department || 'Saturday').toLowerCase() === 'sunday').length;
+    const totalRow = ['TOTAL ENROLLED', total, total > 0 ? '100%' : '0%', satTotal, sunTotal, ...branches.map(b => students.filter(s => (s.branch || 'Funmall') === b).length)];
+
+    const csv = '\uFEFF' + [header, ...body, totalRow].map(r => r.map(csvEscapeCell).join(',')).join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.send(csv);
+  } catch (err) {
+    res.status(500).send('Error,' + csvEscapeCell(err.message));
+  }
+});
+
 // 19. Secure Server-Side Telegram Proxy (Keeps TELEGRAM_BOT_TOKEN off the client when configured in .env / Vercel)
 app.post('/api/telegram/send', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   try {

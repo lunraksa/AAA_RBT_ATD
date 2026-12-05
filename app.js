@@ -8661,8 +8661,8 @@ class AttendanceApp {
     this.showToast('Apps Script Copied!', 'Now click "Open script.new", paste the code, and Deploy as Web App.', 'success');
   }
 
-  saveGoogleSheetsWebAppUrl() {
-    const input = document.getElementById('gsWebAppUrlInput');
+  async saveGoogleSheetsWebAppUrl(inputId = 'gsWebAppUrlInput') {
+    const input = document.getElementById(inputId) || document.getElementById('settingsGsWebAppUrlInput') || document.getElementById('gsWebAppUrlInput');
     if (!input || !window.storageManager) return;
     const url = input.value.trim();
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
@@ -8671,11 +8671,30 @@ class AttendanceApp {
     }
     window.storageManager.saveGoogleSheetsSettings({ webAppUrl: url });
     this.renderStudentLevelCountModal();
+    if (typeof this.renderSettingsTab === 'function') this.renderSettingsTab();
     if (url) {
       this.playSound('success');
-      this.showToast('Google Sheets Auto-Open Enabled!', 'Clicking "Open in Google Sheets" will now auto-create បញ្ជីឈ្មោះសិស្ស with all styled data inside!', 'success');
+      this.showToast('Auto-Sync Connected!', 'Syncing all students into your live Google Sheet now...', 'info');
+      await this.syncGoogleSheetNow();
     } else {
       this.showToast('Cleared Web App URL', 'Switched back to Quick Styled Paste mode (Ctrl+V).', 'info');
+    }
+  }
+
+  async syncGoogleSheetNow() {
+    if (!window.storageManager || typeof window.storageManager.syncGoogleSheetNow !== 'function') return;
+    const gs = window.storageManager.getGoogleSheetsSettings ? window.storageManager.getGoogleSheetsSettings() : { webAppUrl: '' };
+    if (!gs || !gs.webAppUrl) {
+      this.showToast('Connect Auto-Sync First', 'Copy the Apps Script into Extensions → Apps Script in your Google Sheet and paste the Web App URL here.', 'warning');
+      return;
+    }
+    this.showToast('Syncing Google Sheet...', 'Updating បញ្ជីឈ្មោះសិស្ស with all current students & level counts...', 'info');
+    const res = await window.storageManager.syncGoogleSheetNow();
+    if (res && res.ok) {
+      this.playSound('success');
+      this.showToast('Google Sheet Updated!', `Synced all ${res.totalStudents} students to បញ្ជីឈ្មោះសិស្ស!`, 'success');
+    } else {
+      this.showToast('Google Sheet Sync Notice', (res && res.error) || 'Could not reach Apps Script Web App URL. Verify deployment is set to "Anyone".', 'error');
     }
   }
 
@@ -9441,14 +9460,41 @@ class AttendanceApp {
             <div class="dd-panel-head" style="margin-bottom:0.9rem;">
               <div>
                 <h4>Google Sheets &amp; Quick Reports</h4>
-                <p>បញ្ជីឈ្មោះសិស្ស • Live formatted sheet &amp; branch count</p>
+                <p>បញ្ជីឈ្មោះសិស្ស • Live auto-sync for all ${students.length} students</p>
               </div>
-              <span class="dd-pill green">Live Sheet</span>
+              ${(() => {
+                const gsCfg = window.storageManager && window.storageManager.getGoogleSheetsSettings ? window.storageManager.getGoogleSheetsSettings() : { webAppUrl: '' };
+                const connected = Boolean(gsCfg && gsCfg.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//i.test(gsCfg.webAppUrl));
+                return connected
+                  ? '<span class="dd-pill green">Auto-Sync ON</span>'
+                  : '<span class="dd-pill blue">Setup Auto-Sync</span>';
+              })()}
             </div>
 
             <div style="display:flex; flex-direction:column; gap:0.85rem;">
               <div style="padding:0.85rem 0.95rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:14px; font-size:0.78rem; color:#166534; line-height:1.45;">
-                Your live Google Sheet tracks <b>Level 01 – Level 06, 3D, AI, HTML</b> with KPI cards, live <code>COUNTIF</code>/<code>COUNTIFS</code> formulas by branch &amp; schedule day, and a column chart.
+                Your live Google Sheet tracks <b>Level 01 – Level 06, 3D, AI, HTML, Python</b> (${students.length} total students) with KPI cards, live <code>COUNTIF</code>/<code>COUNTIFS</code> formulas by branch &amp; day, and a column chart.
+              </div>
+
+              <div style="padding:0.8rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; font-size:0.76rem; color:#334155; display:flex; flex-direction:column; gap:0.55rem;">
+                <div style="font-weight:800; color:#0f172a;">Live Auto-Sync Connection (Updates Sheet Automatically)</div>
+                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary" onclick="app.copyGoogleAppsScript()" style="flex:1; font-size:0.74rem; padding:0.35rem 0.6rem; font-weight:700;">
+                    1. Copy Live Sync Script
+                  </button>
+                  <button type="button" class="btn btn-secondary" onclick="window.open('https://docs.google.com/spreadsheets/d/1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw/edit', '_blank', 'noopener')" style="flex:1; font-size:0.74rem; padding:0.35rem 0.6rem; font-weight:700;">
+                    2. Open Sheet → Apps Script
+                  </button>
+                </div>
+                <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                  <input type="url" id="settingsGsWebAppUrlInput" class="form-input"
+                    value="${this.escapeHtml((window.storageManager && window.storageManager.getGoogleSheetsSettings && window.storageManager.getGoogleSheetsSettings().webAppUrl) || '')}"
+                    placeholder="Paste Web App URL: https://script.google.com/macros/s/.../exec"
+                    style="flex:1; min-width:190px; font-size:0.75rem; padding:0.4rem 0.6rem;" />
+                  <button type="button" class="btn btn-success" onclick="app.saveGoogleSheetsWebAppUrl('settingsGsWebAppUrlInput')" style="font-size:0.74rem; padding:0.42rem 0.75rem; font-weight:700; background:#0f9d58; border:none;">
+                    Save &amp; Sync
+                  </button>
+                </div>
               </div>
 
               <button type="button" class="btn btn-primary" onclick="app.sendStudentLevelCountTelegram()" style="width:100%; font-weight:700; font-size:0.8rem; background:linear-gradient(135deg, #0088cc, #0284c7); border:none;">
@@ -9458,6 +9504,9 @@ class AttendanceApp {
               <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
                 <button type="button" class="btn btn-success" onclick="app.openStudentLevelCountModal()" style="flex:1; font-weight:700; font-size:0.8rem; background:#0f9d58; border-color:#0f9d58;">
                   Open Level Count Modal
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="app.syncGoogleSheetNow()" style="flex:1; font-weight:700; font-size:0.8rem;">
+                  Sync Sheet Now
                 </button>
                 <button type="button" class="btn btn-secondary" onclick="app.countAndExportStudentLevels({ mode: 'google_sheets' })" style="flex:1; font-weight:700; font-size:0.8rem;">
                   Open Live Google Sheet
