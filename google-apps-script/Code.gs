@@ -349,51 +349,57 @@ function updateLiveSpreadsheet_(summary, options) {
   }
 
   // ================================================================
-  // 2. UPDATE TAB 1: LIVE FORMULA SUMMARY (សរុបចំនួនសិស្ស)
+  // 2. UPDATE TAB 1: EXECUTIVE LIVE FORMULA DASHBOARD (សរុបចំនួនសិស្ស)
   // ================================================================
   var oldCharts = summarySheet.getCharts();
   for (var ch = 0; ch < oldCharts.length; ch++) {
     summarySheet.removeChart(oldCharts[ch]);
   }
   summarySheet.clear();
+  try { summarySheet.clearConditionalFormatRules(); } catch (e) { }
 
   var headers = ['Level / Program', 'Total Students', 'Share (%)', 'Saturday', 'Sunday'].concat(branches);
-  var totalCols = Math.max(headers.length, 6);
+  var totalCols = Math.max(headers.length, 10);
   var rosterRef = "'" + ROSTER_TAB_NAME + "'";
 
-  // Row 1: Banner
+  // Row 1: Executive Emerald Banner (full width A1:J1)
   summarySheet.getRange(1, 1, 1, totalCols).merge()
-    .setValue(title + '   •   AAA ROBOTICS ACADEMY (LIVE AUTO-SYNC)')
+    .setValue(title + '   •   AAA ROBOTICS ACADEMY')
     .setBackground('#064E3B').setFontColor('#FFFFFF')
     .setFontFamily('Arial').setFontSize(16).setFontWeight('bold')
     .setHorizontalAlignment('left').setVerticalAlignment('middle');
-  summarySheet.setRowHeight(1, 46);
+  summarySheet.setRowHeight(1, 50);
 
-  // Row 2: Metadata
+  // Row 2: Live Metadata Strip
   summarySheet.getRange(2, 1, 1, totalCols).merge()
-    .setValue('Last Synced: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0))
+    .setValue('Last Synced: ' + dateStr + '    |    Branch: ' + branchLabel + '    |    Schedule: ' + dayLabel + '    |    Total Students: ' + (summary.totalStudents || 0) + '    |    Live Auto-Sync')
     .setBackground('#ECFDF5').setFontColor('#065F46')
     .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
     .setHorizontalAlignment('left').setVerticalAlignment('middle');
-  summarySheet.setRowHeight(2, 26);
+  summarySheet.setRowHeight(2, 28);
   summarySheet.setRowHeight(3, 12);
 
-  // Rows 4-5: Executive KPI Cards (driven by LIVE formulas referencing the roster!)
+  // Rows 4-5: Full-Width 10-Card Executive KPI Strip (A4:J5)
+  // TOTAL STUDENTS | LEVEL 01 | LEVEL 02 | LEVEL 03 | LEVEL 04 | LEVEL 05 | 3D | AI | HTML | PYTHON
   var headerRow = 7;
   var dataStartRow = headerRow + 1;
   var totalRowNum = dataStartRow + categories.length;
   var lastDataRow = Math.max(dataStartRow, totalRowNum - 1);
 
   var kpis = [
-    { label: 'TOTAL STUDENTS', formula: '=COUNTA(' + rosterRef + '!$B$5:$B)', labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },
+    { label: 'TOTAL STUDENTS', formula: '=COUNTA(' + rosterRef + '!$B$5:$B)',          labelBg: '#0F172A', labelFg: '#FFFFFF', valBg: '#1E293B', valFg: '#FFFFFF' },
     { label: 'LEVEL 01',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 01")', labelBg: '#4F46E5', labelFg: '#FFFFFF', valBg: '#EEF2FF', valFg: '#3730A3' },
     { label: 'LEVEL 02',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 02")', labelBg: '#0D9488', labelFg: '#FFFFFF', valBg: '#F0FDFA', valFg: '#0F766E' },
     { label: 'LEVEL 03',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 03")', labelBg: '#65A30D', labelFg: '#FFFFFF', valBg: '#F7FEE7', valFg: '#3F6212' },
     { label: 'LEVEL 04',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 04")', labelBg: '#E11D48', labelFg: '#FFFFFF', valBg: '#FFF1F2', valFg: '#BE123C' },
-    { label: 'LEVEL 05',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 05")', labelBg: '#A21CAF', labelFg: '#FFFFFF', valBg: '#FDF4FF', valFg: '#86198F' }
+    { label: 'LEVEL 05',       formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Level 05")', labelBg: '#A21CAF', labelFg: '#FFFFFF', valBg: '#FDF4FF', valFg: '#86198F' },
+    { label: '3D',             formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"3D")',       labelBg: '#0284C7', labelFg: '#FFFFFF', valBg: '#F0F9FF', valFg: '#0369A1' },
+    { label: 'AI',             formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"AI")',       labelBg: '#16A34A', labelFg: '#FFFFFF', valBg: '#F0FDF4', valFg: '#15803D' },
+    { label: 'HTML',           formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"HTML")',     labelBg: '#7C3AED', labelFg: '#FFFFFF', valBg: '#F5F3FF', valFg: '#6D28D9' },
+    { label: 'PYTHON',         formula: '=COUNTIF(' + rosterRef + '!$D$5:$D,"Python")',   labelBg: '#D97706', labelFg: '#FFFFFF', valBg: '#FFFBEB', valFg: '#B45309' }
   ];
-  summarySheet.setRowHeight(4, 24);
-  summarySheet.setRowHeight(5, 38);
+  summarySheet.setRowHeight(4, 26);
+  summarySheet.setRowHeight(5, 42);
   for (var k = 0; k < kpis.length; k++) {
     var col = k + 1;
     summarySheet.getRange(4, col).setValue(kpis[k].label)
@@ -402,7 +408,7 @@ function updateLiveSpreadsheet_(summary, options) {
       .setHorizontalAlignment('center').setVerticalAlignment('middle');
     summarySheet.getRange(5, col).setFormula(kpis[k].formula)
       .setBackground(kpis[k].valBg).setFontColor(kpis[k].valFg)
-      .setFontFamily('Arial').setFontSize(18).setFontWeight('bold')
+      .setFontFamily('Arial').setFontSize(19).setFontWeight('bold')
       .setHorizontalAlignment('center').setVerticalAlignment('middle');
   }
   summarySheet.getRange(4, 1, 2, kpis.length)
@@ -415,7 +421,7 @@ function updateLiveSpreadsheet_(summary, options) {
     .setFontFamily('Arial').setFontSize(10).setFontWeight('bold')
     .setHorizontalAlignment('center').setVerticalAlignment('middle');
   summarySheet.getRange(headerRow, 1).setHorizontalAlignment('left');
-  summarySheet.setRowHeight(headerRow, 32);
+  summarySheet.setRowHeight(headerRow, 34);
 
   // Rows 8..N: Live COUNTIF / COUNTIFS formulas per Level!
   if (categories.length > 0) {
@@ -443,14 +449,30 @@ function updateLiveSpreadsheet_(summary, options) {
 
     for (var i = 0; i < categories.length; i++) {
       var r = dataStartRow + i;
-      summarySheet.setRowHeight(r, 28);
+      summarySheet.setRowHeight(r, 30);
       var rBg = (i % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
-      summarySheet.getRange(r, 1, 1, headers.length).setBackground(rBg);
+      summarySheet.getRange(r, 1, 1, headers.length).setBackground(rBg).setFontColor('#1E293B');
       var t = levelThemes[categories[i].label] || { bg: '#F1F5F9', fg: '#334155' };
       summarySheet.getRange(r, 1).setBackground(t.bg).setFontColor(t.fg).setFontWeight('bold').setHorizontalAlignment('left');
       summarySheet.getRange(r, 2).setFontWeight('bold').setFontSize(11).setFontColor('#0F172A');
+      summarySheet.getRange(r, 3).setFontColor('#475569').setFontWeight('bold');
       summarySheet.getRange(r, 4).setFontColor('#2563EB').setFontWeight('bold');
       summarySheet.getRange(r, 5).setFontColor('#DB2777').setFontWeight('bold');
+      if (headers.length >= 6) {
+        summarySheet.getRange(r, 6, 1, headers.length - 5).setFontWeight('bold');
+      }
+    }
+
+    // Subtle conditional formatting: mute 0s in branch columns so real counts pop cleanly
+    if (headers.length >= 6) {
+      var branchDataRange = summarySheet.getRange(dataStartRow, 6, tableRows.length, headers.length - 5);
+      var zeroRule = SpreadsheetApp.newConditionalFormatRule()
+        .whenNumberEqualTo(0)
+        .setFontColor('#CBD5E1')
+        .setBold(false)
+        .setRanges([branchDataRange])
+        .build();
+      summarySheet.setConditionalFormatRules([zeroRule]);
     }
   }
 
@@ -470,18 +492,24 @@ function updateLiveSpreadsheet_(summary, options) {
     .setHorizontalAlignment('center').setVerticalAlignment('middle');
   summarySheet.getRange(totalRowNum, 1).setHorizontalAlignment('left');
   summarySheet.getRange(totalRowNum, 3).setNumberFormat('0%');
-  summarySheet.setRowHeight(totalRowNum, 34);
+  summarySheet.setRowHeight(totalRowNum, 36);
 
+  // Crisp executive borders & clean borderless canvas outside dashboard
   summarySheet.getRange(headerRow, 1, categories.length + 2, headers.length)
     .setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+  summarySheet.getRange(totalRowNum, 1, 1, headers.length)
+    .setBorder(true, true, true, true, true, true, '#059669', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
   summarySheet.setFrozenRows(headerRow);
-  summarySheet.setHiddenGridlines(false);
-  for (var c = 1; c <= totalCols; c++) {
-    summarySheet.autoResizeColumn(c);
-    summarySheet.setColumnWidth(c, Math.max(summarySheet.getColumnWidth(c) + 22, c === 1 ? 185 : 115));
+  summarySheet.setHiddenGridlines(true);
+  try { rosterSheet.setHiddenGridlines(true); } catch (e) { }
+
+  // Balanced symmetrical column widths so all 10 KPI cards & table columns align edge-to-edge
+  summarySheet.setColumnWidth(1, 195);
+  for (var c = 2; c <= totalCols; c++) {
+    summarySheet.setColumnWidth(c, c === 2 ? 128 : (c === 9 ? 132 : 114));
   }
 
-  // Embedded Column Chart
+  // Full-Width Executive Column Chart aligned cleanly under the table
   if (categories.length > 0) {
     var chart = summarySheet.newChart()
       .setChartType(Charts.ChartType.COLUMN)
@@ -490,11 +518,12 @@ function updateLiveSpreadsheet_(summary, options) {
       .setOption('title', title + ' — Students by Level & Program')
       .setOption('legend', { position: 'none' })
       .setOption('colors', ['#059669'])
-      .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' } })
-      .setOption('hAxis', { textStyle: { bold: true, color: '#1E293B' } })
-      .setOption('titleTextStyle', { color: '#064E3B', fontSize: 13, bold: true })
-      .setOption('width', 720)
-      .setOption('height', 320)
+      .setOption('backgroundColor', '#FFFFFF')
+      .setOption('vAxis', { minValue: 0, format: '0', gridlines: { color: '#E2E8F0' }, textStyle: { color: '#475569' } })
+      .setOption('hAxis', { textStyle: { bold: true, color: '#0F172A', fontSize: 11 } })
+      .setOption('titleTextStyle', { color: '#064E3B', fontSize: 14, bold: true })
+      .setOption('width', 1180)
+      .setOption('height', 340)
       .build();
     summarySheet.insertChart(chart);
   }
