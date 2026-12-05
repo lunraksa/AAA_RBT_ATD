@@ -2095,6 +2095,30 @@ class StorageManager {
     }, delayMs);
   }
 
+  // Strip heavy base64 photos & face descriptors so Apps Script POST is tiny (~15KB) & instant
+  buildCompactSheetSummary(summary) {
+    if (!summary || typeof summary !== 'object') return summary;
+    const slimStudent = (s) => ({
+      id: (s && s.id) || '',
+      name: (s && s.name) || '',
+      class: (s && s.class) || '',
+      branch: (s && s.branch) || 'Funmall',
+      department: (s && s.department) || 'Saturday',
+      session: (s && s.session) || 'Session 1',
+      email: (s && s.email) || ''
+    });
+    return {
+      ...summary,
+      students: Array.isArray(summary.students) ? summary.students.map(slimStudent) : [],
+      categories: Array.isArray(summary.categories)
+        ? summary.categories.map(c => ({
+            ...c,
+            students: Array.isArray(c.students) ? c.students.map(slimStudent) : []
+          }))
+        : []
+    };
+  }
+
   // Push ALL current students & level counts directly into the live Google Sheet (in place!)
   async syncGoogleSheetNow(options = {}) {
     const gsSettings = this.getGoogleSheetsSettings();
@@ -2106,27 +2130,39 @@ class StorageManager {
       branch: options.branch || 'all',
       day: options.day || 'all'
     });
+    const compactSummary = this.buildCompactSheetSummary(summary);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
     try {
       const res = await fetch(webAppUrl, {
         method: 'POST',
+        redirect: 'follow',
+        signal: controller ? controller.signal : undefined,
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           title: 'បញ្ជីឈ្មោះសិស្ស',
           sheetId: '1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw',
           dateStr: new Date().toISOString().split('T')[0],
           includeStudentList: true,
-          summary
+          summary: compactSummary
         })
       });
-      const data = await res.json();
+      if (timeoutId) clearTimeout(timeoutId);
+      const rawText = await res.text();
+      let data = null;
+      try { data = JSON.parse(rawText); } catch (e) { }
       if (data && data.ok) {
         console.log(`[GoogleSheets] Live sheet updated with ${summary.totalStudents} students.`);
         return { ok: true, totalStudents: summary.totalStudents, url: data.url };
       }
+      if (res.status === 401 || res.status === 403 || (rawText && rawText.includes('<!DOCTYPE html>'))) {
+        return { ok: false, error: 'Apps Script access must be set to "Anyone" (Deploy -> Manage deployments -> Edit -> Who has access: Anyone).' };
+      }
       return { ok: false, error: (data && data.error) || 'Apps Script returned an error.' };
     } catch (err) {
+      if (timeoutId) clearTimeout(timeoutId);
       if (!options.silent) console.error('[GoogleSheets] Live sync error:', err);
-      return { ok: false, error: err.message };
+      return { ok: false, error: 'Could not reach Apps Script. In Apps Script -> Deploy -> Manage deployments -> Edit, set "Who has access" to "Anyone".' };
     }
   }
 
@@ -2367,21 +2403,30 @@ class StorageManager {
         );
       }
 
+      const compactSummary = this.buildCompactSheetSummary(summary);
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
       try {
         const res = await fetch(webAppUrl, {
           method: 'POST',
+          redirect: 'follow',
+          signal: controller ? controller.signal : undefined,
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             title,
             sheetId: '1K_AxtJONIaWeAPgnKGD2BgsUt5PwCviSguJAa1ckdmw',
             dateStr: new Date().toISOString().split('T')[0],
             includeStudentList,
-            summary
+            summary: compactSummary
           })
         });
-        const data = await res.json();
+        if (timeoutId) clearTimeout(timeoutId);
+        const rawText = await res.text();
+        let data = null;
+        try { data = JSON.parse(rawText); } catch (e) { }
         if (data && data.ok && data.url) {
-          if (sheetWin) {
+          if (sheetWin && !sheetWin.closed) {
             sheetWin.location.href = data.url;
           } else {
             window.open(data.url, '_blank', 'noopener');
@@ -2396,14 +2441,20 @@ class StorageManager {
             openedGoogleSheets: true
           };
         } else {
-          if (sheetWin) sheetWin.close();
-          throw new Error((data && data.error) || 'Apps Script did not return a sheet URL');
+          throw new Error((data && data.error) || 'Apps Script access must be set to "Anyone"');
         }
       } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
         console.error('[Google Sheets Apps Script Error]', err);
-        if (sheetWin && !sheetWin.closed) sheetWin.close();
-        // Gracefully fall back to live pre-designed Google Sheet
-        const win = window.open(liveSheetUrl, '_blank', 'noopener');
+        // Always redirect the ALREADY-OPEN tab directly to the live Google Sheet (never blocked by popup blocker & never stuck on about:blank!)
+        let opened = false;
+        if (sheetWin && !sheetWin.closed) {
+          sheetWin.location.href = liveSheetUrl;
+          opened = true;
+        } else {
+          const win = window.open(liveSheetUrl, '_blank', 'noopener');
+          opened = Boolean(win);
+        }
         const clip = await copyRichToClipboard();
         return {
           success: true,
@@ -2415,7 +2466,7 @@ class StorageManager {
           summary,
           clipboardCopied: clip.copied,
           richHtmlCopied: clip.rich,
-          openedGoogleSheets: Boolean(win)
+          openedGoogleSheets: opened
         };
       }
     }
