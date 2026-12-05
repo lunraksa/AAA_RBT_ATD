@@ -317,6 +317,7 @@ const DEFAULT_TERM4_MATRIX = {};
 
 class StorageManager {
   constructor() {
+    this._studentsMemoryCache = null;
     this.initStorage();
   }
 
@@ -1053,7 +1054,7 @@ class StorageManager {
             const numB = parseInt(String(b.id).replace(/\D/g, ''), 10) || 0;
             return numA - numB;
           });
-          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(remoteStudents));
+          this.persistStudentsCache(remoteStudents);
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
             window.app.onRealtimeSync('students');
           }
@@ -1064,7 +1065,11 @@ class StorageManager {
       window.firebaseClient.onLogsChange(remoteLogs => {
         if (Array.isArray(remoteLogs)) {
           remoteLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-          localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(remoteLogs));
+          try {
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(remoteLogs));
+          } catch (e) {
+            console.warn('[Storage] Logs localStorage quota notice:', e.message);
+          }
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
             window.app.onRealtimeSync('logs');
           }
@@ -1195,7 +1200,7 @@ class StorageManager {
       if (window.pgClient && window.pgClient.isConnected) {
         window.pgClient.fetchStudents().then(pgStudents => {
           if (pgStudents && Array.isArray(pgStudents) && pgStudents.length > 0) {
-            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(pgStudents));
+            this.persistStudentsCache(pgStudents);
           }
         }).catch(err => { });
 
@@ -1223,10 +1228,43 @@ class StorageManager {
     return raw;
   }
 
+  // Persist all students to unlimited in-memory cache + quota-safe localStorage
+  // (Automatically strips heavy Base64 photos ONLY from localStorage backup when > 5MB so ALL 128+ students always show!)
+  persistStudentsCache(students) {
+    const list = Array.isArray(students) ? students.map(s => ({ ...s })) : [];
+    this._studentsMemoryCache = list;
+    try {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(list));
+      return true;
+    } catch (e) {
+      try {
+        const slim = list.map(s => {
+          const copy = { ...s };
+          if (typeof copy.photo === 'string' && copy.photo.startsWith('data:image')) {
+            copy.photo = 'assets/default_robot_avatar.svg';
+          }
+          if (Array.isArray(copy.descriptor) && copy.descriptor.length > 0) {
+            copy.descriptor = [];
+          }
+          return copy;
+        });
+        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(slim));
+        console.warn(`[Storage] Stored ${list.length} students in full RAM cache + lightweight localStorage fallback (avoided 5MB quota overflow).`);
+        return true;
+      } catch (e2) {
+        console.warn('[Storage] Using in-memory students cache only:', e2.message);
+        return false;
+      }
+    }
+  }
+
   // Get all students sorted from small to big by Student ID (STU-001 to STU-XXX)
   getStudents() {
     try {
-      const students = JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS)) || DEFAULT_STUDENTS;
+      const source = Array.isArray(this._studentsMemoryCache)
+        ? this._studentsMemoryCache.map(s => ({ ...s }))
+        : (JSON.parse(localStorage.getItem(STORAGE_KEYS.STUDENTS)) || DEFAULT_STUDENTS);
+      const students = Array.isArray(source) ? source : [];
       const branches = this.getBranches ? this.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
       const defaultBranch = branches[0] || 'Funmall';
       students.forEach(s => {
@@ -1277,7 +1315,7 @@ class StorageManager {
       return numA - numB;
     });
 
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    this.persistStudentsCache(students);
     if (window.dbManager) {
       window.dbManager.saveStudent(studentData);
     }
@@ -1301,7 +1339,7 @@ class StorageManager {
     if (student) {
       student.photo = photoDataUrl;
       try {
-        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+        this.persistStudentsCache(students);
         if (window.dbManager) window.dbManager.saveStudent(student);
         if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(student);
         if (window.firebaseClient) window.firebaseClient.saveStudent(student);
@@ -1321,7 +1359,7 @@ class StorageManager {
     const index = students.findIndex(s => s.id === studentId);
     if (index >= 0) {
       students[index] = { ...students[index], ...updatedFields };
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+      this.persistStudentsCache(students);
       if (window.dbManager) window.dbManager.saveStudent(students[index]);
       if (window.pgClient && window.pgClient.isConnected) window.pgClient.saveStudent(students[index]);
       if (window.firebaseClient) window.firebaseClient.saveStudent(students[index]);
@@ -1340,7 +1378,7 @@ class StorageManager {
     }
   }
 
-  // Delete student, move to trash bin, and automatically reindex remaining student IDs (STU-001, STU-002...)
+  // Delete student and move to trash bin cleanly (preserving permanent IDs so RTDB & Firestore stay 100% in sync)
   deleteStudent(studentId) {
     const allStudents = this.getStudents();
     const cleanTargetId = String(studentId).trim().toUpperCase();
@@ -1348,45 +1386,22 @@ class StorageManager {
 
     if (target) {
       const trash = this.getDeletedStudents();
-      // Avoid duplicate trash entries
       const filteredTrash = trash.filter(t => String(t.id).trim().toUpperCase() !== cleanTargetId);
-      filteredTrash.unshift({ ...target, deletedAt: new Date().toISOString() });
-      localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(filteredTrash));
+      const slimTarget = { ...target, deletedAt: new Date().toISOString() };
+      if (typeof slimTarget.photo === 'string' && slimTarget.photo.startsWith('data:image')) {
+        slimTarget.photo = 'assets/default_robot_avatar.svg';
+      }
+      filteredTrash.unshift(slimTarget);
+      try {
+        localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(filteredTrash));
+      } catch (e) { }
     }
 
-    let students = allStudents.filter(s => String(s.id).trim().toUpperCase() !== cleanTargetId);
-
-    // Automatically reindex remaining students to STU-001, STU-002, STU-003...
-    const idMap = {};
-    students = students.map((student, idx) => {
-      const oldId = student.id;
-      const newId = 'STU-' + String(idx + 1).padStart(3, '0');
-      if (oldId !== newId) {
-        idMap[oldId] = newId;
-      }
-      return { ...student, id: newId };
-    });
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
-
-    // Update studentId references in attendance logs for reindexed students
-    let logs = this.getLogs();
-    let logsUpdated = false;
-    logs = logs.map(l => {
-      if (idMap[l.studentId]) {
-        logsUpdated = true;
-        return { ...l, studentId: idMap[l.studentId] };
-      }
-      return l;
-    });
-    if (logsUpdated) {
-      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
-    }
+    const students = allStudents.filter(s => String(s.id).trim().toUpperCase() !== cleanTargetId);
+    this.persistStudentsCache(students);
 
     if (window.firebaseClient) {
       window.firebaseClient.deleteStudent(cleanTargetId, target);
-      if (Object.keys(idMap).length > 0 && typeof window.firebaseClient.syncAllStudentsToFirestore === 'function') {
-        window.firebaseClient.syncAllStudentsToFirestore(students);
-      }
     }
     if (typeof this.scheduleGoogleSheetsAutoSync === 'function') {
       this.scheduleGoogleSheetsAutoSync();
@@ -1430,7 +1445,7 @@ class StorageManager {
       return numA - numB;
     });
 
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    this.persistStudentsCache(students);
 
     if (window.firebaseClient) {
       window.firebaseClient.restoreStudent(restored);
@@ -2565,7 +2580,7 @@ class StorageManager {
       }
 
       if (parsed.students && Array.isArray(parsed.students)) {
-        localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(parsed.students));
+        this.persistStudentsCache(parsed.students);
         if (window.firebaseClient && typeof window.firebaseClient.restoreAllStudents === 'function') {
           window.firebaseClient.restoreAllStudents(parsed.students);
         }
