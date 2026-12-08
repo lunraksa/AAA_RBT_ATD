@@ -1528,6 +1528,7 @@ class AttendanceApp {
     const sheetsHtml = [];
 
     const customLists = window.storageManager.getCustomRollSheetSessions ? window.storageManager.getCustomRollSheetSessions() : [];
+    const hiddenSet = new Set(window.storageManager.getHiddenRollSheetSessions ? window.storageManager.getHiddenRollSheetSessions() : []);
     const customListByKey = new Map();
     customLists.forEach(item => {
       if (item && item.sessionKey) {
@@ -1565,11 +1566,14 @@ class AttendanceApp {
         }
       });
 
-      const sortedGroups = Array.from(groupsMap.entries()).sort((a, b) => {
-        const ma = getSessionSlotMeta(a[0]);
-        const mb = getSessionSlotMeta(b[0]);
-        return ma.order - mb.order || a[0].localeCompare(b[0]);
-      });
+      const sortedGroups = Array.from(groupsMap.entries())
+        .filter(([sessKey]) => !hiddenSet.has(`${dayKey}__${String(sessKey).trim().toLowerCase()}`))
+        .sort((a, b) => {
+          const ma = getSessionSlotMeta(a[0]);
+          const mb = getSessionSlotMeta(b[0]);
+          return ma.order - mb.order || a[0].localeCompare(b[0]);
+        });
+      if (sortedGroups.length === 0) return;
 
       const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
       const subTitleKey = `sheetSub_${dayKey}_${safeBranchKey}`;
@@ -1679,12 +1683,15 @@ class AttendanceApp {
           ? bodyRowsHtml
           : `<tr><td colspan="${sessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
 
+        const customIdArg = customObj ? customObj.id : '';
         const adminActionsHtml = this.isAdmin ? `
           <div class="rs-block-actions no-print">
             <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', '${dayKey}')">
               + Add Student to ${this.escapeHtml(displayTitle)}
             </button>
-            ${customObj ? `<button type="button" class="rs-action-pill danger" onclick="app.removeCustomRollSheetSession('${customObj.id}')">Remove List</button>` : ''}
+            <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('${dayKey}', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
+              Remove List
+            </button>
           </div>
         ` : '';
 
@@ -1741,14 +1748,23 @@ class AttendanceApp {
       `);
     });
 
+    const restoreHiddenHtml = (this.isAdmin && hiddenSet.size > 0) ? `
+      <div class="rs-block-actions no-print" style="justify-content:center; padding-top:0.25rem;">
+        <button type="button" class="rs-action-pill" onclick="app.restoreHiddenRollSheetSessions()">
+          Restore Removed Session Lists (${hiddenSet.size})
+        </button>
+      </div>
+    ` : '';
+
     if (sheetsHtml.length === 0) {
       rollContainer.innerHTML = `
         <div class="rs-paper-sheet" style="text-align:center; padding:2.5rem 1rem; color:#64748b; font-weight:600;">
-          No students found for this branch and day filter.
+          No session lists shown for this branch and day filter.
         </div>
+        ${restoreHiddenHtml}
       `;
     } else {
-      rollContainer.innerHTML = sheetsHtml.join('');
+      rollContainer.innerHTML = sheetsHtml.join('') + restoreHiddenHtml;
     }
 
     // Render live Attendance Summary card beneath matrix (shown cleanly on mobile)
@@ -1887,6 +1903,9 @@ class AttendanceApp {
       this.showToast('Notice', (res && res.error) || 'Could not create session list.', 'warning');
       return;
     }
+    if (window.storageManager.unhideRollSheetSession) {
+      window.storageManager.unhideRollSheetSession(day, timeTitle);
+    }
 
     document.getElementById('addRollSheetSessionModal')?.classList.remove('active');
     // Ensure active Day filter shows the newly created session list
@@ -1901,11 +1920,36 @@ class AttendanceApp {
   }
 
   removeCustomRollSheetSession(listId) {
-    if (!this.checkAdminPermission('remove a custom session list')) return;
-    if (!confirm('Remove this custom session list? (Students themselves are not deleted.)')) return;
+    if (!this.checkAdminPermission('remove a session list')) return;
+    if (!confirm('Remove this session list? (Students stay safely in Students Roster.)')) return;
     window.storageManager.deleteCustomRollSheetSession(listId);
     this.render11WeekMatrix();
-    this.showToast('List Removed', 'Custom session list removed.', 'info');
+    this.showToast('List Removed', 'Session list removed.', 'info');
+  }
+
+  removeRollSheetSession(dayKey, sessionKey, displayTitle, customListId = '') {
+    if (!this.checkAdminPermission('remove a session list')) return;
+    const label = displayTitle || sessionKey;
+    if (!confirm(`Remove "${label}" (${String(dayKey || '').toUpperCase()}) from Student List?\n\nStudents themselves will stay safely in Students Roster, and you can restore the list anytime.`)) return;
+    if (customListId && window.storageManager.deleteCustomRollSheetSession) {
+      window.storageManager.deleteCustomRollSheetSession(customListId);
+    }
+    if (window.storageManager.hideRollSheetSession) {
+      window.storageManager.hideRollSheetSession(dayKey, sessionKey);
+    }
+    this.render11WeekMatrix();
+    this.playSound('scan');
+    this.showToast('List Removed', `Removed "${label}" from Student List.`, 'info');
+  }
+
+  restoreHiddenRollSheetSessions() {
+    if (!this.checkAdminPermission('restore removed session lists')) return;
+    if (window.storageManager && window.storageManager.restoreAllHiddenRollSheetSessions) {
+      window.storageManager.restoreAllHiddenRollSheetSessions();
+      this.render11WeekMatrix();
+      this.playSound('success');
+      this.showToast('Lists Restored!', 'All removed session lists are visible again.', 'success');
+    }
   }
 
   openQuickAddRollStudentModal(sessionKey, displayTitle, dayKey) {

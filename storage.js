@@ -1086,7 +1086,19 @@ class StorageManager {
           let hasRemarkUpdates = false;
           let hasRsCfgUpdates = false;
           Object.values(overrides).forEach(item => {
-            if (item && item.studentId === '__RS_LISTS__' && item.date === '__LISTS__' && item.status) {
+            if (item && item.studentId === '__RS_HIDDEN__' && item.date === '__HIDDEN__' && item.status) {
+              try {
+                const parsedHidden = JSON.parse(item.status);
+                if (Array.isArray(parsedHidden)) {
+                  const curStr = localStorage.getItem('face_attendance_hidden_rollsheets') || '[]';
+                  const nextStr = JSON.stringify(parsedHidden);
+                  if (curStr !== nextStr) {
+                    localStorage.setItem('face_attendance_hidden_rollsheets', nextStr);
+                    hasRsCfgUpdates = true;
+                  }
+                }
+              } catch (e) { }
+            } else if (item && item.studentId === '__RS_LISTS__' && item.date === '__LISTS__' && item.status) {
               try {
                 const parsedLists = JSON.parse(item.status);
                 if (Array.isArray(parsedLists)) {
@@ -1874,6 +1886,56 @@ class StorageManager {
     const list = this.getCustomRollSheetSessions();
     const next = list.filter(item => item.id !== listId);
     this.saveCustomRollSheetSessions(next);
+    return { success: true };
+  }
+
+  // Hidden / Removed Roll-Sheet Session Lists (allows removing ANY session table without deleting students)
+  getHiddenRollSheetSessions() {
+    try {
+      const list = JSON.parse(localStorage.getItem('face_attendance_hidden_rollsheets'));
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveHiddenRollSheetSessions(list) {
+    const clean = Array.isArray(list) ? Array.from(new Set(list)) : [];
+    try {
+      localStorage.setItem('face_attendance_hidden_rollsheets', JSON.stringify(clean));
+    } catch (e) { }
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('matrix_overrides/RS_HIDDEN_LISTS').set({
+          studentId: '__RS_HIDDEN__',
+          date: '__HIDDEN__',
+          status: JSON.stringify(clean),
+          updatedAt: Date.now()
+        }).catch(() => { });
+      } catch (e) { }
+    }
+    return clean;
+  }
+
+  hideRollSheetSession(dayKey, sessionKey) {
+    const token = `${String(dayKey || 'saturday').toLowerCase()}__${String(sessionKey || '').trim().toLowerCase()}`;
+    const list = this.getHiddenRollSheetSessions();
+    if (!list.includes(token)) {
+      list.push(token);
+      this.saveHiddenRollSheetSessions(list);
+    }
+    return { success: true };
+  }
+
+  unhideRollSheetSession(dayKey, sessionKey) {
+    const token = `${String(dayKey || 'saturday').toLowerCase()}__${String(sessionKey || '').trim().toLowerCase()}`;
+    const list = this.getHiddenRollSheetSessions().filter(x => x !== token);
+    this.saveHiddenRollSheetSessions(list);
+    return { success: true };
+  }
+
+  restoreAllHiddenRollSheetSessions() {
+    this.saveHiddenRollSheetSessions([]);
     return { success: true };
   }
 
