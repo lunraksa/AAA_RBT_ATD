@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_rollsheet_design">
+  <link rel="stylesheet" href="styles.css?v=20261208_rollsheet_editable">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -707,7 +707,7 @@
             </div>
 
             <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:1rem;">
-              Click any session cell to mark attendance: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
+              Click any field (<strong>Time, Name, Level, Session, Dates, Remark</strong>) to edit inline, or click a cell to toggle: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
                 style="color:#b45309; font-weight:700;">L = Late</span> • <span
                 style="color:#2563eb; font-weight:700;">M = Makeup</span> • <span
                 style="color:#64748b; font-weight:700;">Blank = Absent</span>
@@ -2651,11 +2651,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_rollsheet_design"></script>
+  <script src="firebase-client.js?v=20261208_rollsheet_editable"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_rollsheet_design"></script>
-  <script src="app.js?v=20261208_rollsheet_design"></script>
+  <script src="storage.js?v=20261208_rollsheet_editable"></script>
+  <script src="app.js?v=20261208_rollsheet_editable"></script>
 </body>
 
 </html>

@@ -1463,6 +1463,9 @@ class AttendanceApp {
     const branchFilter = branchFilterSelect ? branchFilterSelect.value : 'all';
     const currentWeekNum = termData ? termData.currentWeek : window.storageManager.calculateCurrentWeek(startDate, 11);
     const remarksMap = window.storageManager.getMatrixRemarks ? window.storageManager.getMatrixRemarks() : {};
+    const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
+    const readonlyAttr = !this.isAdmin ? 'readonly' : '';
+    const disabledAttr = !this.isAdmin ? 'disabled' : '';
 
     const formatRollDate = (isoDate) => {
       if (!isoDate) return '';
@@ -1485,17 +1488,25 @@ class AttendanceApp {
         5: { title: 'SESSION 5', sub: 'ALL LEVELS' },
         6: { title: 'SESSION 6', sub: 'ALL LEVELS' }
       };
+      const safeSessKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
+      const customTime = rsCfg[`time_${safeSessKey}`];
+      const customSub = rsCfg[`sub_${safeSessKey}`];
       return {
         order: num,
-        title: (slots[num] && slots[num].title) || clean.toUpperCase(),
-        sub: (slots[num] && slots[num].sub) || 'ALL LEVELS'
+        safeSessKey,
+        title: (customTime && customTime.trim()) || (slots[num] && slots[num].title) || clean.toUpperCase(),
+        sub: (customSub && customSub.trim()) || (slots[num] && slots[num].sub) || 'ALL LEVELS'
       };
     };
+
+    const levelOptions = ['Level 01', 'Level 02', 'Level 03', 'Level 04', 'Level 05', 'Level 06', '3D', 'AI', 'HTML', 'Python', 'ALL LEVELS'];
+    const sessionOptions = Array.from({ length: 11 }, (_, i) => `Session ${i + 1}`);
 
     const rawTermName = (termData && termData.currentTerm) ? String(termData.currentTerm).replace(/\(.*?\)/g, '').trim() : 'TERM 1 2026';
     const yearStr = String(startDate).slice(0, 4) || String(now.getFullYear());
     const termTitlePart = rawTermName.toUpperCase().includes(yearStr) ? rawTermName.toUpperCase() : `${rawTermName.toUpperCase()} ${yearStr}`;
     const branchTitlePart = branchFilter && branchFilter !== 'all' ? branchFilter.toUpperCase() : 'ALL BRANCHES';
+    const safeBranchKey = branchTitlePart.replace(/[^a-zA-Z0-9]/g, '_');
 
     const daysToRender = dayFilter === 'saturday'
       ? ['saturday']
@@ -1528,33 +1539,67 @@ class AttendanceApp {
         return ma.order - mb.order || a[0].localeCompare(b[0]);
       });
 
+      const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
+      const subTitleKey = `sheetSub_${dayKey}_${safeBranchKey}`;
+      const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || dayKey.toUpperCase();
+      const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
+
       const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
         const meta = getSessionSlotMeta(sessKey);
+        const timeFieldKey = `time_${meta.safeSessKey}`;
+        const subFieldKey = `sub_${meta.safeSessKey}`;
 
         const sessionNumHeaders = sessions.map((s, idx) => {
           const isToday = s.date === todayStr;
           const isCur = s.week === currentWeekNum;
           const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-          return `<th class="rs-sess-head${cls}"><span class="rs-ul">session ${idx + 1}</span></th>`;
+          const colKey = `sessLabel_${dayKey}_${idx + 1}`;
+          const colLabel = (rsCfg[colKey] && rsCfg[colKey].trim()) || `session ${idx + 1}`;
+          return `
+            <th class="rs-sess-head${cls}">
+              <input type="text" class="rs-inline-input rs-head-input rs-ul" value="${this.escapeHtml(colLabel)}" ${readonlyAttr}
+                title="Click to edit session header"
+                onchange="app.updateRollSheetField('${colKey}', this.value)" />
+            </th>
+          `;
         }).join('');
 
-        const sessionDateHeaders = sessions.map(s => {
+        const sessionDateHeaders = sessions.map((s, idx) => {
           const isToday = s.date === todayStr;
           const isCur = s.week === currentWeekNum;
           const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-          return `<th class="rs-date-head${cls}"><span class="rs-ul">${formatRollDate(s.date)}</span></th>`;
+          const dateKey = `sessDate_${dayKey}_${idx + 1}`;
+          const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || formatRollDate(s.date);
+          return `
+            <th class="rs-date-head${cls}">
+              <input type="text" class="rs-inline-input rs-date-input rs-ul" value="${this.escapeHtml(dateLabel)}" ${readonlyAttr}
+                title="Click to edit date"
+                onchange="app.updateRollSheetField('${dateKey}', this.value)" />
+            </th>
+          `;
         }).join('');
 
         const bodyRowsHtml = rows.map((row, idx) => {
           const st = row.student;
-          const levelText = window.storageManager.normalizeStudentLevel
-            ? window.storageManager.normalizeStudentLevel(st.class).toUpperCase()
-            : String(st.class || 'ALL LEVELS').toUpperCase();
+          const normLevel = window.storageManager.normalizeStudentLevel
+            ? window.storageManager.normalizeStudentLevel(st.class)
+            : String(st.class || 'ALL LEVELS');
+          const durationVal = String(st.duration || '1h30mn');
+          const studentSessionVal = String(st.session || 'Session 1');
           const remarkVal = remarksMap[String(st.id || '').trim().toUpperCase()] || '';
           const safeId = this.escapeHtml(st.id || '');
           const safeName = this.escapeHtml(st.name || '');
           const safeRemark = this.escapeHtml(remarkVal);
-          const readonlyAttr = !this.isAdmin ? 'readonly' : '';
+
+          const lvlList = levelOptions.includes(normLevel) ? levelOptions : [normLevel, ...levelOptions];
+          const levelOptsHtml = lvlList.map(opt =>
+            `<option value="${this.escapeHtml(opt)}"${opt === normLevel ? ' selected' : ''}>${this.escapeHtml(opt.toUpperCase())}</option>`
+          ).join('');
+
+          const sessList = sessionOptions.includes(studentSessionVal) ? sessionOptions : [studentSessionVal, ...sessionOptions];
+          const sessOptsHtml = sessList.map(opt =>
+            `<option value="${this.escapeHtml(opt)}"${opt === studentSessionVal ? ' selected' : ''}>${this.escapeHtml(opt)}</option>`
+          ).join('');
 
           const cellsHtml = row.sessionStatuses.map(sess => {
             const mark = sess.status === 'present'
@@ -1564,11 +1609,10 @@ class AttendanceApp {
                 : sess.status === 'makeup'
                   ? '<span class="rs-mark-makeup">M</span>'
                   : '';
-            const btnDisabled = !this.isAdmin ? 'disabled' : '';
             const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
             return `
               <td class="rs-att-cell rs-st-${sess.status}">
-                <button type="button" class="rs-cell-btn" ${btnDisabled}
+                <button type="button" class="rs-cell-btn" ${disabledAttr}
                   title="${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})"
                   onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${mark}</button>
               </td>
@@ -1578,9 +1622,22 @@ class AttendanceApp {
           return `
             <tr>
               <td class="rs-col-no rs-sticky-no">${idx + 1}</td>
-              <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')} • ${this.escapeHtml(levelText)}">${safeName}</td>
-              <td class="rs-col-level">${this.escapeHtml(levelText)}</td>
-              <td class="rs-col-dur">1h30mn</td>
+              <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')}">
+                <input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
+                  aria-label="Student name ${safeName}"
+                  onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />
+                ${this.isAdmin ? `<select class="rs-session-move-select no-print" title="Move student to another session" onchange="app.updateRollSheetStudentField('${safeId}', 'session', this.value)">${sessOptsHtml}</select>` : ''}
+              </td>
+              <td class="rs-col-level">
+                <select class="rs-inline-select rs-level-select" ${disabledAttr}
+                  aria-label="Level for ${safeName}"
+                  onchange="app.updateRollSheetStudentField('${safeId}', 'class', this.value)">${levelOptsHtml}</select>
+              </td>
+              <td class="rs-col-dur">
+                <input type="text" class="rs-inline-input rs-dur-input" value="${this.escapeHtml(durationVal)}" ${readonlyAttr}
+                  aria-label="Duration for ${safeName}"
+                  onchange="app.updateRollSheetStudentField('${safeId}', 'duration', this.value)" />
+              </td>
               ${cellsHtml}
               <td class="rs-col-remark">
                 <input type="text" class="rs-remark-input" value="${safeRemark}" ${readonlyAttr}
@@ -1598,8 +1655,12 @@ class AttendanceApp {
                 <thead>
                   <tr>
                     <th colspan="4" rowspan="2" class="rs-gold-header rs-sticky-head">
-                      <div class="rs-slot-time">${this.escapeHtml(meta.title)}</div>
-                      <div class="rs-slot-sub">${this.escapeHtml(meta.sub)}</div>
+                      <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(meta.title)}" ${readonlyAttr}
+                        title="Click to edit session time"
+                        onchange="app.updateRollSheetField('${timeFieldKey}', this.value)" />
+                      <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(meta.sub)}" ${readonlyAttr}
+                        title="Click to edit session subtitle"
+                        onchange="app.updateRollSheetField('${subFieldKey}', this.value)" />
                     </th>
                     ${sessionNumHeaders}
                     <th rowspan="2" class="rs-gold-header rs-remark-header">REMARK</th>
@@ -1620,8 +1681,12 @@ class AttendanceApp {
       sheetsHtml.push(`
         <div class="rs-paper-sheet">
           <div class="rs-sheet-title-box">
-            <div class="rs-sheet-day">${dayKey.toUpperCase()}</div>
-            <div class="rs-sheet-subtitle">ROBOTICS CLASS ${this.escapeHtml(termTitlePart)} ${this.escapeHtml(branchTitlePart)}</div>
+            <input type="text" class="rs-inline-input rs-sheet-day-input" value="${this.escapeHtml(sheetDayVal)}" ${readonlyAttr}
+              title="Click to edit day title"
+              onchange="app.updateRollSheetField('${dayTitleKey}', this.value)" />
+            <input type="text" class="rs-inline-input rs-sheet-sub-input" value="${this.escapeHtml(sheetSubVal)}" ${readonlyAttr}
+              title="Click to edit sheet title"
+              onchange="app.updateRollSheetField('${subTitleKey}', this.value)" />
           </div>
           ${sessionTablesHtml}
         </div>
@@ -1669,6 +1734,43 @@ class AttendanceApp {
     }
   }
 
+  updateRollSheetField(fieldKey, value) {
+    if (!this.checkAdminPermission('edit Student List headers, times, or dates')) return;
+    if (window.storageManager && typeof window.storageManager.saveRollSheetField === 'function') {
+      window.storageManager.saveRollSheetField(fieldKey, value);
+      this.showToast('Saved', 'Updated roll sheet details.', 'success');
+    }
+  }
+
+  updateRollSheetStudentField(studentId, field, value) {
+    if (!this.checkAdminPermission('edit student details in the Student List')) return;
+    if (!window.storageManager || !studentId) return;
+    const cleanVal = String(value || '').trim();
+    if (field === 'name' && !cleanVal) {
+      this.showToast('Name Required', 'Student name cannot be empty.', 'warning');
+      this.render11WeekMatrix();
+      return;
+    }
+    const updateObj = {};
+    if (field === 'name') updateObj.name = cleanVal.toUpperCase();
+    else if (field === 'class') updateObj.class = cleanVal;
+    else if (field === 'session') updateObj.session = cleanVal;
+    else if (field === 'duration') updateObj.duration = cleanVal || '1h30mn';
+
+    const res = window.storageManager.updateStudentProfile(studentId, updateObj);
+    if (res && res.success) {
+      this.playSound('scan');
+      this.showToast('Updated!', `Saved ${field === 'class' ? 'level' : field} for ${res.student.name}.`, 'success');
+      if (field === 'session' || field === 'name' || field === 'class') {
+        this.render11WeekMatrix();
+      }
+      this.renderStudentTable();
+      this.renderQuickStudentTiles();
+      this.renderStats();
+      this.renderAnalyticsDashboard();
+    }
+  }
+
   saveMatrixRemark(studentId, remarkText) {
     if (!this.checkAdminPermission('edit student remarks')) return;
     if (window.storageManager && typeof window.storageManager.saveMatrixRemark === 'function') {
@@ -1679,10 +1781,28 @@ class AttendanceApp {
   printRollSheet() {
     const rollContainer = document.getElementById('rollSheetContainer');
     if (!rollContainer) return;
-    // Sync current input values into value attributes so printed HTML preserves typed remarks
-    rollContainer.querySelectorAll('.rs-remark-input').forEach(inp => {
-      inp.setAttribute('value', inp.value || '');
+    // Clone and convert interactive inputs/selects into clean static text for crisp printing
+    const clone = rollContainer.cloneNode(true);
+    clone.querySelectorAll('.no-print').forEach(el => el.remove());
+    const origInputs = rollContainer.querySelectorAll('input');
+    const cloneInputs = clone.querySelectorAll('input');
+    cloneInputs.forEach((inp, i) => {
+      const val = (origInputs[i] && origInputs[i].value) || inp.getAttribute('value') || '';
+      const span = document.createElement('div');
+      span.className = inp.className.replace('rs-inline-input', '').trim();
+      span.textContent = val;
+      inp.replaceWith(span);
     });
+    const origSelects = rollContainer.querySelectorAll('select.rs-level-select');
+    const cloneSelects = clone.querySelectorAll('select.rs-level-select');
+    cloneSelects.forEach((sel, i) => {
+      const orig = origSelects[i];
+      const label = orig && orig.selectedOptions && orig.selectedOptions[0] ? orig.selectedOptions[0].textContent : sel.value;
+      const span = document.createElement('div');
+      span.textContent = label;
+      sel.replaceWith(span);
+    });
+
     const printWin = window.open('', '_blank');
     if (!printWin) {
       this.showToast('Popup Blocked', 'Please allow popups to print the Student List roll sheet.', 'warning');
@@ -1696,15 +1816,14 @@ class AttendanceApp {
         .rs-paper-sheet { page-break-after: always; padding: 0; margin-bottom: 16px; }
         .rs-paper-sheet:last-child { page-break-after: auto; }
         .rs-sheet-title-box { border: 1.5px solid #1e293b; border-bottom: none; text-align: center; padding: 8px 12px; background: #ffffff; }
-        .rs-sheet-day { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: #0f172a; }
-        .rs-sheet-subtitle { font-size: 13px; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; margin-top: 2px; }
+        .rs-sheet-day-input { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: #0f172a; }
+        .rs-sheet-sub-input { font-size: 13px; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; margin-top: 2px; }
         .rs-table-block { margin-bottom: 20px; }
-        .rs-table-block:first-of-type { margin-top: 0; }
         .rs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .rs-table th, .rs-table td { border: 1px solid #1e293b; text-align: center; vertical-align: middle; padding: 4px 3px; font-size: 11px; }
         .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; }
-        .rs-slot-time { font-size: 12px; font-weight: 800; }
-        .rs-slot-sub { font-size: 11px; font-weight: 800; margin-top: 2px; }
+        .rs-slot-time-input { font-size: 12px; font-weight: 800; }
+        .rs-slot-sub-input { font-size: 11px; font-weight: 800; margin-top: 2px; }
         .rs-sess-head, .rs-date-head { background: #9ab3ce !important; color: #0f172a !important; font-weight: 700; font-size: 10.5px; }
         .rs-ul { text-decoration: underline; }
         .rs-col-no { width: 28px; font-weight: 800; background: #f1f5f9 !important; }
@@ -1716,9 +1835,8 @@ class AttendanceApp {
         .rs-check { font-size: 17px; font-weight: 900; color: #1e293b; }
         .rs-mark-late { color: #b45309; font-weight: 900; }
         .rs-mark-makeup { color: #1d4ed8; font-weight: 900; }
-        .rs-col-remark { width: 92px; background: #f8fafc !important; }
-        .rs-remark-input { width: 100%; border: none; background: transparent; text-align: center; font-size: 10.5px; font-weight: 600; color: #0f172a; }
-      </style></head><body>${rollContainer.innerHTML}<script>window.onload=function(){window.print();};</script></body></html>`);
+        .rs-col-remark { width: 92px; background: #f8fafc !important; font-size: 10.5px; font-weight: 600; }
+      </style></head><body>${clone.innerHTML}<script>window.onload=function(){window.print();};</script></body></html>`);
     printWin.document.close();
   }
 

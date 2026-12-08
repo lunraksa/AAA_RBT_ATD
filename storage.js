@@ -1081,10 +1081,18 @@ class StorageManager {
         if (overrides && typeof overrides === 'object') {
           const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
           const storedRemarks = this.getMatrixRemarks();
+          const storedRsCfg = this.getRollSheetConfig();
           let hasUpdates = false;
           let hasRemarkUpdates = false;
+          let hasRsCfgUpdates = false;
           Object.values(overrides).forEach(item => {
-            if (item && item.studentId && item.date === '__REMARK__') {
+            if (item && item.studentId === '__RS__' && item.date) {
+              const val = String(item.status || '');
+              if ((storedRsCfg[item.date] || '') !== val) {
+                if (val) storedRsCfg[item.date] = val; else delete storedRsCfg[item.date];
+                hasRsCfgUpdates = true;
+              }
+            } else if (item && item.studentId && item.date === '__REMARK__') {
               const cid = String(item.studentId).trim().toUpperCase();
               const val = String(item.status || '').trim();
               if ((storedRemarks[cid] || '') !== val) {
@@ -1102,7 +1110,10 @@ class StorageManager {
           if (hasRemarkUpdates) {
             try { localStorage.setItem('face_attendance_matrix_remarks', JSON.stringify(storedRemarks)); } catch (e) { }
           }
-          if (hasUpdates || hasRemarkUpdates) {
+          if (hasRsCfgUpdates) {
+            try { localStorage.setItem('face_attendance_rollsheet_config', JSON.stringify(storedRsCfg)); } catch (e) { }
+          }
+          if (hasUpdates || hasRemarkUpdates || hasRsCfgUpdates) {
             if (hasUpdates) localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
             if (window.app && typeof window.app.onRealtimeSync === 'function') {
               window.app.onRealtimeSync('matrix');
@@ -1749,6 +1760,40 @@ class StorageManager {
           studentId: cleanId,
           date: '__REMARK__',
           status: cleanText,
+          updatedAt: Date.now()
+        }).catch(() => { });
+      } catch (e) { }
+    }
+  }
+
+  // Custom editable labels/times/dates/titles for the Student List Roll Sheet (synced to RTDB)
+  getRollSheetConfig() {
+    try {
+      return JSON.parse(localStorage.getItem('face_attendance_rollsheet_config')) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  saveRollSheetField(fieldKey, value) {
+    if (!fieldKey) return;
+    const safeKey = String(fieldKey).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const cfg = this.getRollSheetConfig();
+    const cleanVal = String(value || '').trim();
+    if (cleanVal) {
+      cfg[safeKey] = cleanVal;
+    } else {
+      delete cfg[safeKey];
+    }
+    try {
+      localStorage.setItem('face_attendance_rollsheet_config', JSON.stringify(cfg));
+    } catch (e) { }
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('matrix_overrides/RS_' + safeKey).set({
+          studentId: '__RS__',
+          date: safeKey,
+          status: cleanVal || ' ',
           updatedAt: Date.now()
         }).catch(() => { });
       } catch (e) { }
