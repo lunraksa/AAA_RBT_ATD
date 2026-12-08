@@ -11214,7 +11214,7 @@ body,
 
 .rs-table {
   width: 100%;
-  min-width: 1240px;
+  min-width: 1160px;
   border-collapse: collapse;
   font-family: Arial, 'Inter', sans-serif;
   background: #ffffff;
@@ -11296,14 +11296,14 @@ body,
 }
 
 .rs-col-name {
-  min-width: 220px;
-  width: 235px;
+  min-width: 235px;
+  width: 250px;
   background: #f8fafc;
   font-size: 0.78rem;
   font-weight: 800;
   color: #0f172a;
-  padding: 0.25rem 0.45rem;
-  text-align: center;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
   letter-spacing: 0.01em;
 }
 
@@ -11314,17 +11314,6 @@ body,
   font-size: 0.72rem;
   font-weight: 800;
   color: #0f172a;
-  padding: 0.2rem 0.2rem;
-  white-space: nowrap;
-}
-
-.rs-col-dur {
-  width: 70px;
-  min-width: 68px;
-  background: #dfd8e0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: #1e293b;
   padding: 0.2rem 0.2rem;
   white-space: nowrap;
 }
@@ -11483,7 +11472,8 @@ body,
   font-weight: 800;
   color: #0f172a;
   text-transform: uppercase;
-  padding: 4px 4px;
+  text-align: left;
+  padding: 4px 6px;
 }
 
 .rs-level-select {
