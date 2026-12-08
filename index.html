@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_add_session_list">
+  <link rel="stylesheet" href="styles.css?v=20261208_clean_matrix_bar">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -680,30 +680,31 @@
         <!-- TAB 2: STUDENT LIST ATTENDANCE MATRIX -->
         <section id="matrix-pane" class="tab-pane">
           <div class="pro-card">
-            <div class="pro-card-header">
+            <div class="pro-card-header rs-matrix-header">
               <h3>Student List Attendance Matrix</h3>
-              <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:0.4rem;">
-                  <label style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Branch:</label>
+              <div class="rs-toolbar-controls">
+                <div class="rs-toolbar-field">
+                  <label>Branch:</label>
                   <select id="matrixBranchFilter" class="form-select" style="font-weight:600;">
                     <option value="all">All Branches</option>
                   </select>
                 </div>
-                <div style="display:flex; align-items:center; gap:0.4rem;">
-                  <label style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Day Switch:</label>
+                <div class="rs-toolbar-field">
+                  <label>Day Switch:</label>
                   <select id="weekendDayFilter" class="form-select" style="font-weight:600;">
                     <option value="all">All Days (Sat & Sun)</option>
                     <option value="saturday">Saturdays Only</option>
                     <option value="sunday">Sundays Only</option>
                   </select>
                 </div>
-                <div style="display:flex; align-items:center; gap:0.4rem;">
-                  <label style="font-size:0.8rem; color:var(--text-secondary);">Start Date:</label>
+                <div class="rs-toolbar-field">
+                  <label>Start Date:</label>
                   <input type="date" id="matrixStartDatePicker" class="form-input" />
                 </div>
-                <button id="addRollSheetSessionBtn" type="button" class="btn btn-primary" onclick="app.openAddRollSheetSessionModal()">+ Add Session List</button>
-                <button id="printRollSheetBtn" type="button" class="btn btn-secondary" onclick="app.printRollSheet()">Print Sheet</button>
-                <button id="export11WeekCsvBtn" class="btn btn-success">Export Matrix (CSV)</button>
+                <div class="rs-toolbar-actions">
+                  <button id="addRollSheetSessionBtn" type="button" class="btn btn-primary rs-btn-add-session" onclick="app.openAddRollSheetSessionModal()">+ Add Session List</button>
+                  <button id="printRollSheetBtn" type="button" class="btn btn-secondary rs-btn-print-sheet" onclick="app.printRollSheet()">Print Sheet</button>
+                </div>
               </div>
             </div>
 
@@ -2752,11 +2753,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_add_session_list"></script>
+  <script src="firebase-client.js?v=20261208_clean_matrix_bar"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_add_session_list"></script>
-  <script src="app.js?v=20261208_add_session_list"></script>
+  <script src="storage.js?v=20261208_clean_matrix_bar"></script>
+  <script src="app.js?v=20261208_clean_matrix_bar"></script>
 </body>
 
 </html>
