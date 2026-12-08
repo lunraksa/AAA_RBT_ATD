@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_rollsheet_lines">
+  <link rel="stylesheet" href="styles.css?v=20261208_add_session_list">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -701,7 +701,8 @@
                   <label style="font-size:0.8rem; color:var(--text-secondary);">Start Date:</label>
                   <input type="date" id="matrixStartDatePicker" class="form-input" />
                 </div>
-                <button id="printRollSheetBtn" type="button" class="btn btn-primary" onclick="app.printRollSheet()">Print Sheet</button>
+                <button id="addRollSheetSessionBtn" type="button" class="btn btn-primary" onclick="app.openAddRollSheetSessionModal()">+ Add Session List</button>
+                <button id="printRollSheetBtn" type="button" class="btn btn-secondary" onclick="app.printRollSheet()">Print Sheet</button>
                 <button id="export11WeekCsvBtn" class="btn btn-success">Export Matrix (CSV)</button>
               </div>
             </div>
@@ -2636,6 +2637,106 @@
       </div>
     </div>
 
+    <!-- ADD CUSTOM ROLL-SHEET SESSION LIST MODAL (e.g. 3:30PM - 5:00PM) -->
+    <div id="addRollSheetSessionModal" class="modal-overlay">
+      <div class="modal-card" style="max-width:440px;">
+        <div class="modal-header" style="background:linear-gradient(135deg,#0f172a,#1e293b);">
+          <h3 style="font-size:1rem; color:#ffffff; margin:0;">Add New Session Student List</h3>
+          <button type="button" class="btn btn-secondary"
+            style="padding:0.25rem 0.5rem; color:#ffffff; background:transparent; border:none;"
+            onclick="document.getElementById('addRollSheetSessionModal').classList.remove('active');">✕</button>
+        </div>
+        <form id="addRollSheetSessionForm" onsubmit="app.handleAddRollSheetSession(event)">
+          <div class="modal-body" style="display:flex; flex-direction:column; gap:0.8rem;">
+            <div class="form-group">
+              <label for="rsNewSessionTime">Session Time Title *</label>
+              <input type="text" id="rsNewSessionTime" class="form-input" placeholder="e.g. 3:30PM - 5:00PM" required />
+            </div>
+            <div class="form-group">
+              <label for="rsNewSessionSub">Subtitle / Level Label</label>
+              <input type="text" id="rsNewSessionSub" class="form-input" value="ALL LEVELS" placeholder="e.g. ALL LEVELS" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+              <div class="form-group">
+                <label for="rsNewSessionDay">Schedule Day *</label>
+                <select id="rsNewSessionDay" class="form-select" required>
+                  <option value="saturday">Saturday</option>
+                  <option value="sunday">Sunday</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="rsNewSessionBranch">Branch</label>
+                <select id="rsNewSessionBranch" class="form-select">
+                  <option value="all">All Branches</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+            <button type="button" class="btn btn-secondary"
+              onclick="document.getElementById('addRollSheetSessionModal').classList.remove('active');">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create Session List</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- QUICK ADD / ASSIGN STUDENT TO ROLL-SHEET SESSION MODAL -->
+    <div id="quickAddRollStudentModal" class="modal-overlay">
+      <div class="modal-card" style="max-width:460px;">
+        <div class="modal-header" style="background:linear-gradient(135deg,#0f172a,#1e293b);">
+          <h3 id="quickAddRollStudentTitle" style="font-size:1rem; color:#ffffff; margin:0;">Add Student to Session</h3>
+          <button type="button" class="btn btn-secondary"
+            style="padding:0.25rem 0.5rem; color:#ffffff; background:transparent; border:none;"
+            onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');">✕</button>
+        </div>
+        <form id="quickAddRollStudentForm" onsubmit="app.handleQuickAddRollStudent(event)">
+          <input type="hidden" id="qaRollSessionKey" value="" />
+          <input type="hidden" id="qaRollDay" value="saturday" />
+          <input type="hidden" id="qaRollBranchDefault" value="Funmall" />
+          <div class="modal-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div class="form-group">
+              <label for="qaExistingStudentSelect">Option 1: Move Existing Student into this List</label>
+              <select id="qaExistingStudentSelect" class="form-select">
+                <option value="">-- Select an existing student (optional) --</option>
+              </select>
+            </div>
+            <div style="text-align:center; font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase;">— OR Create New Student —</div>
+            <div class="form-group">
+              <label for="qaNewStudentName">New Student Full Name</label>
+              <input type="text" id="qaNewStudentName" class="form-input" placeholder="e.g. SOK DARA" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+              <div class="form-group">
+                <label for="qaNewStudentLevel">Level / Program</label>
+                <select id="qaNewStudentLevel" class="form-select">
+                  <option value="Level 01">Level 01</option>
+                  <option value="Level 02">Level 02</option>
+                  <option value="Level 03">Level 03</option>
+                  <option value="Level 04">Level 04</option>
+                  <option value="Level 05">Level 05</option>
+                  <option value="Level 06">Level 06</option>
+                  <option value="3D">3D</option>
+                  <option value="AI">AI</option>
+                  <option value="HTML">HTML</option>
+                  <option value="Python">Python</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="qaNewStudentBranch">Branch</label>
+                <select id="qaNewStudentBranch" class="form-select"></select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+            <button type="button" class="btn btn-secondary"
+              onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add to List</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Toast Layer -->
     <div id="toastContainer" class="toast-container"></div>
 
@@ -2651,11 +2752,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_rollsheet_lines"></script>
+  <script src="firebase-client.js?v=20261208_add_session_list"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_rollsheet_lines"></script>
-  <script src="app.js?v=20261208_rollsheet_lines"></script>
+  <script src="storage.js?v=20261208_add_session_list"></script>
+  <script src="app.js?v=20261208_add_session_list"></script>
 </body>
 
 </html>

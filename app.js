@@ -1527,19 +1527,42 @@ class AttendanceApp {
     let totalPresentStudents = 0;
     const sheetsHtml = [];
 
+    const customLists = window.storageManager.getCustomRollSheetSessions ? window.storageManager.getCustomRollSheetSessions() : [];
+    const customListByKey = new Map();
+    customLists.forEach(item => {
+      if (item && item.sessionKey) {
+        customListByKey.set(`${String(item.day || 'saturday').toLowerCase()}__${String(item.sessionKey).toLowerCase()}`, item);
+      }
+    });
+
+    // Keep #regSession dropdown synced with any newly created custom session times (e.g. 3:30PM - 5:00PM)
+    this.syncCustomSessionsIntoDropdowns();
+
     daysToRender.forEach(dayKey => {
       const { sessions, matrixData } = window.storageManager.get11WeekMatrix(startDate, dayKey, branchFilter);
-      if (matrixData.length === 0) return;
+      const dayCustomLists = customLists.filter(item =>
+        String(item.day || 'saturday').toLowerCase() === dayKey &&
+        (branchFilter === 'all' || !item.branch || item.branch === 'all' || String(item.branch).toLowerCase() === String(branchFilter).toLowerCase())
+      );
+      if (matrixData.length === 0 && dayCustomLists.length === 0) return;
 
       totalStudentsRendered += matrixData.length;
       totalPresentStudents += matrixData.filter(r => r.presentCount > 0).length;
 
-      // Group rows by student's Session (Session 1, Session 2, ...)
+      // Group rows by student's Session (Session 1, Session 2, ... or custom "3:30PM - 5:00PM")
       const groupsMap = new Map();
       matrixData.forEach(row => {
         const sessKey = String((row.student && row.student.session) || 'Session 1').trim();
         if (!groupsMap.has(sessKey)) groupsMap.set(sessKey, []);
         groupsMap.get(sessKey).push(row);
+      });
+
+      // Ensure every custom session list for this day/branch appears even if it starts empty!
+      dayCustomLists.forEach(item => {
+        const matchKey = Array.from(groupsMap.keys()).find(k => k.toLowerCase() === String(item.sessionKey).toLowerCase());
+        if (!matchKey) {
+          groupsMap.set(item.sessionKey, []);
+        }
       });
 
       const sortedGroups = Array.from(groupsMap.entries()).sort((a, b) => {
@@ -1554,9 +1577,12 @@ class AttendanceApp {
       const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
 
       const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+        const customObj = customListByKey.get(`${dayKey}__${String(sessKey).toLowerCase()}`) || null;
         const meta = getSessionSlotMeta(sessKey);
         const timeFieldKey = `time_${meta.safeSessKey}`;
         const subFieldKey = `sub_${meta.safeSessKey}`;
+        const displayTitle = (rsCfg[timeFieldKey] && rsCfg[timeFieldKey].trim()) || (customObj && customObj.timeTitle) || meta.title;
+        const displaySub = (rsCfg[subFieldKey] && rsCfg[subFieldKey].trim()) || (customObj && customObj.subtitle) || meta.sub;
 
         const sessionNumHeaders = sessions.map((s, idx) => {
           const isToday = s.date === todayStr;
@@ -1647,6 +1673,20 @@ class AttendanceApp {
         }).join('');
 
         const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
+        const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const finalBodyHtml = rows.length > 0
+          ? bodyRowsHtml
+          : `<tr><td colspan="${sessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
+
+        const adminActionsHtml = this.isAdmin ? `
+          <div class="rs-block-actions no-print">
+            <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', '${dayKey}')">
+              + Add Student to ${this.escapeHtml(displayTitle)}
+            </button>
+            ${customObj ? `<button type="button" class="rs-action-pill danger" onclick="app.removeCustomRollSheetSession('${customObj.id}')">Remove List</button>` : ''}
+          </div>
+        ` : '';
 
         return `
           <div class="rs-table-block">
@@ -1662,10 +1702,10 @@ class AttendanceApp {
                 <thead>
                   <tr>
                     <th colspan="3" rowspan="2" class="rs-gold-header rs-sticky-head">
-                      <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(meta.title)}" ${readonlyAttr}
+                      <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(displayTitle)}" ${readonlyAttr}
                         title="Click to edit session time"
                         onchange="app.updateRollSheetField('${timeFieldKey}', this.value)" />
-                      <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(meta.sub)}" ${readonlyAttr}
+                      <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(displaySub)}" ${readonlyAttr}
                         title="Click to edit session subtitle"
                         onchange="app.updateRollSheetField('${subFieldKey}', this.value)" />
                     </th>
@@ -1677,10 +1717,11 @@ class AttendanceApp {
                   </tr>
                 </thead>
                 <tbody>
-                  ${bodyRowsHtml}
+                  ${finalBodyHtml}
                 </tbody>
               </table>
             </div>
+            ${adminActionsHtml}
           </div>
         `;
       }).join('');
@@ -1783,6 +1824,176 @@ class AttendanceApp {
     if (window.storageManager && typeof window.storageManager.saveMatrixRemark === 'function') {
       window.storageManager.saveMatrixRemark(studentId, remarkText);
     }
+  }
+
+  syncCustomSessionsIntoDropdowns() {
+    if (!window.storageManager || typeof window.storageManager.getCustomRollSheetSessions !== 'function') return;
+    const customLists = window.storageManager.getCustomRollSheetSessions();
+    const regSession = document.getElementById('regSession');
+    if (!regSession) return;
+    const existing = new Set(Array.from(regSession.options).map(o => o.value.toLowerCase()));
+    customLists.forEach(item => {
+      if (item && item.sessionKey && !existing.has(item.sessionKey.toLowerCase())) {
+        const opt = document.createElement('option');
+        opt.value = item.sessionKey;
+        opt.textContent = item.timeTitle || item.sessionKey;
+        regSession.appendChild(opt);
+        existing.add(item.sessionKey.toLowerCase());
+      }
+    });
+  }
+
+  openAddRollSheetSessionModal() {
+    if (!this.checkAdminPermission('create a new session student list')) return;
+    const modal = document.getElementById('addRollSheetSessionModal');
+    const timeInp = document.getElementById('rsNewSessionTime');
+    const subInp = document.getElementById('rsNewSessionSub');
+    const daySel = document.getElementById('rsNewSessionDay');
+    const branchSel = document.getElementById('rsNewSessionBranch');
+    if (!modal) return;
+
+    if (timeInp) timeInp.value = '';
+    if (subInp) subInp.value = 'ALL LEVELS';
+    const curDay = document.getElementById('weekendDayFilter')?.value || 'saturday';
+    if (daySel) daySel.value = curDay === 'sunday' ? 'sunday' : 'saturday';
+
+    if (branchSel && window.storageManager) {
+      const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+      const curBranch = document.getElementById('matrixBranchFilter')?.value || 'all';
+      branchSel.innerHTML = `<option value="all">All Branches</option>` +
+        branches.map(b => `<option value="${this.escapeHtml(b)}">${this.escapeHtml(b)}</option>`).join('');
+      branchSel.value = branches.includes(curBranch) ? curBranch : 'all';
+    }
+
+    modal.classList.add('active');
+    if (timeInp) setTimeout(() => timeInp.focus(), 60);
+  }
+
+  handleAddRollSheetSession(e) {
+    if (e) e.preventDefault();
+    if (!this.checkAdminPermission('create a new session student list')) return;
+    const timeTitle = document.getElementById('rsNewSessionTime')?.value.trim() || '';
+    const subtitle = document.getElementById('rsNewSessionSub')?.value.trim() || 'ALL LEVELS';
+    const day = document.getElementById('rsNewSessionDay')?.value || 'saturday';
+    const branch = document.getElementById('rsNewSessionBranch')?.value || 'all';
+
+    if (!timeTitle) {
+      this.showToast('Session Time Required', 'Please enter a session time (e.g. 3:30PM - 5:00PM).', 'warning');
+      return;
+    }
+
+    const res = window.storageManager.addCustomRollSheetSession({ timeTitle, subtitle, day, branch });
+    if (!res || !res.success) {
+      this.showToast('Notice', (res && res.error) || 'Could not create session list.', 'warning');
+      return;
+    }
+
+    document.getElementById('addRollSheetSessionModal')?.classList.remove('active');
+    // Ensure active Day filter shows the newly created session list
+    const dayFilterEl = document.getElementById('weekendDayFilter');
+    if (dayFilterEl && dayFilterEl.value !== 'all' && dayFilterEl.value !== day) {
+      dayFilterEl.value = day;
+    }
+    this.syncCustomSessionsIntoDropdowns();
+    this.render11WeekMatrix();
+    this.playSound('success');
+    this.showToast('Session List Added!', `Created "${timeTitle.toUpperCase()}" (${day.toUpperCase()}). Click "+ Add Student" to add students!`, 'success');
+  }
+
+  removeCustomRollSheetSession(listId) {
+    if (!this.checkAdminPermission('remove a custom session list')) return;
+    if (!confirm('Remove this custom session list? (Students themselves are not deleted.)')) return;
+    window.storageManager.deleteCustomRollSheetSession(listId);
+    this.render11WeekMatrix();
+    this.showToast('List Removed', 'Custom session list removed.', 'info');
+  }
+
+  openQuickAddRollStudentModal(sessionKey, displayTitle, dayKey) {
+    if (!this.checkAdminPermission('add students to a session list')) return;
+    const modal = document.getElementById('quickAddRollStudentModal');
+    if (!modal || !window.storageManager) return;
+
+    const titleEl = document.getElementById('quickAddRollStudentTitle');
+    if (titleEl) titleEl.textContent = `Add Student → ${displayTitle} (${String(dayKey || 'saturday').toUpperCase()})`;
+
+    const sessInp = document.getElementById('qaRollSessionKey');
+    const dayInp = document.getElementById('qaRollDay');
+    const nameInp = document.getElementById('qaNewStudentName');
+    const existingSel = document.getElementById('qaExistingStudentSelect');
+    const branchSel = document.getElementById('qaNewStudentBranch');
+
+    if (sessInp) sessInp.value = sessionKey;
+    if (dayInp) dayInp.value = dayKey === 'sunday' ? 'Sunday' : 'Saturday';
+    if (nameInp) nameInp.value = '';
+
+    const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const activeBranch = document.getElementById('matrixBranchFilter')?.value || 'all';
+    if (branchSel) {
+      branchSel.innerHTML = branches.map(b => `<option value="${this.escapeHtml(b)}">${this.escapeHtml(b)}</option>`).join('');
+      branchSel.value = branches.includes(activeBranch) ? activeBranch : (branches[0] || 'Funmall');
+    }
+
+    if (existingSel) {
+      const allStudents = window.storageManager.getStudents() || [];
+      existingSel.innerHTML = `<option value="">-- Select an existing student (optional) --</option>` +
+        allStudents.map(s => `<option value="${this.escapeHtml(s.id)}">${this.escapeHtml(s.name)} (${this.escapeHtml(s.id)} • ${this.escapeHtml(s.branch || 'Funmall')} • ${this.escapeHtml(s.session || 'Session 1')})</option>`).join('');
+      existingSel.value = '';
+    }
+
+    modal.classList.add('active');
+    if (nameInp) setTimeout(() => nameInp.focus(), 60);
+  }
+
+  handleQuickAddRollStudent(e) {
+    if (e) e.preventDefault();
+    if (!this.checkAdminPermission('add students to a session list')) return;
+    if (!window.storageManager) return;
+
+    const sessionKey = document.getElementById('qaRollSessionKey')?.value || 'Session 1';
+    const deptDay = document.getElementById('qaRollDay')?.value || 'Saturday';
+    const existingId = document.getElementById('qaExistingStudentSelect')?.value || '';
+    const newName = (document.getElementById('qaNewStudentName')?.value || '').trim().toUpperCase();
+    const newLevel = document.getElementById('qaNewStudentLevel')?.value || 'Level 01';
+    const newBranch = document.getElementById('qaNewStudentBranch')?.value || 'Funmall';
+
+    if (!existingId && !newName) {
+      this.showToast('Student Required', 'Select an existing student OR type a new student name.', 'warning');
+      return;
+    }
+
+    if (existingId) {
+      const res = window.storageManager.updateStudentProfile(existingId, {
+        session: sessionKey,
+        department: deptDay
+      });
+      if (res && res.success) {
+        this.showToast('Student Assigned!', `Moved ${res.student.name} to ${sessionKey} (${deptDay}).`, 'success');
+      }
+    }
+
+    if (newName) {
+      const newId = this.getNextUniqueStudentId();
+      const studentData = {
+        id: newId,
+        name: newName,
+        branch: newBranch,
+        class: newLevel,
+        session: sessionKey,
+        department: deptDay,
+        email: `${newId.toLowerCase()}@school.edu`,
+        photo: 'assets/default_robot_avatar.svg'
+      };
+      window.storageManager.saveStudent(studentData);
+      this.showToast('Student Added!', `${newName} added to ${sessionKey} (${deptDay}) and synced to Firebase & Firestore.`, 'success');
+    }
+
+    document.getElementById('quickAddRollStudentModal')?.classList.remove('active');
+    this.playSound('success');
+    this.render11WeekMatrix();
+    this.renderStudentTable();
+    this.renderQuickStudentTiles();
+    this.renderStats();
+    this.renderAnalyticsDashboard();
   }
 
   printRollSheet() {

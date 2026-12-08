@@ -1086,7 +1086,19 @@ class StorageManager {
           let hasRemarkUpdates = false;
           let hasRsCfgUpdates = false;
           Object.values(overrides).forEach(item => {
-            if (item && item.studentId === '__RS__' && item.date) {
+            if (item && item.studentId === '__RS_LISTS__' && item.date === '__LISTS__' && item.status) {
+              try {
+                const parsedLists = JSON.parse(item.status);
+                if (Array.isArray(parsedLists)) {
+                  const curStr = localStorage.getItem('face_attendance_custom_rollsheets') || '[]';
+                  const nextStr = JSON.stringify(parsedLists);
+                  if (curStr !== nextStr) {
+                    localStorage.setItem('face_attendance_custom_rollsheets', nextStr);
+                    hasRsCfgUpdates = true;
+                  }
+                }
+              } catch (e) { }
+            } else if (item && item.studentId === '__RS__' && item.date) {
               const val = String(item.status || '');
               if ((storedRsCfg[item.date] || '') !== val) {
                 if (val) storedRsCfg[item.date] = val; else delete storedRsCfg[item.date];
@@ -1798,6 +1810,71 @@ class StorageManager {
         }).catch(() => { });
       } catch (e) { }
     }
+  }
+
+  // Custom Student List Session Tables (e.g. "3:30PM - 5:00PM", synced to Firebase RTDB)
+  getCustomRollSheetSessions() {
+    try {
+      const list = JSON.parse(localStorage.getItem('face_attendance_custom_rollsheets'));
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveCustomRollSheetSessions(list) {
+    const clean = Array.isArray(list) ? list : [];
+    try {
+      localStorage.setItem('face_attendance_custom_rollsheets', JSON.stringify(clean));
+    } catch (e) { }
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('matrix_overrides/RS_CUSTOM_LISTS').set({
+          studentId: '__RS_LISTS__',
+          date: '__LISTS__',
+          status: JSON.stringify(clean),
+          updatedAt: Date.now()
+        }).catch(() => { });
+      } catch (e) { }
+    }
+    return clean;
+  }
+
+  addCustomRollSheetSession({ timeTitle, subtitle = 'ALL LEVELS', day = 'saturday', branch = 'all' }) {
+    const cleanTitle = String(timeTitle || '').trim();
+    if (!cleanTitle) return { success: false, error: 'Session time is required.' };
+    const cleanSub = String(subtitle || 'ALL LEVELS').trim() || 'ALL LEVELS';
+    const cleanDay = String(day || 'saturday').toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
+    const cleanBranch = String(branch || 'all').trim() || 'all';
+    const list = this.getCustomRollSheetSessions();
+    const sessionKey = cleanTitle;
+    const exists = list.find(item =>
+      String(item.sessionKey || '').toLowerCase() === sessionKey.toLowerCase() &&
+      String(item.day || '').toLowerCase() === cleanDay &&
+      String(item.branch || 'all').toLowerCase() === cleanBranch.toLowerCase()
+    );
+    if (exists) {
+      return { success: false, error: `"${cleanTitle}" already exists for this day/branch.` };
+    }
+    const newEntry = {
+      id: 'RSLIST-' + Date.now(),
+      sessionKey,
+      timeTitle: cleanTitle.toUpperCase(),
+      subtitle: cleanSub.toUpperCase(),
+      day: cleanDay,
+      branch: cleanBranch,
+      createdAt: new Date().toISOString()
+    };
+    list.push(newEntry);
+    this.saveCustomRollSheetSessions(list);
+    return { success: true, item: newEntry };
+  }
+
+  deleteCustomRollSheetSession(listId) {
+    const list = this.getCustomRollSheetSessions();
+    const next = list.filter(item => item.id !== listId);
+    this.saveCustomRollSheetSessions(next);
+    return { success: true };
   }
 
   syncWith11WeekMatrix(studentId, dateStr, status) {

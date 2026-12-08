@@ -11524,6 +11524,50 @@ body,
   color: #1e293b;
 }
 
+.rs-empty-row {
+  padding: 1rem 0.75rem !important;
+  font-size: 0.78rem;
+  color: #64748b;
+  background: #f8fafc;
+}
+
+.rs-block-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+}
+
+.rs-action-pill {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rs-action-pill:hover {
+  background: #eef2ff;
+  border-color: #4b5efa;
+  color: #3446ea;
+}
+
+.rs-action-pill.danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.rs-action-pill.danger:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
 @media (max-width: 768px) {
   .rs-paper-sheet {
     padding: 0.55rem 0.5rem 0.75rem;
