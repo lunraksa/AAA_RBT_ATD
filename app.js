@@ -10401,11 +10401,7 @@ class AttendanceApp {
             </div>
           </div>
         </div>
-      ` : `
-        <div class="ha-readonly-notice">
-          <strong>Managed by Head Administrator LUN RAKSA:</strong> Only Head Administrator <b>LUN RAKSA</b> can view live admin presence, add or remove administrators, change roles, or suspend accounts.
-        </div>
-      `;
+      ` : '';
 
       bodyHtml = `
         ${headAdminBannerHtml}
