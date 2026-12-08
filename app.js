@@ -2604,24 +2604,10 @@ class AttendanceApp {
       });
     }
 
-    const countPill = document.getElementById('rosterCountPill');
-    if (countPill) {
-      countPill.textContent = `${students.length} ${students.length === 1 ? 'Student' : 'Students'}`;
-    }
-
     if (students.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No student records found matching search or selected filters.</td></tr>`;
-      const tableWrapEmpty = tbody.closest('.table-responsive');
-      let mobEmpty = document.getElementById('mobileStudentCardsList');
-      if (!mobEmpty && tableWrapEmpty && tableWrapEmpty.parentNode) {
-        mobEmpty = document.createElement('div');
-        mobEmpty.id = 'mobileStudentCardsList';
-        mobEmpty.className = 'mobile-student-cards';
-        tableWrapEmpty.parentNode.insertBefore(mobEmpty, tableWrapEmpty.nextSibling);
-      }
-      if (mobEmpty) {
-        mobEmpty.innerHTML = `<div class="m-student-empty">No student records found matching your search or branch filter.</div>`;
-      }
+      const mobEmpty = document.getElementById('mobileStudentCardsList');
+      if (mobEmpty) mobEmpty.innerHTML = `<div style="text-align:center; padding:1.5rem; font-size:0.78rem; color:#94a3b8;">No student records found.</div>`;
       return;
     }
 
@@ -2699,7 +2685,7 @@ class AttendanceApp {
       `;
     }).join('');
 
-    // Render unified Mobile-Style Student Cards (shown cleanly on both Desktop and Mobile)
+    // Render clean native Mobile Student Cards list (strictly shown on <= 768px via CSS)
     const tableWrap = tbody.closest('.table-responsive');
     if (tableWrap && tableWrap.parentNode) {
       let mobList = document.getElementById('mobileStudentCardsList');
@@ -2710,50 +2696,28 @@ class AttendanceApp {
         tableWrap.parentNode.insertBefore(mobList, tableWrap.nextSibling);
       }
       mobList.innerHTML = students.map(s => {
-        const cls = s.class || 'AI';
-        const clsStyle = cls === 'AI' ? 'background:#dcfce7; color:#15803d;' :
-          cls === '3D' ? 'background:#e0f2fe; color:#0369a1;' :
-            cls === 'HTML' ? 'background:#f3e8ff; color:#7e22ce;' :
-              cls === 'Python' ? 'background:#fef3c7; color:#b45309;' :
-                /level\s*0?1/i.test(cls) ? 'background:#e0e7ff; color:#4338ca;' :
-                  /level\s*0?2/i.test(cls) ? 'background:#ccfbf1; color:#0f766e;' :
-                    /level\s*0?3/i.test(cls) ? 'background:#ecfccb; color:#365314;' :
-                      /level\s*0?4/i.test(cls) ? 'background:#ffe4e6; color:#be123c;' :
-                        /level\s*0?5/i.test(cls) ? 'background:#fae8ff; color:#86198f;' :
-                          'background:#f1f5f9; color:#475569;';
         const safeId = this.escapeHtml(s.id || '');
         const safeName = this.escapeHtml(s.name || '');
         const safeBranch = this.escapeHtml(s.branch || 'Funmall');
-        const safeCls = this.escapeHtml(cls);
-        const safeDay = this.escapeHtml(s.department || 'Saturday');
-        const isSun = String(s.department || '').toLowerCase() === 'sunday';
+        const safeCls = this.escapeHtml(s.class || 'AI');
         const safePhoto = this.escapeHtml(s.photo || 'assets/default_robot_avatar.svg');
         const safeIdJs = String(s.id || '').replace(/['\\]/g, '');
         return `
           <div class="m-student-row">
-            <div class="m-student-left" onclick="${this.isAdmin ? `app.editStudentProfile('${safeIdJs}')` : `app.viewStudentProfileReadOnly('${safeIdJs}')`}" title="${this.isAdmin ? 'Click to edit Student Profile' : 'Click to view Student Details'} (${safeId})">
+            <div class="m-student-left" onclick="${this.isAdmin ? `app.editStudentProfile('${safeIdJs}')` : `app.viewStudentProfileReadOnly('${safeIdJs}')`}">
               <img class="m-student-avatar" src="${safePhoto}" alt="${safeName}" onerror="this.src='assets/default_robot_avatar.svg'" />
               <div class="m-student-meta">
                 <div class="m-student-name">${safeName}</div>
-                <div class="m-student-tags">
-                  <span class="m-tag-id">${safeId}</span>
-                  <span class="m-tag-branch">${safeBranch}</span>
-                  <span class="m-tag-level" style="${clsStyle}">${safeCls}</span>
-                  <span class="m-tag-day ${isSun ? 'sun' : 'sat'}">${safeDay}</span>
-                </div>
+                <div class="m-student-sub">${safeId} • ${safeBranch} • ${safeCls}</div>
               </div>
             </div>
             <div class="m-student-actions">
-              <button type="button" class="m-act-logbook" onclick="app.openStudentLogbook('${safeIdJs}')" title="Open Student Logbook">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                <span>Logbook</span>
-              </button>
               ${this.isAdmin ? `
-                <button type="button" class="m-act-edit" onclick="app.editStudentProfile('${safeIdJs}')" title="Edit Student">
+                <button type="button" class="m-act-edit" onclick="app.editStudentProfile('${safeIdJs}')">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   <span>Edit</span>
                 </button>
-                <button type="button" class="m-act-del" onclick="app.deleteStudent('${safeIdJs}')" title="Delete Student">
+                <button type="button" class="m-act-del" onclick="app.deleteStudent('${safeIdJs}')">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   <span>Delete</span>
                 </button>
