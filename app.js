@@ -1439,15 +1439,14 @@ class AttendanceApp {
     }
   }
 
-  // Render 11-Week Saturday & Sunday Matrix Table
+  // Render 11-Session Official Printed Roll-Sheet Style Matrix (Grouped by Day & Session Time Slot)
   render11WeekMatrix() {
-    const headerRow = document.getElementById('matrixHeaderRow');
-    const tbody = document.getElementById('matrixTableBody');
+    const rollContainer = document.getElementById('rollSheetContainer');
     const startDateInput = document.getElementById('matrixStartDatePicker');
     const dayFilterSelect = document.getElementById('weekendDayFilter');
     const branchFilterSelect = document.getElementById('matrixBranchFilter');
 
-    if (!headerRow || !tbody || !window.storageManager) return;
+    if (!rollContainer || !window.storageManager) return;
 
     const termData = window.storageManager.getTermControl();
     const now = new Date();
@@ -1462,70 +1461,182 @@ class AttendanceApp {
     const startDate = (startDateInput && startDateInput.value) ? startDateInput.value : termStartDate;
     const dayFilter = dayFilterSelect ? dayFilterSelect.value : 'all';
     const branchFilter = branchFilterSelect ? branchFilterSelect.value : 'all';
-    const { sessions, matrixData } = window.storageManager.get11WeekMatrix(startDate, dayFilter, branchFilter);
-
     const currentWeekNum = termData ? termData.currentWeek : window.storageManager.calculateCurrentWeek(startDate, 11);
+    const remarksMap = window.storageManager.getMatrixRemarks ? window.storageManager.getMatrixRemarks() : {};
 
-    // Build Header Row with Current Week & Today Highlights
-    headerRow.innerHTML = `
-      <th class="sticky-col">Student Name & ID</th>
-      ${sessions.map(s => {
-      const isCurrentWeek = s.week === currentWeekNum;
-      const isToday = s.date === todayStr;
-      const thBg = isToday
-        ? 'background:rgba(37,99,235,0.18); border-top:3px solid #2563eb;'
-        : isCurrentWeek
-          ? 'background:rgba(56,189,248,0.1); border-top:3px solid #38bdf8;'
-          : '';
-      const badgeStyle = isToday
-        ? 'background:#16a34a; color:#fff; font-weight:700;'
-        : isCurrentWeek
-          ? 'background:#2563eb; color:#fff; font-weight:700;'
-          : '';
-      return `
-          <th style="${thBg}">
-            <span class="week-badge-header" style="${badgeStyle}">
-              ${s.dayLabel}${isToday ? ' (Today)' : isCurrentWeek ? ' (Current)' : ''}
-            </span>
-            <div style="font-size:0.75rem; margin-top:0.2rem; ${isToday || isCurrentWeek ? 'font-weight:700; color:#2563eb;' : ''}">${s.date.slice(5)}</div>
-          </th>
-        `;
-    }).join('')}
-      <th>Total P</th>
-      <th>Rate</th>
-    `;
+    const formatRollDate = (isoDate) => {
+      if (!isoDate) return '';
+      const parts = String(isoDate).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return isoDate;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const yy = String(parts[0]).slice(-2);
+      return `${parts[2]}-${months[(parts[1] - 1) % 12]}-${yy}`;
+    };
 
-    // Build Student Rows
-    if (matrixData.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="${sessions.length + 3}" style="text-align:center; padding:2rem;">No students found for this branch and day filter.</td></tr>`;
-      return;
-    }
+    const getSessionSlotMeta = (sessionKey) => {
+      const clean = String(sessionKey || 'Session 1').trim();
+      const numMatch = clean.match(/\d+/);
+      const num = numMatch ? parseInt(numMatch[0], 10) : 99;
+      const slots = {
+        1: { title: '8:30AM - 10:00AM', sub: 'ALL LEVELS' },
+        2: { title: '10:00AM - 11:30AM', sub: 'ALL LEVELS' },
+        3: { title: '1:30PM - 3:00PM', sub: 'ALL LEVELS' },
+        4: { title: '3:00PM - 4:30PM', sub: 'ALL LEVELS' },
+        5: { title: 'SESSION 5', sub: 'ALL LEVELS' },
+        6: { title: 'SESSION 6', sub: 'ALL LEVELS' }
+      };
+      return {
+        order: num,
+        title: (slots[num] && slots[num].title) || clean.toUpperCase(),
+        sub: (slots[num] && slots[num].sub) || 'ALL LEVELS'
+      };
+    };
 
-    tbody.innerHTML = matrixData.map(row => {
-      const cellsHtml = row.sessionStatuses.map(sess => {
-        const letter = sess.status === 'present' ? 'P' : sess.status === 'late' ? 'L' : sess.status === 'makeup' ? 'M' : 'A';
-        const btnDisabled = !this.isAdmin ? 'disabled style="pointer-events:none; cursor:default; opacity:0.9;"' : '';
+    const rawTermName = (termData && termData.currentTerm) ? String(termData.currentTerm).replace(/\(.*?\)/g, '').trim() : 'TERM 1 2026';
+    const yearStr = String(startDate).slice(0, 4) || String(now.getFullYear());
+    const termTitlePart = rawTermName.toUpperCase().includes(yearStr) ? rawTermName.toUpperCase() : `${rawTermName.toUpperCase()} ${yearStr}`;
+    const branchTitlePart = branchFilter && branchFilter !== 'all' ? branchFilter.toUpperCase() : 'ALL BRANCHES';
+
+    const daysToRender = dayFilter === 'saturday'
+      ? ['saturday']
+      : dayFilter === 'sunday'
+        ? ['sunday']
+        : ['saturday', 'sunday'];
+
+    let totalStudentsRendered = 0;
+    let totalPresentStudents = 0;
+    const sheetsHtml = [];
+
+    daysToRender.forEach(dayKey => {
+      const { sessions, matrixData } = window.storageManager.get11WeekMatrix(startDate, dayKey, branchFilter);
+      if (matrixData.length === 0) return;
+
+      totalStudentsRendered += matrixData.length;
+      totalPresentStudents += matrixData.filter(r => r.presentCount > 0).length;
+
+      // Group rows by student's Session (Session 1, Session 2, ...)
+      const groupsMap = new Map();
+      matrixData.forEach(row => {
+        const sessKey = String((row.student && row.student.session) || 'Session 1').trim();
+        if (!groupsMap.has(sessKey)) groupsMap.set(sessKey, []);
+        groupsMap.get(sessKey).push(row);
+      });
+
+      const sortedGroups = Array.from(groupsMap.entries()).sort((a, b) => {
+        const ma = getSessionSlotMeta(a[0]);
+        const mb = getSessionSlotMeta(b[0]);
+        return ma.order - mb.order || a[0].localeCompare(b[0]);
+      });
+
+      const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+        const meta = getSessionSlotMeta(sessKey);
+
+        const sessionNumHeaders = sessions.map((s, idx) => {
+          const isToday = s.date === todayStr;
+          const isCur = s.week === currentWeekNum;
+          const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+          return `<th class="rs-sess-head${cls}"><span class="rs-ul">session ${idx + 1}</span></th>`;
+        }).join('');
+
+        const sessionDateHeaders = sessions.map(s => {
+          const isToday = s.date === todayStr;
+          const isCur = s.week === currentWeekNum;
+          const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+          return `<th class="rs-date-head${cls}"><span class="rs-ul">${formatRollDate(s.date)}</span></th>`;
+        }).join('');
+
+        const bodyRowsHtml = rows.map((row, idx) => {
+          const st = row.student;
+          const levelText = window.storageManager.normalizeStudentLevel
+            ? window.storageManager.normalizeStudentLevel(st.class).toUpperCase()
+            : String(st.class || 'ALL LEVELS').toUpperCase();
+          const remarkVal = remarksMap[String(st.id || '').trim().toUpperCase()] || '';
+          const safeId = this.escapeHtml(st.id || '');
+          const safeName = this.escapeHtml(st.name || '');
+          const safeRemark = this.escapeHtml(remarkVal);
+          const readonlyAttr = !this.isAdmin ? 'readonly' : '';
+
+          const cellsHtml = row.sessionStatuses.map(sess => {
+            const mark = sess.status === 'present'
+              ? '<span class="rs-check">✓</span>'
+              : sess.status === 'late'
+                ? '<span class="rs-mark-late">L</span>'
+                : sess.status === 'makeup'
+                  ? '<span class="rs-mark-makeup">M</span>'
+                  : '';
+            const btnDisabled = !this.isAdmin ? 'disabled' : '';
+            const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
+            return `
+              <td class="rs-att-cell rs-st-${sess.status}">
+                <button type="button" class="rs-cell-btn" ${btnDisabled}
+                  title="${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})"
+                  onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${mark}</button>
+              </td>
+            `;
+          }).join('');
+
+          return `
+            <tr>
+              <td class="rs-col-no rs-sticky-no">${idx + 1}</td>
+              <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')} • ${this.escapeHtml(levelText)}">${safeName}</td>
+              <td class="rs-col-level">${this.escapeHtml(levelText)}</td>
+              <td class="rs-col-dur">1h30mn</td>
+              ${cellsHtml}
+              <td class="rs-col-remark">
+                <input type="text" class="rs-remark-input" value="${safeRemark}" ${readonlyAttr}
+                  aria-label="Remark for ${safeName}"
+                  onchange="app.saveMatrixRemark('${safeId}', this.value)" />
+              </td>
+            </tr>
+          `;
+        }).join('');
+
         return `
-          <td>
-            <button class="matrix-cell-btn ${sess.status}" ${btnDisabled} title="${sess.status === 'makeup' ? 'Makeup Class' : sess.status}${!this.isAdmin ? ' (Read Only)' : ''}" onclick="app.toggleMatrixCell('${row.student.id}', '${sess.sessionDate}', '${sess.status}')">
-              ${letter}
-            </button>
-          </td>
+          <div class="rs-table-block">
+            <div class="rs-table-scroll">
+              <table class="rs-table">
+                <thead>
+                  <tr>
+                    <th colspan="4" rowspan="2" class="rs-gold-header rs-sticky-head">
+                      <div class="rs-slot-time">${this.escapeHtml(meta.title)}</div>
+                      <div class="rs-slot-sub">${this.escapeHtml(meta.sub)}</div>
+                    </th>
+                    ${sessionNumHeaders}
+                    <th rowspan="2" class="rs-gold-header rs-remark-header">REMARK</th>
+                  </tr>
+                  <tr>
+                    ${sessionDateHeaders}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bodyRowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
         `;
       }).join('');
 
-      return `
-        <tr>
-          <td class="sticky-col">
-            <div style="font-weight:600; color:var(--text-primary);">${row.student.name}</div>
-            <div style="font-size:0.725rem; color:var(--text-secondary);">${row.student.id} • ${row.student.branch || 'Funmall'} • ${row.student.class}</div>
-          </td>
-          ${cellsHtml}
-          <td style="font-weight:700; color:var(--accent-green);">${row.presentCount}/${row.totalSessions}</td>
-          <td style="font-weight:700; color:var(--accent-cyan);">${row.rate}%</td>
-        </tr>
+      sheetsHtml.push(`
+        <div class="rs-paper-sheet">
+          <div class="rs-sheet-title-box">
+            <div class="rs-sheet-day">${dayKey.toUpperCase()}</div>
+            <div class="rs-sheet-subtitle">ROBOTICS CLASS ${this.escapeHtml(termTitlePart)} ${this.escapeHtml(branchTitlePart)}</div>
+          </div>
+          ${sessionTablesHtml}
+        </div>
+      `);
+    });
+
+    if (sheetsHtml.length === 0) {
+      rollContainer.innerHTML = `
+        <div class="rs-paper-sheet" style="text-align:center; padding:2.5rem 1rem; color:#64748b; font-weight:600;">
+          No students found for this branch and day filter.
+        </div>
       `;
-    }).join('');
+    } else {
+      rollContainer.innerHTML = sheetsHtml.join('');
+    }
 
     // Render live Attendance Summary card beneath matrix (shown cleanly on mobile)
     const matrixPane = document.getElementById('matrix-pane');
@@ -1537,8 +1648,8 @@ class AttendanceApp {
         sumCard.className = 'mobile-matrix-summary';
         matrixPane.appendChild(sumCard);
       }
-      const totalSt = matrixData.length;
-      const presentSt = matrixData.filter(r => r.presentCount > 0).length;
+      const totalSt = totalStudentsRendered;
+      const presentSt = totalPresentStudents;
       const absentSt = Math.max(0, totalSt - presentSt);
       sumCard.innerHTML = `
         <div class="m-sum-icon">
@@ -1556,6 +1667,59 @@ class AttendanceApp {
         </div>
       `;
     }
+  }
+
+  saveMatrixRemark(studentId, remarkText) {
+    if (!this.checkAdminPermission('edit student remarks')) return;
+    if (window.storageManager && typeof window.storageManager.saveMatrixRemark === 'function') {
+      window.storageManager.saveMatrixRemark(studentId, remarkText);
+    }
+  }
+
+  printRollSheet() {
+    const rollContainer = document.getElementById('rollSheetContainer');
+    if (!rollContainer) return;
+    // Sync current input values into value attributes so printed HTML preserves typed remarks
+    rollContainer.querySelectorAll('.rs-remark-input').forEach(inp => {
+      inp.setAttribute('value', inp.value || '');
+    });
+    const printWin = window.open('', '_blank');
+    if (!printWin) {
+      this.showToast('Popup Blocked', 'Please allow popups to print the Student List roll sheet.', 'warning');
+      return;
+    }
+    printWin.document.write(`<!DOCTYPE html>
+      <html><head><meta charset="utf-8"><title>Student Attendance Roll Sheet</title>
+      <style>
+        @page { size: landscape; margin: 10mm; }
+        body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; background: #fff; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .rs-paper-sheet { page-break-after: always; padding: 0; margin-bottom: 16px; }
+        .rs-paper-sheet:last-child { page-break-after: auto; }
+        .rs-sheet-title-box { border: 1.5px solid #1e293b; border-bottom: none; text-align: center; padding: 8px 12px; background: #ffffff; }
+        .rs-sheet-day { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: #0f172a; }
+        .rs-sheet-subtitle { font-size: 13px; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; margin-top: 2px; }
+        .rs-table-block { margin-bottom: 20px; }
+        .rs-table-block:first-of-type { margin-top: 0; }
+        .rs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .rs-table th, .rs-table td { border: 1px solid #1e293b; text-align: center; vertical-align: middle; padding: 4px 3px; font-size: 11px; }
+        .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; }
+        .rs-slot-time { font-size: 12px; font-weight: 800; }
+        .rs-slot-sub { font-size: 11px; font-weight: 800; margin-top: 2px; }
+        .rs-sess-head, .rs-date-head { background: #9ab3ce !important; color: #0f172a !important; font-weight: 700; font-size: 10.5px; }
+        .rs-ul { text-decoration: underline; }
+        .rs-col-no { width: 28px; font-weight: 800; background: #f1f5f9 !important; }
+        .rs-col-name { width: 165px; font-weight: 800; text-align: center; background: #f8fafc !important; }
+        .rs-col-level { width: 72px; font-weight: 800; font-size: 10px; background: #c9d3df !important; }
+        .rs-col-dur { width: 58px; font-weight: 800; font-size: 10px; background: #dfd8e0 !important; }
+        .rs-att-cell { height: 30px; background: #eef2f6 !important; }
+        .rs-cell-btn { width: 100%; height: 100%; border: none; background: transparent; font-size: 16px; font-weight: 800; color: #1e293b; }
+        .rs-check { font-size: 17px; font-weight: 900; color: #1e293b; }
+        .rs-mark-late { color: #b45309; font-weight: 900; }
+        .rs-mark-makeup { color: #1d4ed8; font-weight: 900; }
+        .rs-col-remark { width: 92px; background: #f8fafc !important; }
+        .rs-remark-input { width: 100%; border: none; background: transparent; text-align: center; font-size: 10.5px; font-weight: 600; color: #0f172a; }
+      </style></head><body>${rollContainer.innerHTML}<script>window.onload=function(){window.print();};</script></body></html>`);
+    printWin.document.close();
   }
 
   toggleMatrixCell(studentId, dateStr, currentStatus) {

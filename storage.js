@@ -1080,9 +1080,18 @@ class StorageManager {
       window.firebaseClient.onMatrixChange(overrides => {
         if (overrides && typeof overrides === 'object') {
           const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
+          const storedRemarks = this.getMatrixRemarks();
           let hasUpdates = false;
+          let hasRemarkUpdates = false;
           Object.values(overrides).forEach(item => {
-            if (item && item.studentId && item.date && item.status) {
+            if (item && item.studentId && item.date === '__REMARK__') {
+              const cid = String(item.studentId).trim().toUpperCase();
+              const val = String(item.status || '').trim();
+              if ((storedRemarks[cid] || '') !== val) {
+                if (val) storedRemarks[cid] = val; else delete storedRemarks[cid];
+                hasRemarkUpdates = true;
+              }
+            } else if (item && item.studentId && item.date && item.status) {
               if (!storedMatrix[item.studentId]) storedMatrix[item.studentId] = {};
               if (storedMatrix[item.studentId][item.date] !== item.status) {
                 storedMatrix[item.studentId][item.date] = item.status;
@@ -1090,8 +1099,11 @@ class StorageManager {
               }
             }
           });
-          if (hasUpdates) {
-            localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
+          if (hasRemarkUpdates) {
+            try { localStorage.setItem('face_attendance_matrix_remarks', JSON.stringify(storedRemarks)); } catch (e) { }
+          }
+          if (hasUpdates || hasRemarkUpdates) {
+            if (hasUpdates) localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
             if (window.app && typeof window.app.onRealtimeSync === 'function') {
               window.app.onRealtimeSync('matrix');
             }
@@ -1707,6 +1719,39 @@ class StorageManager {
     localStorage.setItem('face_attendance_11week', JSON.stringify(storedMatrix));
     if (window.firebaseClient) {
       window.firebaseClient.saveMatrixCell(studentId, dateStr, newStatus);
+    }
+  }
+
+  getMatrixRemarks() {
+    try {
+      return JSON.parse(localStorage.getItem('face_attendance_matrix_remarks')) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  saveMatrixRemark(studentId, remarkText) {
+    if (!studentId) return;
+    const cleanId = String(studentId).trim().toUpperCase();
+    const remarks = this.getMatrixRemarks();
+    const cleanText = String(remarkText || '').trim();
+    if (cleanText) {
+      remarks[cleanId] = cleanText;
+    } else {
+      delete remarks[cleanId];
+    }
+    try {
+      localStorage.setItem('face_attendance_matrix_remarks', JSON.stringify(remarks));
+    } catch (e) { }
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('matrix_overrides/REMARK_' + cleanId).set({
+          studentId: cleanId,
+          date: '__REMARK__',
+          status: cleanText,
+          updatedAt: Date.now()
+        }).catch(() => { });
+      } catch (e) { }
     }
   }
 

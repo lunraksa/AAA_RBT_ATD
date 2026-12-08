@@ -11152,3 +11152,331 @@ body,
 .matrix-title-icon {
   display: none;
 }
+
+/* ============================================================
+   OFFICIAL PRINTED ROLL-SHEET STYLE (STUDENT LIST TAB)
+   Matches AAA Robotics 11-Session Gold & Steel-Blue Sheet
+   ============================================================ */
+.rollsheet-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.rs-paper-sheet {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 1rem 1rem 1.25rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.rs-sheet-title-box {
+  border: 1.5px solid #1e293b;
+  border-bottom: none;
+  background: #ffffff;
+  text-align: center;
+  padding: 0.55rem 0.85rem;
+}
+
+.rs-sheet-day {
+  font-family: Arial, 'Inter', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.rs-sheet-subtitle {
+  font-family: Arial, 'Inter', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #0f172a;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.rs-table-block {
+  margin-bottom: 1.35rem;
+}
+
+.rs-table-block:last-child {
+  margin-bottom: 0;
+}
+
+.rs-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rs-table {
+  width: 100%;
+  min-width: 1060px;
+  border-collapse: collapse;
+  font-family: Arial, 'Inter', sans-serif;
+  background: #ffffff;
+}
+
+.rs-table th,
+.rs-table td {
+  border: 1px solid #1e293b;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.rs-gold-header {
+  background: #e5ca22;
+  color: #111827;
+  font-weight: 800;
+  padding: 0.5rem 0.65rem;
+}
+
+.rs-slot-time {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.rs-slot-sub {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  margin-top: 2px;
+}
+
+.rs-remark-header {
+  width: 112px;
+  min-width: 104px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.rs-sess-head,
+.rs-date-head {
+  background: #9ab3ce;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 0.34rem 0.25rem;
+  white-space: nowrap;
+}
+
+.rs-sess-head {
+  border-bottom-color: #64748b;
+}
+
+.rs-th-current {
+  background: #8aa8c9;
+}
+
+.rs-th-today {
+  background: #7c9fc5;
+  box-shadow: inset 0 3px 0 #1d4ed8;
+}
+
+.rs-ul {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rs-col-no {
+  width: 38px;
+  min-width: 38px;
+  background: #f1f5f9;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 0.4rem 0.25rem;
+}
+
+.rs-col-name {
+  min-width: 175px;
+  max-width: 230px;
+  background: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 0.4rem 0.6rem;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.rs-col-level {
+  width: 84px;
+  min-width: 78px;
+  background: #c9d3df;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 0.35rem 0.3rem;
+  white-space: nowrap;
+}
+
+.rs-col-dur {
+  width: 66px;
+  min-width: 62px;
+  background: #dfd8e0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #1e293b;
+  padding: 0.35rem 0.25rem;
+  white-space: nowrap;
+}
+
+.rs-att-cell {
+  width: 66px;
+  min-width: 62px;
+  height: 38px;
+  padding: 0 !important;
+  background: #eff3f7;
+  transition: background 0.14s ease;
+}
+
+.rs-att-cell:hover {
+  background: #dfe9f5;
+}
+
+.rs-att-cell.rs-st-present {
+  background: #eef6f0;
+}
+
+.rs-att-cell.rs-st-late {
+  background: #fef9e7;
+}
+
+.rs-att-cell.rs-st-makeup {
+  background: #eff6ff;
+}
+
+.rs-cell-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 38px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: Arial, 'Inter', sans-serif;
+}
+
+.rs-cell-btn:disabled {
+  cursor: default;
+}
+
+.rs-check {
+  color: #166534;
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rs-mark-late {
+  color: #b45309;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.rs-mark-makeup {
+  color: #1d4ed8;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.rs-col-remark {
+  min-width: 108px;
+  width: 112px;
+  padding: 0 !important;
+  background: #f8fafc;
+}
+
+.rs-remark-input {
+  width: 100%;
+  height: 38px;
+  border: none;
+  background: transparent;
+  padding: 0 0.45rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #0f172a;
+  text-align: center;
+  outline: none;
+}
+
+.rs-remark-input:focus {
+  background: #fefce8;
+}
+
+@media (max-width: 768px) {
+  .rs-paper-sheet {
+    padding: 0.55rem 0.5rem 0.75rem;
+    border-radius: 12px;
+  }
+
+  .rs-sheet-day,
+  .rs-sheet-subtitle {
+    font-size: 0.72rem;
+  }
+
+  .rs-table {
+    min-width: 880px;
+  }
+
+  .rs-col-no {
+    width: 30px;
+    min-width: 30px;
+    font-size: 0.7rem;
+  }
+
+  .rs-col-name {
+    min-width: 132px;
+    font-size: 0.7rem;
+    padding: 0.35rem 0.4rem;
+  }
+
+  .rs-sticky-no {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+  }
+
+  .rs-sticky-name {
+    position: sticky;
+    left: 30px;
+    z-index: 3;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.08);
+  }
+
+  .rs-col-level,
+  .rs-col-dur {
+    font-size: 0.64rem;
+    min-width: 58px;
+  }
+
+  .rs-sess-head,
+  .rs-date-head {
+    font-size: 0.64rem;
+    padding: 0.28rem 0.2rem;
+  }
+
+  .rs-att-cell {
+    min-width: 52px;
+    height: 34px;
+  }
+
+  .rs-cell-btn,
+  .rs-remark-input {
+    min-height: 34px;
+    height: 34px;
+  }
+
+  .rs-check {
+    font-size: 1.15rem;
+  }
+}

@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261205_fix_students_quota">
+  <link rel="stylesheet" href="styles.css?v=20261208_rollsheet_design">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -701,18 +701,21 @@
                   <label style="font-size:0.8rem; color:var(--text-secondary);">Start Date:</label>
                   <input type="date" id="matrixStartDatePicker" class="form-input" value="2026-08-01" />
                 </div>
+                <button id="printRollSheetBtn" type="button" class="btn btn-primary" onclick="app.printRollSheet()">Print Sheet</button>
                 <button id="export11WeekCsvBtn" class="btn btn-success">Export Matrix (CSV)</button>
               </div>
             </div>
 
             <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:1rem;">
-              Click any cell to toggle status: <span style="color:#15803d; font-weight:700;">P = Present</span> • <span
+              Click any session cell to mark attendance: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
                 style="color:#b45309; font-weight:700;">L = Late</span> • <span
-                style="color:#94a3b8; font-weight:700;">A =
-                Absent</span>
+                style="color:#2563eb; font-weight:700;">M = Makeup</span> • <span
+                style="color:#64748b; font-weight:700;">Blank = Absent</span>
             </p>
 
-            <div class="matrix-wrapper">
+            <div id="rollSheetContainer" class="rollsheet-container"></div>
+
+            <div class="matrix-wrapper" style="display:none;">
               <table class="matrix-table">
                 <thead>
                   <tr id="matrixHeaderRow"></tr>
@@ -2648,11 +2651,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261205_fix_students_quota"></script>
+  <script src="firebase-client.js?v=20261208_rollsheet_design"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261205_fix_students_quota"></script>
-  <script src="app.js?v=20261205_fix_students_quota"></script>
+  <script src="storage.js?v=20261208_rollsheet_design"></script>
+  <script src="app.js?v=20261208_rollsheet_design"></script>
 </body>
 
 </html>
