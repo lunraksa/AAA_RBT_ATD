@@ -2605,7 +2605,7 @@ class AttendanceApp {
     }
 
     if (students.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">No student records found matching search or selected filters.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No student records found matching search or selected filters.</td></tr>`;
       const mobEmpty = document.getElementById('mobileStudentCardsList');
       if (mobEmpty) mobEmpty.innerHTML = `<div style="text-align:center; padding:1.5rem; font-size:0.78rem; color:#94a3b8;">No student records found.</div>`;
       return;
@@ -2651,19 +2651,6 @@ class AttendanceApp {
             <span class="dash-trend-badge" style="${clsBadgeClass} font-size:0.75rem; padding:0.25rem 0.6rem;">
               ${safeCls}
             </span>
-          </td>
-          <td>
-            ${this.isAdmin ? `
-              <select class="session-select-inline" onchange="app.updateStudentSession('${safeIdJs}', this.value)" title="Change Session for ${safeName}">
-                ${Array.from({ length: 11 }, (_, i) => `Session ${i + 1}`).map(sess => `
-                  <option value="${sess}" ${currentSession === sess ? 'selected' : ''}>${sess}</option>
-                `).join('')}
-              </select>
-            ` : `
-              <span class="session-badge">
-                ${safeSess}
-              </span>
-            `}
           </td>
           <td>
             <span style="font-weight:700; font-size:0.825rem; ${dayColor}">
