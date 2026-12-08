@@ -2215,7 +2215,7 @@ class AttendanceApp {
       const nowTs = Date.now();
       if (nowTs - this.lastScanTime > 3000) {
         this.playSound('alert');
-        this.showToast('Check-in Closed!', 'Check-ins are only permitted between 8:30 AM and 5:00 PM.', 'warning');
+        this.showToast('Check-in Closed!', `Check-ins are only permitted between ${res.allowedHours || 'configured class hours'}.`, 'warning');
         this.lastScanTime = nowTs;
       }
     } else {
@@ -6439,27 +6439,36 @@ class AttendanceApp {
   }
 
   // Automatic Class Finish & Report Generation Engine (Saturday & Sunday)
-  // When class finishes on study days, automatically sets missing students to Absent
-  // and auto-generates the daily attendance report for that specific day (Saturday or Sunday).
+  // When 24-hour check-in is active, auto-finalizes at end of day (23:55);
+  // when custom check-in hours are enforced, finalizes after close time.
+  getAutoFinishCutoffMinutes() {
+    const prefs = window.storageManager ? window.storageManager.getSystemPreferences() : {};
+    if (prefs.enforceCheckinHours === true && window.storageManager && window.storageManager.parseTimeToMinutes) {
+      return window.storageManager.parseTimeToMinutes(prefs.checkinEndTime, 23 * 60 + 55);
+    }
+    return 23 * 60 + 55; // 11:55 PM for 24-hour Saturday & Sunday check-in
+  }
+
   initAutoClassFinishEngine() {
-    // 1. Check immediately on app load if today is a study day and past class end time (5:00 PM)
+    // 1. Check immediately on app load if today is a study day and past end-of-day cutoff
     setTimeout(() => {
       this.checkAndExecuteAutoClassFinish(false);
     }, 1500);
 
-    // 2. High-precision background ticker: triggers at 5:00 PM (17:00) on Saturday or Sunday
+    // 2. High-precision background ticker: triggers at end-of-day cutoff on Saturday or Sunday
     let lastAutoTriggerDate = '';
     setInterval(() => {
       const now = new Date();
       const todayStr = now.toISOString().split('T')[0];
       const dayOfWeek = now.getDay(); // 0: Sun, 6: Sat
       const isStudyDay = (dayOfWeek === 0 || dayOfWeek === 6);
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      const cutoffMin = this.getAutoFinishCutoffMinutes();
 
-      // When clock reaches 5:00 PM (17:00) on Saturday or Sunday
-      if (isStudyDay && now.getHours() >= 17 && lastAutoTriggerDate !== todayStr) {
+      if (isStudyDay && currentMin >= cutoffMin && lastAutoTriggerDate !== todayStr) {
         lastAutoTriggerDate = todayStr;
         const studyDay = (dayOfWeek === 0) ? 'Sunday' : 'Saturday';
-        console.log(`[Auto Class Finish Engine] 5:00 PM reached! Automatically finalizing ${studyDay} class session & generating report...`);
+        console.log(`[Auto Class Finish Engine] Cutoff reached! Automatically finalizing ${studyDay} class session & generating report...`);
         this.finishClassSession(false, studyDay, todayStr);
       }
     }, 15000); // Check every 15 seconds
@@ -6474,8 +6483,9 @@ class AttendanceApp {
     // Only applies to study days (Saturday and Sunday)
     if (dayOfWeek !== 0 && dayOfWeek !== 6) return;
 
-    // Check if current time is past class finish time (5:00 PM / 17:00)
-    if (now.getHours() < 17) return;
+    // Check if current time is past end-of-day cutoff (11:55 PM in 24h mode)
+    const currentMin = now.getHours() * 60 + now.getMinutes();
+    if (currentMin < this.getAutoFinishCutoffMinutes()) return;
 
     const studyDay = (dayOfWeek === 0) ? 'Sunday' : 'Saturday';
 
@@ -9964,6 +9974,18 @@ class AttendanceApp {
       if (sideTitle) sideTitle.textContent = prefs.brandShortName;
     }
 
+    // 2b. Update Check-In Hours Badge dynamically (24h Sat & Sun vs custom window)
+    const hoursBadge = document.getElementById('checkinHoursBadge');
+    if (hoursBadge) {
+      const weekendOnly = prefs.weekendOnlyCheckin !== false;
+      if (prefs.enforceCheckinHours === true && window.storageManager.formatTime12h) {
+        const rangeStr = `${window.storageManager.formatTime12h(prefs.checkinStartTime || '08:30')} – ${window.storageManager.formatTime12h(prefs.checkinEndTime || '17:00')}`;
+        hoursBadge.textContent = weekendOnly ? `Sat & Sun: ${rangeStr}` : `Check-in Hours: ${rangeStr}`;
+      } else {
+        hoursBadge.textContent = weekendOnly ? 'Sat & Sun: Open 24 Hours' : 'Open 24 Hours (All Days)';
+      }
+    }
+
     // 2. Apply Default Check-in Branch on this device
     const checkinBranchEl = document.getElementById('checkinBranchSelect');
     if (checkinBranchEl && prefs.defaultBranch) {
@@ -10122,14 +10144,14 @@ class AttendanceApp {
                 <h4>Check-In Schedule &amp; Time Window</h4>
                 <p>Control which days and hours attendance check-in is allowed</p>
               </div>
-              <span class="dd-pill st-status-pill ${prefs.weekendOnlyCheckin !== false ? 'blue' : 'green'}"><span class="st-pill-dot"></span>${prefs.weekendOnlyCheckin !== false ? 'Weekend Only' : 'All Days Open'}</span>
+              <span class="dd-pill st-status-pill ${prefs.weekendOnlyCheckin !== false ? 'blue' : 'green'}"><span class="st-pill-dot"></span>${prefs.weekendOnlyCheckin !== false ? (prefs.enforceCheckinHours === true ? 'Weekend Only' : 'Sat & Sun · 24h') : (prefs.enforceCheckinHours === true ? 'All Days' : '24/7 Open')}</span>
             </div>
 
             <div class="st-card-body" style="display:flex; flex-direction:column; gap:0.85rem;">
               <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
                 <div class="st-row-text">
-                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Weekend-Only Check-In (Sat &amp; Sun)</div>
-                  <div style="font-size:0.73rem; color:#64748b;">Turn OFF to allow weekday makeup classes or testing</div>
+                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Weekend-Only Check-In (Sat &amp; Sun · 24h)</div>
+                  <div style="font-size:0.73rem; color:#64748b;">Check-in stays open 24 hours on Saturday &amp; Sunday (turn OFF for weekdays too)</div>
                 </div>
                 <input type="checkbox" class="st-checkbox" id="settingsWeekendOnlyToggle" ${prefs.weekendOnlyCheckin !== false ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
@@ -10137,10 +10159,10 @@ class AttendanceApp {
 
               <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
                 <div class="st-row-text">
-                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Enforce Class Check-In Hours</div>
-                  <div style="font-size:0.73rem; color:#64748b;">Lock check-in outside the open/close time window below</div>
+                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Restrict to Specific Hours (Disable for 24h)</div>
+                  <div style="font-size:0.73rem; color:#64748b;">OFF = 24-hour check-in all day. Turn ON only to lock check-in outside the time window below</div>
                 </div>
-                <input type="checkbox" class="st-checkbox" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-checkbox" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours === true ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
@@ -10150,14 +10172,14 @@ class AttendanceApp {
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
                   </span>
                   <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Open Time</label>
-                  <input type="time" id="settingsCheckinStart" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinStartTime || '08:30')}" />
+                  <input type="time" id="settingsCheckinStart" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinStartTime || '00:00')}" />
                 </div>
                 <div class="st-time-col">
                   <span class="st-time-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                   </span>
                   <label style="display:block; font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.3rem;">Close Time</label>
-                  <input type="time" id="settingsCheckinEnd" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinEndTime || '17:00')}" />
+                  <input type="time" id="settingsCheckinEnd" class="form-input st-time-input" value="${this.escapeHtml(prefs.checkinEndTime || '23:59')}" />
                 </div>
                 <div class="st-time-col">
                   <span class="st-time-icon" aria-hidden="true">
@@ -10783,9 +10805,9 @@ class AttendanceApp {
     if (!this.checkAdminPermission('update attendance rules')) return;
     if (!window.storageManager) return;
     const weekendOnly = document.getElementById('settingsWeekendOnlyToggle')?.checked !== false;
-    const enforceHours = document.getElementById('settingsEnforceHoursToggle')?.checked !== false;
-    const startTime = document.getElementById('settingsCheckinStart')?.value || '08:30';
-    const endTime = document.getElementById('settingsCheckinEnd')?.value || '17:00';
+    const enforceHours = document.getElementById('settingsEnforceHoursToggle')?.checked === true;
+    const startTime = document.getElementById('settingsCheckinStart')?.value || '00:00';
+    const endTime = document.getElementById('settingsCheckinEnd')?.value || '23:59';
     const lateMin = Math.max(1, parseInt(document.getElementById('settingsLateThreshold')?.value || '15', 10));
     const defaultBranch = document.getElementById('settingsDefaultBranch')?.value || 'auto';
     const soundEnabled = document.getElementById('settingsSoundToggle')?.checked !== false;
@@ -10796,6 +10818,7 @@ class AttendanceApp {
       enforceCheckinHours: enforceHours,
       checkinStartTime: startTime,
       checkinEndTime: endTime,
+      weekend24hMigrated: true,
       lateThresholdMin: lateMin,
       defaultBranch,
       soundEnabled,
@@ -10804,7 +10827,13 @@ class AttendanceApp {
     this.applySystemPreferences();
     this.renderSettingsTab();
     this.playSound('success');
-    this.showToast('Attendance Rules Saved', weekendOnly ? 'Weekend-only check-in active.' : 'Check-in enabled for all days.', 'success');
+    this.showToast(
+      'Attendance Rules Saved',
+      weekendOnly
+        ? (enforceHours ? `Sat & Sun check-in (${startTime} – ${endTime}) active.` : 'Saturday & Sunday 24-hour check-in active.')
+        : (enforceHours ? `All-days check-in (${startTime} – ${endTime}) active.` : '24/7 check-in active.'),
+      'success'
+    );
   }
 
   saveSecuritySettings() {

@@ -568,9 +568,10 @@ class StorageManager {
       soundEnabled: true,
       autoReport: true,
       weekendOnlyCheckin: true,
-      enforceCheckinHours: true,
-      checkinStartTime: '08:30',
-      checkinEndTime: '17:00',
+      enforceCheckinHours: false,
+      checkinStartTime: '00:00',
+      checkinEndTime: '23:59',
+      weekend24hMigrated: true,
       lateThresholdMin: 15,
       defaultBranch: 'auto',
       schoolName: 'AAA Robotics Attendance',
@@ -581,7 +582,25 @@ class StorageManager {
       telegramNotifyLate: true,
       telegramNotifyAutoReport: true
     };
-    return { ...defaults, ...(settings.preferences || {}) };
+    const saved = settings.preferences || {};
+    // One-time migration: upgrade legacy 08:30-17:00 lock to 24-hour Saturday & Sunday check-in
+    if (!saved.weekend24hMigrated) {
+      const migrated = {
+        ...defaults,
+        ...saved,
+        weekendOnlyCheckin: saved.weekendOnlyCheckin !== false,
+        enforceCheckinHours: false,
+        checkinStartTime: '00:00',
+        checkinEndTime: '23:59',
+        weekend24hMigrated: true
+      };
+      try {
+        settings.preferences = migrated;
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      } catch (e) { }
+      return migrated;
+    }
+    return { ...defaults, ...saved };
   }
 
   saveSystemPreferences(prefs) {
@@ -1773,32 +1792,32 @@ class StorageManager {
     }
   }
 
-  // Add Attendance Log (Enforces Saturday & Sunday Only + 8:30 AM - 5:00 PM Class Hours & 1 Check-in/day)
+  // Add Attendance Log (Saturday & Sunday 24-Hour Check-in by default + 1 Check-in/day)
   addLog(logEntry, skipTimeCheck = false) {
     const logs = this.getLogs();
 
-    // Validate Weekend Only & Configurable Class Hours unless skipTimeCheck is true
+    // Validate Weekend Only & Optional Class Hours unless skipTimeCheck is true
     if (!skipTimeCheck) {
       const prefs = this.getSystemPreferences();
       const logTime = logEntry.timestamp ? new Date(logEntry.timestamp) : new Date();
       const dayOfWeek = logTime.getDay(); // 0 = Sunday, 6 = Saturday
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-      // Weekend Only Rule (configurable in Settings)
+      // Weekend Only Rule (Saturday & Sunday open 24h by default)
       if (prefs.weekendOnlyCheckin !== false && dayOfWeek !== 0 && dayOfWeek !== 6) {
         return {
           success: false,
-          reason: `Check-in Locked: Attendance check-in is only permitted on Saturdays and Sundays. Today is ${dayNames[dayOfWeek]}.`,
+          reason: `Check-in Locked: Attendance check-in is only permitted on Saturdays and Sundays (24 hours). Today is ${dayNames[dayOfWeek]}.`,
           outsideWeekend: true,
           currentDay: dayNames[dayOfWeek]
         };
       }
 
-      // Configurable Class Hours Window (default 8:30 AM to 5:00 PM)
-      if (prefs.enforceCheckinHours !== false) {
+      // Optional Class Hours Window (OFF by default -> 24-hour check-in on Sat & Sun)
+      if (prefs.enforceCheckinHours === true) {
         const currentMin = logTime.getHours() * 60 + logTime.getMinutes();
-        const startMin = this.parseTimeToMinutes(prefs.checkinStartTime, 8 * 60 + 30);
-        const endMin = this.parseTimeToMinutes(prefs.checkinEndTime, 17 * 60);
+        const startMin = this.parseTimeToMinutes(prefs.checkinStartTime, 0);
+        const endMin = this.parseTimeToMinutes(prefs.checkinEndTime, 23 * 60 + 59);
 
         if (currentMin < startMin || currentMin > endMin) {
           const rangeLabel = `${this.formatTime12h(prefs.checkinStartTime)} – ${this.formatTime12h(prefs.checkinEndTime)}`;
@@ -1812,15 +1831,22 @@ class StorageManager {
       }
     }
 
-
-    // Check if student has ALREADY checked in today (Strict 1 Check-In Per Day Rule)
-    const alreadyCheckedInToday = logs.find(l =>
+    // Check if student has ALREADY checked in today (allow real check-in to override an Auto-Absent placeholder)
+    const existingIdx = logs.findIndex(l =>
       l.studentId === logEntry.studentId &&
       l.date === logEntry.date
     );
 
-    if (alreadyCheckedInToday) {
-      return { success: false, reason: 'Already checked in today', existingLog: alreadyCheckedInToday };
+    if (existingIdx >= 0) {
+      const existingLog = logs[existingIdx];
+      const isAutoAbsentPlaceholder = existingLog.status === 'Absent' &&
+        existingLog.mode && String(existingLog.mode).includes('Auto-Absent');
+      const isIncomingRealCheckin = logEntry.status && logEntry.status !== 'Absent';
+      if (isAutoAbsentPlaceholder && isIncomingRealCheckin) {
+        logs.splice(existingIdx, 1);
+      } else {
+        return { success: false, reason: 'Already checked in today', existingLog };
+      }
     }
 
     logs.unshift(logEntry);
@@ -2608,9 +2634,9 @@ class StorageManager {
       students: Array.isArray(summary.students) ? summary.students.map(slimStudent) : [],
       categories: Array.isArray(summary.categories)
         ? summary.categories.map(c => ({
-            ...c,
-            students: Array.isArray(c.students) ? c.students.map(slimStudent) : []
-          }))
+          ...c,
+          students: Array.isArray(c.students) ? c.students.map(slimStudent) : []
+        }))
         : []
     };
   }
@@ -3147,8 +3173,8 @@ class StorageManager {
         status: 'active',
         autoAbsentEnabled: true,
         sessionTimes: {
-          saturday: '08:30 AM - 05:00 PM',
-          sunday: '08:30 AM - 05:00 PM'
+          saturday: 'Open 24 Hours (00:00 - 23:59)',
+          sunday: 'Open 24 Hours (00:00 - 23:59)'
         },
         termsList: [
           { id: 'TERM-1', name: 'Term 1 (2026 - AI & Robotics)', startDate: '2026-08-01', endDate: '2026-10-18', weeks: 11, status: 'active', gracePeriodMins: 15 },
