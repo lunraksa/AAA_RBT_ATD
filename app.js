@@ -1596,11 +1596,6 @@ class AttendanceApp {
             `<option value="${this.escapeHtml(opt)}"${opt === normLevel ? ' selected' : ''}>${this.escapeHtml(opt.toUpperCase())}</option>`
           ).join('');
 
-          const sessList = sessionOptions.includes(studentSessionVal) ? sessionOptions : [studentSessionVal, ...sessionOptions];
-          const sessOptsHtml = sessList.map(opt =>
-            `<option value="${this.escapeHtml(opt)}"${opt === studentSessionVal ? ' selected' : ''}>${this.escapeHtml(opt)}</option>`
-          ).join('');
-
           const cellsHtml = row.sessionStatuses.map(sess => {
             const mark = sess.status === 'present'
               ? '<span class="rs-check">✓</span>'
@@ -1626,7 +1621,6 @@ class AttendanceApp {
                 <input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
                   aria-label="Student name ${safeName}"
                   onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />
-                ${this.isAdmin ? `<select class="rs-session-move-select no-print" title="Move student to another session" onchange="app.updateRollSheetStudentField('${safeId}', 'session', this.value)">${sessOptsHtml}</select>` : ''}
               </td>
               <td class="rs-col-level">
                 <select class="rs-inline-select rs-level-select" ${disabledAttr}
