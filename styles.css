@@ -11165,18 +11165,17 @@ body,
 
 .rs-paper-sheet {
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   padding: 1rem 1rem 1.25rem;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
 }
 
 .rs-sheet-title-box {
-  border: 1.5px solid #1e293b;
-  border-bottom: none;
+  border: none;
   background: #ffffff;
   text-align: center;
-  padding: 0.55rem 0.85rem;
+  padding: 0.4rem 0.75rem 0.75rem;
 }
 
 .rs-sheet-day {
@@ -11216,13 +11215,36 @@ body,
   width: 100%;
   min-width: 1160px;
   border-collapse: collapse;
+  table-layout: fixed;
   font-family: Arial, 'Inter', sans-serif;
   background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.rs-cg-no {
+  width: 3.4%;
+}
+
+.rs-cg-name {
+  width: 24.5%;
+}
+
+.rs-cg-level {
+  width: 7.4%;
+}
+
+.rs-cg-sess {
+  width: 5.2%;
+}
+
+.rs-cg-remark {
+  width: 7.5%;
 }
 
 .rs-table th,
 .rs-table td {
-  border: 1px solid #334155;
+  border: 1px solid #cbd5e1;
   text-align: center;
   vertical-align: middle;
 }
@@ -11232,6 +11254,7 @@ body,
   color: #111827;
   font-weight: 800;
   padding: 0.5rem 0.65rem;
+  border-color: #d4b81b;
 }
 
 .rs-slot-time {
@@ -11261,14 +11284,13 @@ body,
   color: #0f172a;
   font-weight: 700;
   font-size: 0.7rem;
-  padding: 0.3rem 0.2rem;
-  min-width: 74px;
-  width: 74px;
+  padding: 0.3rem 0.15rem;
+  border-color: #829fbd;
   white-space: nowrap;
 }
 
 .rs-sess-head {
-  border-bottom-color: #64748b;
+  border-bottom-color: #829fbd;
 }
 
 .rs-th-current {

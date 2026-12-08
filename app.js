@@ -1646,10 +1646,19 @@ class AttendanceApp {
           `;
         }).join('');
 
+        const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
+
         return `
           <div class="rs-table-block">
             <div class="rs-table-scroll">
               <table class="rs-table">
+                <colgroup>
+                  <col class="rs-cg-no" />
+                  <col class="rs-cg-name" />
+                  <col class="rs-cg-level" />
+                  ${sessColsHtml}
+                  <col class="rs-cg-remark" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th colspan="3" rowspan="2" class="rs-gold-header rs-sticky-head">
@@ -1809,38 +1818,43 @@ class AttendanceApp {
     printWin.document.write(`<!DOCTYPE html>
       <html><head><meta charset="utf-8"><title>Student Attendance Roll Sheet</title>
       <style>
-        @page { size: A4 landscape; margin: 7mm 7mm; }
+        @page { size: A4 landscape; margin: 4mm 4mm; }
         * { box-sizing: border-box; }
         html, body { width: 100%; font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; background: #fff; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .rs-paper-sheet { width: 100%; page-break-after: always; break-after: page; padding: 0; margin: 0; }
         .rs-paper-sheet:last-child { page-break-after: auto; break-after: auto; }
-        .rs-sheet-title-box { width: 100%; border: 1.25px solid #1e293b; border-bottom: none; text-align: center; padding: 6px 10px; background: #ffffff; break-after: avoid; page-break-after: avoid; }
-        .rs-sheet-day-input { font-size: 11.5pt; font-weight: 800; letter-spacing: 0.04em; color: #0f172a; line-height: 1.25; }
-        .rs-sheet-sub-input { font-size: 11pt; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; margin-top: 2px; line-height: 1.25; }
-        .rs-table-block { width: 100%; margin-bottom: 14px; }
+        .rs-sheet-title-box { width: 100%; border: none; text-align: center; padding: 4px 6px 6px; background: #ffffff; break-after: avoid; page-break-after: avoid; }
+        .rs-sheet-day-input { font-size: 12pt; font-weight: 800; letter-spacing: 0.04em; color: #0f172a; line-height: 1.25; }
+        .rs-sheet-sub-input { font-size: 11.5pt; font-weight: 800; letter-spacing: 0.03em; color: #0f172a; margin-top: 2px; line-height: 1.25; }
+        .rs-table-block { width: 100%; margin-bottom: 12px; }
         .rs-table-block:last-child { margin-bottom: 0; }
         .rs-table-scroll { width: 100%; overflow: visible !important; }
         .rs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .rs-table thead { display: table-header-group; }
         .rs-table tr { break-inside: avoid; page-break-inside: avoid; }
-        .rs-table th, .rs-table td { border: 1px solid #1e293b; text-align: center; vertical-align: middle; padding: 3px 2px; overflow: hidden; }
-        .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; padding: 4px 4px; }
-        .rs-slot-time-input { font-size: 10pt; font-weight: 800; white-space: nowrap; }
+        .rs-cg-no { width: 3%; }
+        .rs-cg-name { width: 24.5%; }
+        .rs-cg-level { width: 6.8%; }
+        .rs-cg-sess { width: 5.25%; }
+        .rs-cg-remark { width: 7.95%; }
+        .rs-table th, .rs-table td { border: 0.75px solid #cbd5e1; text-align: center; vertical-align: middle; padding: 3px 2px; }
+        .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; padding: 5px 4px; border-color: #d4b81b !important; }
+        .rs-slot-time-input { font-size: 10.5pt; font-weight: 800; white-space: nowrap; }
         .rs-slot-sub-input { font-size: 8.5pt; font-weight: 800; margin-top: 2px; white-space: nowrap; }
-        .rs-sess-head, .rs-date-head { background: #96b1ce !important; color: #0f172a !important; font-weight: 700; width: 5.35%; white-space: nowrap; padding: 3px 1px; }
-        .rs-head-input, .rs-date-input { font-size: 7.6pt; font-weight: 700; white-space: nowrap; letter-spacing: -0.02em; }
+        .rs-sess-head, .rs-date-head { background: #96b1ce !important; color: #0f172a !important; font-weight: 700; white-space: nowrap; padding: 3px 1px; border-color: #829fbd !important; }
+        .rs-head-input, .rs-date-input { font-size: 7.5pt; font-weight: 700; white-space: nowrap; letter-spacing: -0.02em; }
         .rs-ul { text-decoration: underline; }
-        .rs-col-no { width: 3.1%; font-size: 8.5pt; font-weight: 800; background: #f1f5f9 !important; white-space: nowrap; }
-        .rs-col-name { width: 22.8%; font-size: 8.4pt; font-weight: 800; text-align: left; padding: 3px 6px !important; background: #f8fafc !important; white-space: nowrap; }
-        .rs-name-input { text-align: left; white-space: nowrap; font-size: 8.4pt; font-weight: 800; }
-        .rs-col-level { width: 7.2%; font-weight: 800; font-size: 7.6pt; background: #c8d3e0 !important; white-space: nowrap; }
-        .rs-att-cell { width: 5.35%; height: 26px; padding: 0 !important; background: #eef2f6 !important; }
+        .rs-col-no { font-size: 8.5pt; font-weight: 800; background: #f1f5f9 !important; white-space: nowrap; }
+        .rs-col-name { font-size: 8.6pt; font-weight: 800; text-align: left; padding: 4px 7px !important; background: #ffffff !important; white-space: normal; word-break: break-word; line-height: 1.2; }
+        .rs-name-input { text-align: left; font-size: 8.6pt; font-weight: 800; color: #0f172a; white-space: normal; }
+        .rs-col-level { font-weight: 800; font-size: 7.6pt; background: #d5dfea !important; white-space: nowrap; }
+        .rs-att-cell { height: 26px; padding: 0 !important; background: #f8fafc !important; }
         .rs-cell-btn { width: 100%; height: 100%; border: none; background: transparent; display: flex; align-items: center; justify-content: center; font-size: 14pt; font-weight: 800; color: #1e293b; }
         .rs-check { font-size: 14pt; font-weight: 900; color: #166534; line-height: 1; }
         .rs-mark-late { font-size: 9pt; color: #b45309; font-weight: 900; }
         .rs-mark-makeup { font-size: 9pt; color: #1d4ed8; font-weight: 900; }
-        .rs-remark-header { width: 8.05%; font-size: 8.5pt; font-weight: 800; white-space: nowrap; }
-        .rs-col-remark { width: 8.05%; background: #f8fafc !important; font-size: 7.8pt; font-weight: 600; padding: 2px 3px !important; word-break: break-word; }
+        .rs-remark-header { font-size: 8.5pt; font-weight: 800; white-space: nowrap; }
+        .rs-col-remark { background: #ffffff !important; font-size: 7.8pt; font-weight: 600; padding: 2px 4px !important; word-break: break-word; }
       </style></head><body>${clone.innerHTML}<script>window.onload=function(){window.print();};</script></body></html>`);
     printWin.document.close();
   }
