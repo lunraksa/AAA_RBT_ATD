@@ -11244,7 +11244,7 @@ body,
 
 .rs-table th,
 .rs-table td {
-  border: 1px solid #cbd5e1;
+  border: 1px solid #475569;
   text-align: center;
   vertical-align: middle;
 }
@@ -11254,7 +11254,7 @@ body,
   color: #111827;
   font-weight: 800;
   padding: 0.5rem 0.65rem;
-  border-color: #d4b81b;
+  border-color: #475569;
 }
 
 .rs-slot-time {
@@ -11285,12 +11285,12 @@ body,
   font-weight: 700;
   font-size: 0.7rem;
   padding: 0.3rem 0.15rem;
-  border-color: #829fbd;
+  border-color: #475569;
   white-space: nowrap;
 }
 
 .rs-sess-head {
-  border-bottom-color: #829fbd;
+  border-bottom-color: #64748b;
 }
 
 .rs-th-current {

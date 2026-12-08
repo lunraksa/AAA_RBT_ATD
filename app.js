@@ -1837,11 +1837,11 @@ class AttendanceApp {
         .rs-cg-level { width: 6.8%; }
         .rs-cg-sess { width: 5.25%; }
         .rs-cg-remark { width: 7.95%; }
-        .rs-table th, .rs-table td { border: 0.75px solid #cbd5e1; text-align: center; vertical-align: middle; padding: 3px 2px; }
-        .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; padding: 5px 4px; border-color: #d4b81b !important; }
+        .rs-table th, .rs-table td { border: 0.75pt solid #475569; text-align: center; vertical-align: middle; padding: 3px 2px; }
+        .rs-gold-header { background: #e5ca22 !important; color: #0f172a !important; font-weight: 800; padding: 5px 4px; border-color: #475569 !important; }
         .rs-slot-time-input { font-size: 10.5pt; font-weight: 800; white-space: nowrap; }
         .rs-slot-sub-input { font-size: 8.5pt; font-weight: 800; margin-top: 2px; white-space: nowrap; }
-        .rs-sess-head, .rs-date-head { background: #96b1ce !important; color: #0f172a !important; font-weight: 700; white-space: nowrap; padding: 3px 1px; border-color: #829fbd !important; }
+        .rs-sess-head, .rs-date-head { background: #96b1ce !important; color: #0f172a !important; font-weight: 700; white-space: nowrap; padding: 3px 1px; border-color: #475569 !important; }
         .rs-head-input, .rs-date-input { font-size: 7.5pt; font-weight: 700; white-space: nowrap; letter-spacing: -0.02em; }
         .rs-ul { text-decoration: underline; }
         .rs-col-no { font-size: 8.5pt; font-weight: 800; background: #f1f5f9 !important; white-space: nowrap; }
