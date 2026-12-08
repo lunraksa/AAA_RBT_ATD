@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_roster_no_session">
+  <link rel="stylesheet" href="styles.css?v=20261208_roster_mobile_style">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -738,10 +738,13 @@
 
         <!-- TAB 3: STUDENTS DIRECTORY -->
         <section id="students-pane" class="tab-pane">
-          <div class="pro-card">
+          <div class="pro-card roster-mobile-shell">
             <div class="pro-card-header">
-              <h3>Student Roster & Profiles</h3>
-              <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+                <h3>Student Roster & Profiles</h3>
+                <span id="rosterCountPill" class="roster-count-pill">0 Students</span>
+              </div>
+              <div class="roster-header-actions" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
                 <button id="rosterLevelCountBtn" class="btn btn-success"
                   style="font-size:0.775rem; background:#0f9d58; border-color:#0f9d58;"
                   onclick="app.openStudentLevelCountModal()"
@@ -756,14 +759,20 @@
               </div>
             </div>
 
-            <div style="margin-bottom:1.25rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-              <input type="text" id="studentSearchInput" class="form-input" style="width:320px;"
-                placeholder="Search by name, ID, class, or branch..." />
-              <div style="display:flex; align-items:center; gap:0.4rem;">
+            <div class="roster-filter-bar">
+              <div class="roster-search-wrap">
+                <svg class="roster-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="studentSearchInput" class="form-input"
+                  placeholder="Search by name, ID, class, or branch..." />
+              </div>
+              <div class="roster-branch-wrap">
                 <label for="studentBranchFilter"
-                  style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); white-space:nowrap;">Branch:</label>
+                  style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); white-space:nowrap;">Branch:</label>
                 <select id="studentBranchFilter" class="form-input"
-                  style="width:190px; font-weight:600; padding:0.45rem 0.75rem; cursor:pointer;">
+                  style="font-weight:600; cursor:pointer;">
                   <option value="all">All Branches</option>
                   <option value="Funmall">Funmall</option>
                   <option value="Aeon1">Aeon1</option>
@@ -2741,11 +2750,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_roster_no_session"></script>
+  <script src="firebase-client.js?v=20261208_roster_mobile_style"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_roster_no_session"></script>
-  <script src="app.js?v=20261208_roster_no_session"></script>
+  <script src="storage.js?v=20261208_roster_mobile_style"></script>
+  <script src="app.js?v=20261208_roster_mobile_style"></script>
 </body>
 
 </html>

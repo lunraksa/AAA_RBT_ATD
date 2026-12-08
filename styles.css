@@ -6151,9 +6151,302 @@ body,
 .mobile-brand-chip,
 .mobile-bell-btn,
 .mobile-page-banner,
-.mobile-student-cards,
 .mobile-ptr-pill {
   display: none;
+}
+
+/* ==========================================================================
+   STUDENTS ROSTER — UNIFIED MOBILE-APP CARD DESIGN (DESKTOP + MOBILE)
+   ========================================================================== */
+
+#students-pane .pro-card.roster-mobile-shell {
+  border-radius: 22px;
+  padding: 1.35rem 1.4rem;
+  background: #ffffff;
+  border: 1px solid #e8ecf4;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.04);
+}
+
+#students-pane .pro-card-header {
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+
+.roster-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3446ea;
+  border: 1px solid #dbe4ff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#students-pane .roster-header-actions .btn {
+  border-radius: 999px;
+  padding: 0.48rem 0.95rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.roster-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+
+.roster-search-wrap {
+  position: relative;
+  flex: 1 1 300px;
+  max-width: 460px;
+}
+
+.roster-search-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.roster-search-wrap #studentSearchInput {
+  width: 100%;
+  height: 40px;
+  padding: 0.45rem 0.9rem 0.45rem 2.45rem;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.roster-search-wrap #studentSearchInput:focus {
+  background: #ffffff;
+  border-color: #4b5efa;
+  box-shadow: 0 0 0 3px rgba(75, 94, 250, 0.14);
+}
+
+.roster-branch-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.roster-branch-wrap #studentBranchFilter {
+  min-width: 175px;
+  height: 40px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.82rem;
+  color: #0f172a;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+/* Show Mobile-Style Student Cards on ALL viewports; hide legacy horizontal table */
+#students-pane .table-responsive {
+  display: none !important;
+}
+
+.mobile-student-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+  gap: 0.72rem;
+}
+
+.m-student-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2.2rem 1rem;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.m-student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e9eef6;
+  border-radius: 18px;
+  padding: 0.72rem 0.88rem;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.m-student-row:hover {
+  transform: translateY(-1px);
+  border-color: #c7d2fe;
+  box-shadow: 0 8px 22px rgba(52, 70, 234, 0.08);
+}
+
+.m-student-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+.m-student-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px #e2e8f0, 0 3px 8px rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+  background: #f8fafc;
+}
+
+.m-student-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.m-student-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.m-student-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-wrap: wrap;
+  margin-top: 0.24rem;
+}
+
+.m-tag-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #3446ea;
+  background: #eef2ff;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+
+.m-tag-branch {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+}
+
+.m-tag-level {
+  font-size: 0.67rem;
+  font-weight: 800;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+}
+
+.m-tag-day {
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 0.1rem 0.46rem;
+  border-radius: 999px;
+}
+
+.m-tag-day.sat {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.m-tag-day.sun {
+  background: #fdf2f8;
+  color: #db2777;
+}
+
+.m-student-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  flex-shrink: 0;
+}
+
+.m-act-logbook,
+.m-act-edit,
+.m-act-del {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  height: 31px;
+  padding: 0 0.64rem;
+  border-radius: 999px;
+  font-family: var(--font-main);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.m-act-logbook:hover,
+.m-act-edit:hover,
+.m-act-del:hover {
+  transform: translateY(-1px);
+}
+
+.m-act-logbook svg,
+.m-act-edit svg,
+.m-act-del svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.m-act-logbook {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.m-act-logbook:hover {
+  background: #dbeafe;
+}
+
+.m-act-edit {
+  background: #eef2ff;
+  color: #3446ea;
+  border-color: #dbe4ff;
+}
+
+.m-act-edit:hover {
+  background: #e0e7ff;
+}
+
+.m-act-del {
+  background: #fef2f2;
+  color: #ef4444;
+  border-color: #fee2e2;
+}
+
+.m-act-del:hover {
+  background: #fee2e2;
 }
 
 @media (max-width: 768px) {
@@ -6672,21 +6965,27 @@ body,
     white-space: normal !important;
   }
 
-  #students-pane .pro-card>div:nth-child(2) {
+  #students-pane .roster-filter-bar {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.45rem !important;
-    margin-bottom: 0.8rem !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  .roster-search-wrap {
+    max-width: 100% !important;
+  }
+
+  .roster-branch-wrap {
+    width: 100% !important;
   }
 
   #studentSearchInput {
-    grid-column: 1 / -1 !important;
     background: #f1f5f9 !important;
     border: 1px solid #e2e8f0 !important;
     border-radius: 12px !important;
     height: 36px !important;
     min-height: 36px !important;
-    padding: 0.35rem 0.75rem !important;
     font-size: 12.5px !important;
   }
 
@@ -6717,6 +7016,51 @@ body,
     display: flex !important;
     flex-direction: column;
     gap: 0.5rem;
+  }
+
+  .m-student-row {
+    border-radius: 15px;
+    padding: 0.55rem 0.6rem;
+    gap: 0.45rem;
+  }
+
+  .m-student-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .m-student-name {
+    font-size: 0.76rem;
+  }
+
+  .m-tag-id,
+  .m-tag-branch,
+  .m-tag-level,
+  .m-tag-day {
+    font-size: 0.6rem;
+    padding: 0.08rem 0.36rem;
+  }
+
+  .m-act-logbook span {
+    display: none;
+  }
+
+  .m-act-logbook {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .m-act-logbook,
+  .m-act-edit,
+  .m-act-del {
+    height: 28px;
+    font-size: 0.64rem;
+    padding: 0 0.48rem;
+  }
+
+  .m-act-logbook {
+    padding: 0;
   }
 
   .m-student-row {
