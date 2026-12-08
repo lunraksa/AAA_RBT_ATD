@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_rollsheet_clean">
+  <link rel="stylesheet" href="styles.css?v=20261208_term_date_sync">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -699,7 +699,7 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:0.4rem;">
                   <label style="font-size:0.8rem; color:var(--text-secondary);">Start Date:</label>
-                  <input type="date" id="matrixStartDatePicker" class="form-input" value="2026-08-01" />
+                  <input type="date" id="matrixStartDatePicker" class="form-input" />
                 </div>
                 <button id="printRollSheetBtn" type="button" class="btn btn-primary" onclick="app.printRollSheet()">Print Sheet</button>
                 <button id="export11WeekCsvBtn" class="btn btn-success">Export Matrix (CSV)</button>
@@ -2651,11 +2651,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_rollsheet_clean"></script>
+  <script src="firebase-client.js?v=20261208_term_date_sync"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_rollsheet_clean"></script>
-  <script src="app.js?v=20261208_rollsheet_clean"></script>
+  <script src="storage.js?v=20261208_term_date_sync"></script>
+  <script src="app.js?v=20261208_term_date_sync"></script>
 </body>
 
 </html>

@@ -45,13 +45,14 @@ class AttendanceApp {
       if (prefs.theme) this.applyThemeAccent(prefs.theme);
     }
 
-    // Set matrix start date input default to active term's start date
+    // Always sync matrix start date input to active term's start date on startup
     const datePicker = document.getElementById('matrixStartDatePicker');
     if (datePicker && window.storageManager) {
       const term = window.storageManager.getTermControl();
-      if (!datePicker.value || datePicker.value === '2026-08-08') {
-        datePicker.value = (term && term.startDate) ? term.startDate : '2026-08-01';
-      }
+      const activeStart = (term && term.startDate) ? term.startDate : '2026-08-01';
+      datePicker.value = activeStart;
+      this._lastSyncedTermStartDate = activeStart;
+      this._matrixManualDateForTerm = null;
     }
 
     // Automatic Class Finish & Report Generation Engine (Saturday & Sunday)
@@ -1065,6 +1066,8 @@ class AttendanceApp {
 
     if (matrixStartDatePicker) {
       matrixStartDatePicker.addEventListener('change', () => {
+        const term = window.storageManager ? window.storageManager.getTermControl() : null;
+        this._matrixManualDateForTerm = (term && term.startDate) || this._lastSyncedTermStartDate || null;
         this.render11WeekMatrix();
       });
     }
@@ -1453,10 +1456,16 @@ class AttendanceApp {
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
-    // Sync matrix date picker to active term start date if empty or old default
+    // Always follow active Term Control start date (unless manually overridden for this exact term)
     const termStartDate = (termData && termData.startDate) ? termData.startDate : '2026-08-01';
-    if (startDateInput && (!startDateInput.value || startDateInput.value === '2026-08-08')) {
-      startDateInput.value = termStartDate;
+    if (startDateInput) {
+      const termChanged = this._lastSyncedTermStartDate !== termStartDate;
+      const hasManualOverride = this._matrixManualDateForTerm && this._matrixManualDateForTerm === termStartDate;
+      if (!startDateInput.value || termChanged || !hasManualOverride) {
+        startDateInput.value = termStartDate;
+        this._lastSyncedTermStartDate = termStartDate;
+        if (termChanged) this._matrixManualDateForTerm = null;
+      }
     }
     const startDate = (startDateInput && startDateInput.value) ? startDateInput.value : termStartDate;
     const dayFilter = dayFilterSelect ? dayFilterSelect.value : 'all';
@@ -6629,6 +6638,11 @@ class AttendanceApp {
     this.selectedExamTerm = name;
     this.populateExamTermSelects(name);
 
+    this._matrixManualDateForTerm = null;
+    const matrixDateInput = document.getElementById('matrixStartDatePicker');
+    if (matrixDateInput && startDate) matrixDateInput.value = startDate;
+    this._lastSyncedTermStartDate = startDate;
+
     try { this.playSound('success'); } catch (err) { }
     this.showToast('New Term Created!', `${name} is now active in Term Control and Exam Control!`, 'success');
     this.renderTermControlTab();
@@ -6659,9 +6673,15 @@ class AttendanceApp {
       gracePeriodMins: graceMins
     });
 
+    this._matrixManualDateForTerm = null;
+    const matrixDateInput = document.getElementById('matrixStartDatePicker');
+    if (matrixDateInput && startDate) matrixDateInput.value = startDate;
+    this._lastSyncedTermStartDate = startDate;
+
     try { this.playSound('success'); } catch (err) { }
     this.showToast('Term Rules Updated!', 'Academic term configuration saved.', 'success');
     this.renderTermControlTab();
+    this.render11WeekMatrix();
   }
 
   setActiveTerm(termId) {
@@ -6670,6 +6690,11 @@ class AttendanceApp {
 
     const res = window.storageManager.setActiveTerm(termId);
     if (res.success) {
+      this._matrixManualDateForTerm = null;
+      const matrixDateInput = document.getElementById('matrixStartDatePicker');
+      const newStart = (res.term && res.term.startDate) || '';
+      if (matrixDateInput && newStart) matrixDateInput.value = newStart;
+      this._lastSyncedTermStartDate = newStart;
       try { this.playSound('success'); } catch (err) { }
       this.showToast('Term Activated!', `Switched active term to ${res.term.name}`, 'success');
       this.renderTermControlTab();
