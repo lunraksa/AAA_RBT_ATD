@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_remove_all_lists">
+  <link rel="stylesheet" href="styles.css?v=20261208_head_admin_control">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -349,6 +349,14 @@
             style="font-size:0.825rem; padding:0.45rem 0.85rem; display:flex; align-items:center; gap:0.4rem;"
             title="View Executive Attendance Report Table & Save Report">
             <span class="btn-text">Daily Report</span>
+          </button>
+
+          <!-- Head Administrator (LUN RAKSA) Live Active Admins Indicator -->
+          <button id="headAdminOnlinePill" type="button" class="ha-nav-online-pill" style="display:none;"
+            onclick="app.openHeadAdminControlCenter()"
+            title="Head Administrator Control Center · Click to see active admins">
+            <span class="ha-pulse-dot"></span>
+            <span id="headAdminOnlineCount">1 Online</span>
           </button>
 
           <!-- Firebase Realtime Sync Status Indicator (Hidden from UI) -->
@@ -1783,13 +1791,13 @@
               <div class="form-group">
                 <label for="newAdminRole">Admin Role *</label>
                 <select id="newAdminRole" class="form-select" style="font-weight:600;" required>
-                  <option value="Head Administrator">Head Administrator</option>
-                  <option value="Administrator & Robotics Lead">Administrator & Robotics Lead</option>
                   <option value="Administrator">Administrator</option>
+                  <option value="Administrator & Robotics Lead">Administrator & Robotics Lead</option>
                   <option value="System Administrator">System Administrator</option>
                   <option value="Lead Instructor">Lead Instructor</option>
                   <option value="School Director">School Director</option>
                   <option value="Robotics Teacher">Robotics Teacher</option>
+                  <option value="Read-Only Staff">Read-Only Staff</option>
                 </select>
               </div>
             </div>
@@ -2181,8 +2189,8 @@
           <!-- Modal Footer -->
           <div class="modal-footer"
             style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-top:1px solid var(--border-color); padding:0.85rem 1.25rem;">
-            <button type="button" class="btn btn-secondary"
-              style="font-size:0.775rem; display:flex; align-items:center; gap:0.35rem;"
+            <button id="profileModalAddAdminBtn" type="button" class="btn btn-secondary"
+              style="font-size:0.775rem; display:none; align-items:center; gap:0.35rem;"
               onclick="document.getElementById('adminProfileModal').classList.remove('active'); app.openNewAdminModal();">
               + Register New Admin
             </button>
@@ -2753,11 +2761,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_remove_all_lists"></script>
+  <script src="firebase-client.js?v=20261208_head_admin_control"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_remove_all_lists"></script>
-  <script src="app.js?v=20261208_remove_all_lists"></script>
+  <script src="storage.js?v=20261208_head_admin_control"></script>
+  <script src="app.js?v=20261208_head_admin_control"></script>
 </body>
 
 </html>

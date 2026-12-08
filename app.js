@@ -3184,6 +3184,35 @@ class AttendanceApp {
           return;
         }
 
+        // 1b. BLOCK SUSPENDED OR REMOVED ADMIN ACCOUNTS (Head Administrator Control)
+        if (matchedAdmin.deleted === true && !this.isHeadAdmin(matchedAdmin)) {
+          if (errBox) {
+            errBox.textContent = `Access Denied: Administrator account "${matchedAdmin.name}" has been removed by Head Administrator LUN RAKSA.`;
+            errBox.style.display = 'block';
+          }
+          try { this.playSound('error'); } catch (err) { }
+          this.showToast('Account Removed', 'This administrator account was removed by Head Administrator LUN RAKSA.', 'error');
+          return;
+        }
+        if (matchedAdmin.disabled === true && !this.isHeadAdmin(matchedAdmin)) {
+          if (errBox) {
+            errBox.textContent = `Account Suspended: "${matchedAdmin.name}" has been disabled by Head Administrator LUN RAKSA.`;
+            errBox.style.display = 'block';
+          }
+          try { this.playSound('error'); } catch (err) { }
+          this.showToast('Account Suspended', 'Your account is currently disabled by Head Administrator LUN RAKSA.', 'error');
+          if (window.firebaseClient) {
+            try {
+              window.firebaseClient.logAdminActivity(
+                'LOGIN_SUSPENDED_BLOCKED',
+                `Suspended administrator "${matchedAdmin.name}" attempted to sign in.`,
+                { targetAdmin: matchedAdmin.name, status: 'SUSPENDED' }
+              );
+            } catch (fbErr) { }
+          }
+          return;
+        }
+
         // 2. STRICT PASSWORD VALIDATION + BRUTE-FORCE LOCKOUT PROTECTION
         const nowTs = Date.now();
         if (this._loginLockUntil && nowTs < this._loginLockUntil) {
@@ -3278,18 +3307,30 @@ class AttendanceApp {
             photoUrl = 'assets/sreymech_ly.jpg';
           }
         }
-        adminRole = matchedAdmin.role || 'Head Administrator';
+        const isHeadAccount = this.isHeadAdmin(matchedAdmin);
+        adminRole = isHeadAccount
+          ? 'Head Administrator'
+          : (matchedAdmin.role === 'Head Administrator' ? 'Administrator' : (matchedAdmin.role || 'Administrator'));
+        if (!isHeadAccount && matchedAdmin.isAdmin === false) {
+          isAdmin = false;
+        }
       }
 
+      const isHeadSession = this.isHeadAdmin({ username: cleanUser, name: displayName });
+      const loginNow = Date.now();
       const session = {
         name: displayName,
-        role: isAdmin ? adminRole : 'Standard User (Read-Only)',
-        isAdmin: isAdmin,
+        role: isHeadSession ? 'Head Administrator' : (isAdmin ? adminRole : 'Standard User (Read-Only)'),
+        isAdmin: isHeadSession ? true : isAdmin,
+        isHeadAdmin: isHeadSession,
         photo: photoUrl,
         username: cleanUser,
         email: (matchedAdmin && matchedAdmin.email) || '',
         phone: (matchedAdmin && matchedAdmin.phone) || '',
-        bio: (matchedAdmin && matchedAdmin.bio) || ''
+        bio: (matchedAdmin && matchedAdmin.bio) || '',
+        loginTimestamp: loginNow,
+        loginTime: new Date(loginNow).toLocaleTimeString(),
+        loginDate: new Date(loginNow).toISOString().split('T')[0]
       };
 
       if (window.storageManager) {
@@ -3384,8 +3425,26 @@ class AttendanceApp {
       overlay.style.visibility = 'hidden';
       overlay.style.pointerEvents = 'none';
     }
+    const isHead = this.isHeadAdmin(session);
+    if (isHead) {
+      session.role = 'Head Administrator';
+      session.isAdmin = true;
+      session.isHeadAdmin = true;
+    } else {
+      session.isHeadAdmin = false;
+      if (session.role === 'Head Administrator') {
+        session.role = 'Administrator';
+      }
+    }
+    if (!session.loginTimestamp) {
+      session.loginTimestamp = Date.now();
+      if (window.storageManager) {
+        try { window.storageManager.saveSession(session); } catch (e) { }
+      }
+    }
+
     if (topUser) topUser.textContent = session.name || (session.isAdmin ? 'CHOU KIMHUOY' : 'Guest User');
-    if (topRole) topRole.textContent = session.role || (session.isAdmin ? 'Head Administrator' : 'Standard User (Read-Only)');
+    if (topRole) topRole.textContent = session.role || (session.isAdmin ? 'Administrator' : 'Standard User (Read-Only)');
 
     const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
@@ -3485,6 +3544,196 @@ class AttendanceApp {
       this.applyRolePermissions(session.isAdmin);
     } catch (permErr) {
       console.warn('[Session] applyRolePermissions notice:', permErr);
+    }
+
+    // Keep real-time multi-admin presence alive across page reloads
+    if (window.firebaseClient && typeof window.firebaseClient.setActiveAdmin === 'function') {
+      try {
+        window.firebaseClient.setActiveAdmin(session);
+      } catch (e) { }
+    }
+
+    // Show/update Head Administrator live active-admins indicator
+    this.updateHeadAdminNavIndicator();
+  }
+
+  // Head Administrator Authority Helpers (exclusively LUN RAKSA)
+  isHeadAdmin(sessionOrUser = null) {
+    const target = sessionOrUser || (window.storageManager ? window.storageManager.getSession() : null);
+    if (!target) return false;
+    if (window.storageManager && typeof window.storageManager.isHeadAdmin === 'function') {
+      return window.storageManager.isHeadAdmin(target);
+    }
+    const u = String(target.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const n = String(target.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return u === 'lunraksa' || u === 'raksa' || n === 'lunraksa';
+  }
+
+  requireHeadAdmin(actionLabel = 'manage administrators') {
+    if (this.isHeadAdmin()) return true;
+    this.showToast('Head Administrator Only', `Only Head Administrator LUN RAKSA can ${actionLabel}.`, 'error');
+    return false;
+  }
+
+  getAdminLivePresenceEntry(adminObj, presenceMap = null) {
+    const map = presenceMap || (window.storageManager && window.storageManager.getAdminPresence ? window.storageManager.getAdminPresence() : {});
+    if (!adminObj) return { isOnline: false, entry: null };
+
+    const aliases = (adminObj.aliases && adminObj.aliases.length > 0)
+      ? adminObj.aliases
+      : (window.storageManager && window.storageManager.getAdminAliasUsernames
+        ? window.storageManager.getAdminAliasUsernames(adminObj.username || adminObj.name)
+        : [String(adminObj.username || '').toLowerCase().replace(/[^a-z0-9]/g, '')]);
+
+    const currentSession = window.storageManager ? window.storageManager.getSession() : null;
+    const curU = currentSession ? String(currentSession.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const isCurrentTab = !!(curU && aliases.includes(curU));
+
+    const now = Date.now();
+    const ONLINE_TTL_MS = 180000; // 3 minutes (heartbeat fires every 45s)
+    let bestEntry = null;
+    let isOnline = false;
+
+    for (const k of aliases) {
+      const p = map && map[k];
+      if (!p) continue;
+      const ts = Number(p.lastSeen || p.timestamp || 0);
+      if (!bestEntry || ts > Number(bestEntry.lastSeen || bestEntry.timestamp || 0)) {
+        bestEntry = p;
+      }
+      if (p.status === 'ONLINE' && ts > 0 && (now - ts) < ONLINE_TTL_MS) {
+        isOnline = true;
+      }
+    }
+
+    if (isCurrentTab) {
+      isOnline = true;
+      if (!bestEntry) {
+        bestEntry = {
+          status: 'ONLINE',
+          loginTime: currentSession.loginTime || new Date().toLocaleTimeString(),
+          lastSeen: now,
+          device: (window.firebaseClient && window.firebaseClient.getDeviceSummary) ? window.firebaseClient.getDeviceSummary() : 'This Device'
+        };
+      }
+    }
+
+    return { isOnline, entry: bestEntry, isCurrentTab };
+  }
+
+  formatRelativeLastSeen(ts) {
+    const n = Number(ts || 0);
+    if (!n) return 'Never logged in';
+    const diffSec = Math.max(0, Math.floor((Date.now() - n) / 1000));
+    if (diffSec < 60) return 'Just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return new Date(n).toLocaleDateString();
+  }
+
+  updateHeadAdminNavIndicator() {
+    const pill = document.getElementById('headAdminOnlinePill');
+    const countEl = document.getElementById('headAdminOnlineCount');
+    if (!pill) return;
+
+    if (!this.isHeadAdmin()) {
+      pill.style.display = 'none';
+      const profileAddAdminBtn = document.getElementById('profileModalAddAdminBtn');
+      if (profileAddAdminBtn) profileAddAdminBtn.style.display = 'none';
+      return;
+    }
+
+    const uniqueAdmins = (window.storageManager && window.storageManager.getUniqueAdmins)
+      ? window.storageManager.getUniqueAdmins()
+      : [];
+    const presenceMap = (window.storageManager && window.storageManager.getAdminPresence)
+      ? window.storageManager.getAdminPresence()
+      : {};
+
+    let onlineCount = 0;
+    const onlineNames = [];
+    uniqueAdmins.forEach(a => {
+      const info = this.getAdminLivePresenceEntry(a, presenceMap);
+      if (info.isOnline) {
+        onlineCount++;
+        onlineNames.push(a.name);
+      }
+    });
+
+    if (countEl) countEl.textContent = `${onlineCount} Online`;
+    pill.style.display = 'inline-flex';
+    pill.title = `Head Administrator Control Center · Active now: ${onlineNames.join(', ') || 'LUN RAKSA'}`;
+
+    const profileAddAdminBtn = document.getElementById('profileModalAddAdminBtn');
+    if (profileAddAdminBtn) {
+      profileAddAdminBtn.style.display = 'inline-flex';
+    }
+  }
+
+  openHeadAdminControlCenter() {
+    this.switchTab('settings');
+    if (typeof this.switchSettingsSubTab === 'function') {
+      this.switchSettingsSubTab('security');
+    }
+  }
+
+  // Real-time enforcement: if Head Administrator LUN RAKSA disables, deletes, force-logs-out, or edits role
+  enforceRemoteAdminControl(remoteAdmins) {
+    if (!Array.isArray(remoteAdmins) || remoteAdmins.length === 0) return;
+    const session = window.storageManager ? window.storageManager.getSession() : null;
+    if (!session || this.isHeadAdmin(session)) return;
+
+    const aliases = (window.storageManager && window.storageManager.getAdminAliasUsernames)
+      ? window.storageManager.getAdminAliasUsernames(session.username || session.name)
+      : [String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+    const cleanName = String(session.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const matching = remoteAdmins.filter(a => {
+      if (!a) return false;
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return aliases.includes(u) || (cleanName && n === cleanName);
+    });
+    if (matching.length === 0) return;
+
+    const isDeleted = matching.some(a => a.deleted === true);
+    const isDisabled = matching.some(a => a.disabled === true);
+    const latestForceLogout = Math.max(0, ...matching.map(a => Number(a.forceLogoutAt || 0)));
+    const sessionLoginTs = Number(session.loginTimestamp || 0);
+
+    if (isDeleted) {
+      this.logoutUser({ confirmed: true, reason: 'Your administrator account was removed by Head Administrator LUN RAKSA.' });
+      return;
+    }
+    if (isDisabled) {
+      this.logoutUser({ confirmed: true, reason: 'Your administrator account was disabled by Head Administrator LUN RAKSA.' });
+      return;
+    }
+    if (latestForceLogout > 0 && latestForceLogout > sessionLoginTs && (Date.now() - latestForceLogout) < 24 * 60 * 60 * 1000) {
+      this.logoutUser({ confirmed: true, reason: 'Your session was ended by Head Administrator LUN RAKSA.' });
+      return;
+    }
+
+    // Live role / read-only permission sync without requiring re-login
+    const latestRecord = matching.reduce((best, cur) => ((cur.updatedAt || 0) >= (best.updatedAt || 0) ? cur : best), matching[0]);
+    if (latestRecord) {
+      const nextIsAdmin = latestRecord.isAdmin !== false;
+      const nextRole = nextIsAdmin ? (latestRecord.role || 'Administrator') : 'Read-Only Staff';
+      if (session.isAdmin !== nextIsAdmin || session.role !== nextRole) {
+        session.isAdmin = nextIsAdmin;
+        session.role = nextRole;
+        if (window.storageManager) {
+          try { window.storageManager.saveSession(session); } catch (e) { }
+        }
+        const topRole = document.getElementById('topNavRole');
+        if (topRole) topRole.textContent = nextRole;
+        this.applyRolePermissions(nextIsAdmin);
+        this.showToast('Permissions Updated', `Head Administrator LUN RAKSA updated your role to ${nextRole}.`, 'info');
+      }
     }
   }
 
@@ -3725,7 +3974,13 @@ class AttendanceApp {
       onlineDot.title = 'Signed Out - Offline';
     }
     this.renderQuickAdminChips();
-    this.showToast('Logged Out', `${adminName} signed out of system.`, 'info');
+    const haPill = document.getElementById('headAdminOnlinePill');
+    if (haPill) haPill.style.display = 'none';
+    if (options && options.reason) {
+      this.showToast('Session Ended', options.reason, 'warning');
+    } else {
+      this.showToast('Logged Out', `${adminName} signed out of system.`, 'info');
+    }
 
     // Clear server-side HttpOnly session cookie & token
     try { sessionStorage.removeItem('aaa_rbt_auth_token'); } catch (e) { }
@@ -3744,7 +3999,7 @@ class AttendanceApp {
 
     if (window.firebaseClient) {
       try {
-        window.firebaseClient.clearActiveAdmin();
+        window.firebaseClient.clearActiveAdmin(currentSession);
         window.firebaseClient.logAdminActivity(
           'ADMIN_LOGOUT',
           `Administrator "${adminName}" signed out of the system.`,
@@ -3800,8 +4055,18 @@ class AttendanceApp {
       this.updateAdminLogsBadge();
     } else if (type === 'activeAdmin') {
       this.handleActiveAdminSync(data);
+    } else if (type === 'adminPresence') {
+      this.updateHeadAdminNavIndicator();
+      if (this.currentTab === 'settings' && this.activeSettingsSubTab === 'security') {
+        this.renderSettingsTab();
+      }
     } else if (type === 'admins') {
+      this.enforceRemoteAdminControl(data);
       this.renderQuickAdminChips();
+      this.updateHeadAdminNavIndicator();
+      if (this.currentTab === 'settings' && this.activeSettingsSubTab === 'security') {
+        this.renderSettingsTab();
+      }
     } else if (type === 'branches') {
       this.populateBranchDropdowns();
     } else if (type === 'courses') {
@@ -3841,7 +4106,7 @@ class AttendanceApp {
       if (studentContainer) studentContainer.style.display = 'none';
       if (adminContainer) adminContainer.style.display = 'block';
       if (headerTitle) headerTitle.textContent = 'Administrator Activity & Login Audit Trail';
-      if (addAdminBtn) addAdminBtn.style.display = 'inline-flex';
+      if (addAdminBtn) addAdminBtn.style.display = this.isHeadAdmin() ? 'inline-flex' : 'none';
 
       if (tabBtnStudent) {
         tabBtnStudent.style.background = 'transparent';
@@ -4241,9 +4506,10 @@ class AttendanceApp {
     }
   }
 
-  // Handle Add New Administrator Form Submission
+  // Handle Add New Administrator Form Submission (Head Administrator LUN RAKSA only)
   handleCreateNewAdmin(event) {
     event.preventDefault();
+    if (!this.requireHeadAdmin('create new administrator accounts')) return;
     const fullName = document.getElementById('newAdminFullName')?.value.trim();
     const username = document.getElementById('newAdminUsername')?.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     const role = document.getElementById('newAdminRole')?.value || 'System Administrator';
@@ -4263,7 +4529,7 @@ class AttendanceApp {
       photo,
       password,
       pin,
-      isAdmin: true,
+      isAdmin: role !== 'Read-Only Staff',
       createdAt: new Date().toISOString()
     };
 
@@ -4276,6 +4542,10 @@ class AttendanceApp {
 
     this.renderQuickAdminChips();
     this.renderAdminLogsTable();
+    if (this.currentTab === 'settings' && this.activeSettingsSubTab === 'security') {
+      this.renderSettingsTab();
+    }
+    this.updateHeadAdminNavIndicator();
     try { this.playSound('success'); } catch (e) { }
     this.showToast('Admin Account Created!', `${fullName} (${role}) is now registered.`, 'success');
   }
@@ -4288,6 +4558,7 @@ class AttendanceApp {
   }
 
   openNewAdminModal() {
+    if (!this.requireHeadAdmin('add new administrators')) return;
     const modal = document.getElementById('newAdminModal');
     if (modal) {
       modal.classList.add('active');
@@ -4303,6 +4574,155 @@ class AttendanceApp {
         uInput.addEventListener('input', () => { uInput.value_touched = true; }, { once: true });
       }
     }
+  }
+
+  // ==========================================================================
+  // HEAD ADMINISTRATOR (LUN RAKSA) CONTROL ACTIONS OVER ALL OTHER ADMINS
+  // ==========================================================================
+
+  headAdminToggleDisable(username, displayName, currentlyDisabled) {
+    if (!this.requireHeadAdmin('enable or disable administrators')) return;
+    if (this.isHeadAdmin({ username, name: displayName })) {
+      this.showToast('Protected Account', 'Head Administrator LUN RAKSA cannot be disabled.', 'warning');
+      return;
+    }
+    const nextDisabled = !currentlyDisabled;
+    const actionWord = nextDisabled ? 'disable' : 're-enable';
+    if (!confirm(`${nextDisabled ? 'Suspend' : 'Restore'} administrator "${displayName}"?\n\n${nextDisabled ? 'They will be logged out immediately and blocked from signing in until you re-enable them.' : 'They will be allowed to sign in again.'}`)) {
+      return;
+    }
+
+    const patch = nextDisabled
+      ? { disabled: true, forceLogoutAt: Date.now() }
+      : { disabled: false };
+
+    if (window.storageManager && window.storageManager.updateAdminControl) {
+      window.storageManager.updateAdminControl(
+        username,
+        patch,
+        nextDisabled ? 'ADMIN_DISABLED' : 'ADMIN_ENABLED',
+        `Head Administrator LUN RAKSA ${nextDisabled ? 'disabled' : 're-enabled'} "${displayName}" (@${username}).`
+      );
+    }
+    if (nextDisabled && window.storageManager && window.storageManager.forceLogoutAdmin) {
+      window.storageManager.forceLogoutAdmin(username, displayName);
+    }
+
+    this.showToast(
+      nextDisabled ? 'Admin Suspended' : 'Admin Restored',
+      `${displayName} has been ${nextDisabled ? 'disabled and signed out' : 're-enabled'}.`,
+      nextDisabled ? 'warning' : 'success'
+    );
+    this.updateHeadAdminNavIndicator();
+    this.renderSettingsTab();
+  }
+
+  headAdminForceLogout(username, displayName) {
+    if (!this.requireHeadAdmin('force logout other administrators')) return;
+    if (this.isHeadAdmin({ username, name: displayName })) {
+      this.showToast('Protected Account', 'Head Administrator cannot force logout self here.', 'warning');
+      return;
+    }
+    if (!confirm(`Force logout "${displayName}" immediately?\n\nTheir active session will be terminated on all open devices.`)) {
+      return;
+    }
+    if (window.storageManager && window.storageManager.forceLogoutAdmin) {
+      window.storageManager.forceLogoutAdmin(username, displayName);
+    }
+    this.showToast('Forced Logout Sent', `${displayName} has been signed out remotely.`, 'info');
+    this.updateHeadAdminNavIndicator();
+    this.renderSettingsTab();
+  }
+
+  headAdminForceLogoutAllOthers() {
+    if (!this.requireHeadAdmin('force logout all active administrators')) return;
+    const uniqueAdmins = (window.storageManager && window.storageManager.getUniqueAdmins)
+      ? window.storageManager.getUniqueAdmins()
+      : [];
+    const presenceMap = (window.storageManager && window.storageManager.getAdminPresence)
+      ? window.storageManager.getAdminPresence()
+      : {};
+    const onlineOthers = uniqueAdmins.filter(a => !this.isHeadAdmin(a) && this.getAdminLivePresenceEntry(a, presenceMap).isOnline);
+    if (onlineOthers.length === 0) {
+      this.showToast('No Other Active Admins', 'Only LUN RAKSA is currently online.', 'info');
+      return;
+    }
+    const names = onlineOthers.map(a => a.name).join(', ');
+    if (!confirm(`Force logout all ${onlineOthers.length} other online admin(s)?\n\nActive admins: ${names}`)) {
+      return;
+    }
+    onlineOthers.forEach(a => {
+      if (window.storageManager && window.storageManager.forceLogoutAdmin) {
+        window.storageManager.forceLogoutAdmin(a.username, a.name);
+      }
+    });
+    this.showToast('All Other Admins Logged Out', `Signed out ${onlineOthers.length} active admin session(s).`, 'warning');
+    this.updateHeadAdminNavIndicator();
+    this.renderSettingsTab();
+  }
+
+  headAdminChangeRole(username, displayName, newRoleValue) {
+    if (!this.requireHeadAdmin('change administrator roles')) return;
+    if (this.isHeadAdmin({ username, name: displayName })) {
+      this.showToast('Protected Account', 'LUN RAKSA is permanently Head Administrator.', 'warning');
+      return;
+    }
+    const isReadOnly = newRoleValue === 'Read-Only Staff';
+    const patch = {
+      role: newRoleValue,
+      isAdmin: !isReadOnly
+    };
+    if (window.storageManager && window.storageManager.updateAdminControl) {
+      window.storageManager.updateAdminControl(
+        username,
+        patch,
+        'ADMIN_ROLE_CHANGED',
+        `Head Administrator LUN RAKSA changed "${displayName}" role to "${newRoleValue}".`
+      );
+    }
+    this.showToast('Role Updated', `${displayName} is now "${newRoleValue}".`, 'success');
+    this.renderSettingsTab();
+  }
+
+  headAdminResetPassword(username, displayName) {
+    if (!this.requireHeadAdmin('reset administrator passwords')) return;
+    if (this.isHeadAdmin({ username, name: displayName })) {
+      this.openProfileModal();
+      return;
+    }
+    const nextPass = prompt(`Enter new password for ${displayName} (@${username}):`, 'admin123');
+    if (nextPass === null) return;
+    const cleanPass = String(nextPass).trim();
+    if (cleanPass.length < 4) {
+      this.showToast('Invalid Password', 'Password must be at least 4 characters long.', 'warning');
+      return;
+    }
+    if (window.storageManager && window.storageManager.updateAdminControl) {
+      window.storageManager.updateAdminControl(
+        username,
+        { password: cleanPass },
+        'ADMIN_PASSWORD_RESET',
+        `Head Administrator LUN RAKSA reset the password for "${displayName}" (@${username}).`
+      );
+    }
+    this.showToast('Password Updated', `New password saved for ${displayName}.`, 'success');
+  }
+
+  headAdminDeleteAdmin(username, displayName) {
+    if (!this.requireHeadAdmin('remove administrator accounts')) return;
+    if (this.isHeadAdmin({ username, name: displayName })) {
+      this.showToast('Protected Account', 'Head Administrator LUN RAKSA cannot be deleted.', 'warning');
+      return;
+    }
+    if (!confirm(`Remove administrator "${displayName}" (@${username})?\n\nThey will be immediately signed out and can no longer access the system.`)) {
+      return;
+    }
+    if (window.storageManager && window.storageManager.deleteAdminAccount) {
+      window.storageManager.deleteAdminAccount(username, displayName);
+    }
+    this.showToast('Administrator Removed', `${displayName} has been removed from the system.`, 'warning');
+    this.updateHeadAdminNavIndicator();
+    this.renderSettingsTab();
   }
 
   exportCurrentLogs() {
@@ -9819,37 +10239,186 @@ class AttendanceApp {
         </div>
       `;
     } else if (activeSub === 'security') {
-      const adminRows = admins.map(a => {
-        const isCurrent = adminSession && String(adminSession.username || '').toLowerCase() === String(a.username || '').toLowerCase();
-        const roleType = a.isAdmin === false ? 'Read-Only' : 'Admin';
+      const isViewerHeadAdmin = this.isHeadAdmin(adminSession);
+      const uniqueAdmins = (window.storageManager && window.storageManager.getUniqueAdmins)
+        ? window.storageManager.getUniqueAdmins()
+        : admins;
+      const presenceMap = (window.storageManager && window.storageManager.getAdminPresence)
+        ? window.storageManager.getAdminPresence()
+        : {};
+
+      const enrichedAdmins = uniqueAdmins.map(a => {
+        const isHeadRow = this.isHeadAdmin(a);
+        const live = this.getAdminLivePresenceEntry(a, presenceMap);
+        return {
+          ...a,
+          isHeadRow,
+          isOnline: live.isOnline,
+          presence: live.entry,
+          isCurrentTab: live.isCurrentTab
+        };
+      });
+
+      // Sort: LUN RAKSA (Head Administrator) first, then Online admins, then Offline, then Suspended
+      enrichedAdmins.sort((a, b) => {
+        if (a.isHeadRow !== b.isHeadRow) return a.isHeadRow ? -1 : 1;
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        if (!!a.disabled !== !!b.disabled) return a.disabled ? 1 : -1;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+
+      const onlineAdmins = enrichedAdmins.filter(a => a.isOnline);
+      const onlineOtherCount = onlineAdmins.filter(a => !a.isHeadRow).length;
+      const suspendedCount = enrichedAdmins.filter(a => a.disabled).length;
+
+      const rolePresets = [
+        'Administrator',
+        'Administrator & Robotics Lead',
+        'Administrator & Academic Dean',
+        'Lead Instructor',
+        'System Administrator',
+        'School Director',
+        'Read-Only Staff'
+      ];
+
+      const adminRows = enrichedAdmins.map(a => {
+        const safeUser = this.escapeHtml(a.username || '');
+        const safeName = this.escapeHtml(a.name || 'ADMINISTRATOR');
+        const jsUser = String(a.username || '').replace(/'/g, "\\'");
+        const jsName = String(a.name || '').replace(/'/g, "\\'");
+        const isCurrent = a.isCurrentTab || (adminSession && String(adminSession.username || '').toLowerCase() === String(a.username || '').toLowerCase());
+        const isDisabled = !!a.disabled && !a.isHeadRow;
+        const currentRole = a.isHeadRow
+          ? 'Head Administrator'
+          : (a.isAdmin === false ? 'Read-Only Staff' : (a.role || 'Administrator'));
+
+        const statusBadgeHtml = isDisabled
+          ? `<span class="ha-status-badge suspended"><span class="ha-dot"></span>Suspended</span>`
+          : (a.isOnline
+            ? `<span class="ha-status-badge online"><span class="ha-dot"></span>Active Now</span>`
+            : `<span class="ha-status-badge offline"><span class="ha-dot"></span>Offline</span>`);
+
+        const presenceDetail = isDisabled
+          ? 'Access disabled by Head Administrator'
+          : (a.isOnline
+            ? `${this.escapeHtml((a.presence && a.presence.device) || 'Web Browser')}${a.presence && a.presence.loginTime ? ' · Since ' + this.escapeHtml(a.presence.loginTime) : ''}`
+            : (a.presence && (a.presence.lastSeen || a.presence.timestamp)
+              ? `Last active ${this.formatRelativeLastSeen(a.presence.lastSeen || a.presence.timestamp)}`
+              : 'No recent active session'));
+
+        let roleOptionsHtml = '';
+        if (isViewerHeadAdmin && !a.isHeadRow) {
+          const allRoles = rolePresets.includes(currentRole) ? rolePresets : [currentRole, ...rolePresets];
+          roleOptionsHtml = allRoles.map(r =>
+            `<option value="${this.escapeHtml(r)}" ${r === currentRole ? 'selected' : ''}>${this.escapeHtml(r)}</option>`
+          ).join('');
+        }
+
+        const headControlsHtml = (isViewerHeadAdmin && !a.isHeadRow) ? `
+          <div class="ha-controls-bar">
+            <select class="ha-role-select" title="Change administrator role & permission"
+              onchange="app.headAdminChangeRole('${jsUser}', '${jsName}', this.value)">
+              ${roleOptionsHtml}
+            </select>
+            ${a.isOnline ? `
+              <button type="button" class="ha-ctrl-btn warn" onclick="app.headAdminForceLogout('${jsUser}', '${jsName}')"
+                title="Immediately sign this admin out on all devices">
+                Force Logout
+              </button>
+            ` : ''}
+            <button type="button" class="ha-ctrl-btn ${isDisabled ? 'success' : 'muted'}"
+              onclick="app.headAdminToggleDisable('${jsUser}', '${jsName}', ${isDisabled ? 'true' : 'false'})"
+              title="${isDisabled ? 'Re-enable this administrator account' : 'Disable & suspend this administrator account'}">
+              ${isDisabled ? 'Enable' : 'Disable'}
+            </button>
+            <button type="button" class="ha-ctrl-btn" onclick="app.headAdminResetPassword('${jsUser}', '${jsName}')"
+              title="Reset password for ${safeName}">
+              Reset PW
+            </button>
+            <button type="button" class="ha-ctrl-btn danger" onclick="app.headAdminDeleteAdmin('${jsUser}', '${jsName}')"
+              title="Remove administrator account">
+              Remove
+            </button>
+          </div>
+        ` : '';
+
         return `
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.65rem 0.85rem; background:#f8fafc; border:1px solid ${isCurrent ? '#c7d2fe' : '#e2e8f0'}; border-radius:14px;">
-            <div style="display:flex; align-items:center; gap:0.7rem; min-width:0;">
-              <img src="${this.escapeHtml(a.photo || 'assets/default_robot_avatar.svg')}" onerror="this.src='assets/default_robot_avatar.svg'"
-                style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(15,23,42,0.1); flex-shrink:0;" alt="${this.escapeHtml(a.name)}" />
-              <div style="min-width:0;">
-                <div style="font-size:0.84rem; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  ${this.escapeHtml(a.name)} ${isCurrent ? '<span style="font-size:0.68rem; color:#4355f9; font-weight:800;">(You)</span>' : ''}
+          <div class="ha-admin-card ${a.isHeadRow ? 'is-head' : ''} ${a.isOnline ? 'is-online' : ''} ${isDisabled ? 'is-suspended' : ''}">
+            <div class="ha-admin-card-top">
+              <div class="ha-admin-identity">
+                <div class="ha-avatar-wrap">
+                  <img src="${this.escapeHtml(a.photo || 'assets/default_robot_avatar.svg')}" onerror="this.src='assets/default_robot_avatar.svg'"
+                    class="ha-avatar-img" alt="${safeName}" />
+                  <span class="ha-avatar-dot ${isDisabled ? 'suspended' : (a.isOnline ? 'online' : 'offline')}"></span>
                 </div>
-                <div style="font-size:0.72rem; color:#64748b;">@${this.escapeHtml(a.username)} • ${this.escapeHtml(a.role || 'Staff')}</div>
+                <div class="ha-admin-meta">
+                  <div class="ha-admin-name-row">
+                    <span class="ha-admin-name">${safeName}</span>
+                    ${a.isHeadRow ? '<span class="ha-crown-badge">Head Administrator</span>' : ''}
+                    ${isCurrent ? '<span class="ha-you-badge">You</span>' : ''}
+                  </div>
+                  <div class="ha-admin-sub">@${safeUser} • ${this.escapeHtml(currentRole)}</div>
+                  ${isViewerHeadAdmin ? `<div class="ha-admin-presence-line">${presenceDetail}</div>` : ''}
+                </div>
+              </div>
+              <div class="ha-admin-right-badges">
+                ${isViewerHeadAdmin ? statusBadgeHtml : `<span class="dd-pill ${a.isHeadRow ? 'blue' : (a.isAdmin === false ? 'green' : 'blue')}" style="font-size:0.66rem;">${a.isHeadRow ? 'Head Admin' : (a.isAdmin === false ? 'Read-Only' : 'Admin')}</span>`}
               </div>
             </div>
-            <span class="dd-pill ${roleType === 'Admin' ? 'blue' : 'green'}" style="font-size:0.66rem;">${roleType}</span>
+            ${headControlsHtml}
           </div>
         `;
       }).join('');
 
-      bodyHtml = `
-        <div class="settings-cards-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:1.2rem;">
-          <div class="dd-panel-card">
-            <div class="dd-panel-head" style="margin-bottom:0.9rem;">
-              <div>
-                <h4>Administrators &amp; Staff (${admins.length})</h4>
-                <p>Authorized instructors and administrators for this system</p>
-              </div>
-              <button type="button" class="dd-chip-btn" onclick="app.openNewAdminModal()">+ Add Admin</button>
+      const headAdminBannerHtml = isViewerHeadAdmin ? `
+        <div class="ha-command-banner">
+          <div class="ha-command-banner-left">
+            <div class="ha-command-eyebrow">HEAD ADMINISTRATOR CONTROL CENTER</div>
+            <h3>LUN RAKSA · Full Administrator Oversight</h3>
+            <p>Monitor live active admin sessions in real time, change roles, reset passwords, suspend accounts, or force-logout any admin.</p>
+          </div>
+          <div class="ha-command-kpis">
+            <div class="ha-kpi-chip online">
+              <span class="ha-kpi-num">${onlineAdmins.length}</span>
+              <span class="ha-kpi-label">Active Now</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:0.55rem; max-height:330px; overflow-y:auto; padding-right:0.2rem;">
+            <div class="ha-kpi-chip total">
+              <span class="ha-kpi-num">${enrichedAdmins.length}</span>
+              <span class="ha-kpi-label">Total Admins</span>
+            </div>
+            <div class="ha-kpi-chip suspended">
+              <span class="ha-kpi-num">${suspendedCount}</span>
+              <span class="ha-kpi-label">Suspended</span>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="ha-readonly-notice">
+          <strong>Managed by Head Administrator LUN RAKSA:</strong> Only Head Administrator <b>LUN RAKSA</b> can view live admin presence, add or remove administrators, change roles, or suspend accounts.
+        </div>
+      `;
+
+      bodyHtml = `
+        ${headAdminBannerHtml}
+        <div class="settings-cards-grid ha-security-grid" style="display:grid; grid-template-columns:${isViewerHeadAdmin ? 'minmax(0, 1.55fr) minmax(0, 1fr)' : 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))'}; gap:1.2rem;">
+          <div class="dd-panel-card">
+            <div class="dd-panel-head" style="margin-bottom:0.9rem; flex-wrap:wrap; gap:0.6rem;">
+              <div>
+                <h4>${isViewerHeadAdmin ? `Live Admin Directory &amp; Controls (${enrichedAdmins.length})` : `Administrators &amp; Staff (${enrichedAdmins.length})`}</h4>
+                <p>${isViewerHeadAdmin ? `${onlineAdmins.length} currently active · Real-time Firebase presence sync` : 'Authorized instructors and administrators for this system'}</p>
+              </div>
+              ${isViewerHeadAdmin ? `
+                <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                  ${onlineOtherCount > 0 ? `
+                    <button type="button" class="ha-ctrl-btn warn" onclick="app.headAdminForceLogoutAllOthers()" title="Force sign out all other currently online admins">
+                      Logout Others (${onlineOtherCount})
+                    </button>
+                  ` : ''}
+                  <button type="button" class="dd-chip-btn" onclick="app.openNewAdminModal()">+ Add Admin</button>
+                </div>
+              ` : '<span class="dd-pill blue">Head Admin Managed</span>'}
+            </div>
+            <div class="ha-admin-list">
               ${adminRows || '<div style="color:#64748b; font-size:0.82rem;">No admin accounts loaded.</div>'}
             </div>
           </div>
@@ -9874,6 +10443,23 @@ class AttendanceApp {
                 </button>
               </div>
 
+              ${isViewerHeadAdmin ? `
+                <div class="ha-live-active-box">
+                  <div class="ha-live-active-title">
+                    <span class="ha-pulse-dot"></span>
+                    <span>Currently Active Admins (${onlineAdmins.length})</span>
+                  </div>
+                  <div class="ha-live-active-pills">
+                    ${onlineAdmins.map(a => `
+                      <span class="ha-live-chip">
+                        <img src="${this.escapeHtml(a.photo || 'assets/default_robot_avatar.svg')}" onerror="this.src='assets/default_robot_avatar.svg'" alt="" />
+                        <span>${this.escapeHtml(a.name)}</span>
+                      </span>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
               <div>
                 <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Auto-Logout After Inactivity</label>
                 <select id="settingsIdleLogoutSelect" class="form-select" onchange="app.saveSecuritySettings()">
@@ -9885,7 +10471,7 @@ class AttendanceApp {
               </div>
 
               <div style="padding:0.75rem 0.9rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; font-size:0.76rem; color:#1e3a8a; line-height:1.45;">
-                <b>Active Protections:</b> Login brute-force lockout (5 attempts / 60s), signed HttpOnly API sessions, rate-limited endpoints, and XSS output escaping.
+                <b>Active Protections:</b> Head Administrator live session control (LUN RAKSA), login brute-force lockout (5 attempts / 60s), signed HttpOnly API sessions, rate-limited endpoints, and XSS output escaping.
               </div>
 
               <button type="button" class="btn btn-secondary" onclick="app.switchTab('logs'); if (typeof app.switchLogsView === 'function') app.switchLogsView('admin');" style="width:100%; font-weight:700;">

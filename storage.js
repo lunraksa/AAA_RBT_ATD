@@ -35,7 +35,8 @@ const DEFAULT_ADMINS = [
     bio: 'Robotics & AI Department Head',
     password: 'admin123',
     pin: '1234',
-    isAdmin: true
+    isAdmin: true,
+    isHeadAdmin: true
   },
   {
     username: 'rompheaktra',
@@ -76,7 +77,7 @@ const DEFAULT_ADMINS = [
   {
     username: 'leab',
     name: 'MENG KIMLEAP',
-    role: 'Head Administrator',
+    role: 'Administrator & Academic Dean',
     photo: 'assets/leab.jpg',
     email: 'bleab@robotics.edu',
     phone: '+855 12 333 222',
@@ -88,7 +89,7 @@ const DEFAULT_ADMINS = [
   {
     username: 'bleab',
     name: 'MENG KIMLEAP',
-    role: 'Head Administrator',
+    role: 'Administrator & Academic Dean',
     photo: 'assets/leab.jpg',
     email: 'bleab@robotics.edu',
     phone: '+855 12 333 222',
@@ -318,6 +319,7 @@ const DEFAULT_TERM4_MATRIX = {};
 class StorageManager {
   constructor() {
     this._studentsMemoryCache = null;
+    this._adminPresenceMap = {};
     this.initStorage();
   }
 
@@ -607,8 +609,62 @@ class StorageManager {
     return `${h}:${min} ${ampm}`;
   }
 
+  // Check whether an account/session belongs to the sole Head Administrator (LUN RAKSA)
+  isHeadAdmin(sessionOrUser) {
+    if (!sessionOrUser) return false;
+    const u = String(sessionOrUser.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const n = String(sessionOrUser.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return u === 'lunraksa' || u === 'raksa' || n === 'lunraksa';
+  }
+
+  // Return all known alias usernames belonging to the same physical admin person
+  getAdminAliasUsernames(usernameOrAdmin) {
+    const rawU = typeof usernameOrAdmin === 'string'
+      ? usernameOrAdmin
+      : (usernameOrAdmin && (usernameOrAdmin.username || usernameOrAdmin.name) || '');
+    const cleanU = String(rawU).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!cleanU) return [];
+
+    const aliasGroups = [
+      ['lunraksa', 'raksa'],
+      ['leab', 'bleab'],
+      ['kimhuoy', 'choukimhuoy'],
+      ['runsokheng', 'sokheng'],
+      ['seanmonyneath', 'monyneath'],
+      ['sronsovannary', 'sovannary'],
+      ['uongvoleak', 'voleak'],
+      ['sreymechly', 'sreymech', 'lysreymech']
+    ];
+    for (const grp of aliasGroups) {
+      if (grp.includes(cleanU)) return grp;
+    }
+
+    // Also match any stored entries sharing the same normalized full name
+    const all = this.getAdmins({ includeDeleted: true });
+    const match = all.find(a => String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === cleanU);
+    if (match && match.name) {
+      const targetName = String(match.name).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const sameName = all
+        .filter(a => String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === targetName)
+        .map(a => String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, ''))
+        .filter(Boolean);
+      return Array.from(new Set([cleanU, ...sameName]));
+    }
+    return [cleanU];
+  }
+
+  getAdminPresence() {
+    return this._adminPresenceMap || {};
+  }
+
+  setAdminPresence(presenceMap) {
+    this._adminPresenceMap = (presenceMap && typeof presenceMap === 'object') ? { ...presenceMap } : {};
+    return this._adminPresenceMap;
+  }
+
   // Administrators Directory Management
-  getAdmins() {
+  getAdmins(options = {}) {
+    const includeDeleted = !!(options && options.includeDeleted);
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
       const map = new Map();
@@ -628,22 +684,184 @@ class StorageManager {
               photo = defaultEntry.photo;
             }
             const mappedName = KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : (defaultEntry.name || 'ADMINISTRATOR'));
-            map.set(a.username, { ...defaultEntry, ...a, name: mappedName, photo: photo || defaultEntry.photo || 'assets/favicon.svg' });
+            const mergedEntry = {
+              ...defaultEntry,
+              ...a,
+              name: mappedName,
+              photo: photo || defaultEntry.photo || 'assets/favicon.svg'
+            };
+            if (this.isHeadAdmin(mergedEntry)) {
+              mergedEntry.role = 'Head Administrator';
+              mergedEntry.isHeadAdmin = true;
+              mergedEntry.isAdmin = true;
+              mergedEntry.disabled = false;
+              mergedEntry.deleted = false;
+            } else if (mergedEntry.role === 'Head Administrator') {
+              mergedEntry.role = defaultEntry.role && defaultEntry.role !== 'Head Administrator' ? defaultEntry.role : 'Administrator';
+              mergedEntry.isHeadAdmin = false;
+            }
+            map.set(a.username, mergedEntry);
           }
         });
       }
-      return Array.from(map.values()).map(a => {
+      const list = Array.from(map.values()).map(a => {
         const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
         const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        const isHead = this.isHeadAdmin(a);
         return {
           ...a,
           name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR'),
+          role: isHead ? 'Head Administrator' : (a.role === 'Head Administrator' ? 'Administrator' : (a.role || 'Administrator')),
+          isHeadAdmin: isHead,
+          disabled: isHead ? false : !!a.disabled,
+          deleted: isHead ? false : !!a.deleted,
           photo: customPhoto || a.photo || 'assets/favicon.svg'
         };
       });
+      return includeDeleted ? list : list.filter(a => !a.deleted);
     } catch (e) {
       return [...DEFAULT_ADMINS];
     }
+  }
+
+  // Deduplicated directory (1 card per unique administrator, merging alias entries cleanly)
+  getUniqueAdmins() {
+    const all = this.getAdmins();
+    const byPerson = new Map();
+    const preferredPrimary = {
+      'CHOU KIMHUOY': 'choukimhuoy',
+      'MENG KIMLEAP': 'bleab',
+      'RUN SOKHENG': 'runsokheng',
+      'SEAN MONYNEATH': 'seanmonyneath',
+      'SRON SOVANNARY': 'sronsovannary',
+      'SREYMECH LY': 'sreymechly',
+      'LUN RAKSA': 'lunraksa'
+    };
+
+    all.forEach(a => {
+      const personKey = String(a.name || a.username || '').trim().toUpperCase();
+      if (!personKey) return;
+      const existing = byPerson.get(personKey);
+      if (!existing) {
+        byPerson.set(personKey, {
+          ...a,
+          aliases: Array.from(new Set(this.getAdminAliasUsernames(a.username)))
+        });
+      } else {
+        const preferThis = preferredPrimary[personKey] && a.username === preferredPrimary[personKey];
+        const merged = {
+          ...(preferThis ? existing : a),
+          ...(preferThis ? a : existing),
+          disabled: existing.disabled || a.disabled,
+          isAdmin: existing.isAdmin === false || a.isAdmin === false ? false : true,
+          forceLogoutAt: Math.max(existing.forceLogoutAt || 0, a.forceLogoutAt || 0),
+          aliases: Array.from(new Set([...(existing.aliases || []), a.username, ...this.getAdminAliasUsernames(a.username)]))
+        };
+        if ((a.updatedAt || 0) > (existing.updatedAt || 0)) {
+          merged.role = a.role;
+          merged.isAdmin = a.isAdmin;
+          merged.disabled = a.disabled;
+          merged.password = a.password;
+        }
+        byPerson.set(personKey, merged);
+      }
+    });
+    return Array.from(byPerson.values());
+  }
+
+  // Head Administrator Control: Update fields across an admin & its aliases, syncing to Firebase
+  updateAdminControl(username, patch = {}, auditAction = '', auditDetails = '') {
+    if (!username) return null;
+    const aliases = this.getAdminAliasUsernames(username);
+    if (aliases.some(k => k === 'lunraksa' || k === 'raksa')) return null;
+
+    const all = this.getAdmins({ includeDeleted: true });
+    let primaryUpdated = null;
+    const now = Date.now();
+
+    all.forEach((a, idx) => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (aliases.includes(u)) {
+        all[idx] = { ...a, ...patch, updatedAt: now };
+        if (!primaryUpdated || u === String(username).toLowerCase().replace(/[^a-z0-9]/g, '')) {
+          primaryUpdated = all[idx];
+        }
+      }
+    });
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(all));
+    } catch (e) { }
+
+    if (window.firebaseClient && typeof window.firebaseClient.updateAdminAccount === 'function') {
+      aliases.forEach((aliasKey, idx) => {
+        const existing = all.find(a => String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === aliasKey);
+        const fullPatch = existing ? { ...existing, ...patch, updatedAt: now } : { ...patch, username: aliasKey, updatedAt: now };
+        window.firebaseClient.updateAdminAccount(aliasKey, fullPatch, idx === 0 ? auditAction : '', idx === 0 ? auditDetails : '');
+      });
+    }
+    return primaryUpdated;
+  }
+
+  // Head Administrator Control: Force-logout an admin across all devices
+  forceLogoutAdmin(username, displayName = '') {
+    if (!username) return false;
+    const aliases = this.getAdminAliasUsernames(username);
+    if (aliases.some(k => k === 'lunraksa' || k === 'raksa')) return false;
+
+    const now = Date.now();
+    const all = this.getAdmins({ includeDeleted: true });
+    all.forEach((a, idx) => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (aliases.includes(u)) {
+        all[idx] = { ...a, forceLogoutAt: now, updatedAt: now };
+      }
+    });
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(all));
+    } catch (e) { }
+
+    // Immediately mark offline in local presence cache for snappy UI feedback
+    aliases.forEach(k => {
+      if (this._adminPresenceMap && this._adminPresenceMap[k]) {
+        this._adminPresenceMap[k] = { ...this._adminPresenceMap[k], status: 'OFFLINE', lastSeen: now };
+      }
+    });
+
+    if (window.firebaseClient && typeof window.firebaseClient.forceLogoutAdmin === 'function') {
+      window.firebaseClient.forceLogoutAdmin(aliases, displayName || username);
+    }
+    return true;
+  }
+
+  // Head Administrator Control: Delete/Remove an admin account permanently
+  deleteAdminAccount(username, displayName = '') {
+    if (!username) return false;
+    const aliases = this.getAdminAliasUsernames(username);
+    if (aliases.some(k => k === 'lunraksa' || k === 'raksa')) return false;
+
+    const now = Date.now();
+    const all = this.getAdmins({ includeDeleted: true });
+    all.forEach((a, idx) => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (aliases.includes(u)) {
+        all[idx] = { ...a, deleted: true, disabled: true, forceLogoutAt: now, updatedAt: now };
+      }
+    });
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(all));
+    } catch (e) { }
+
+    aliases.forEach(k => {
+      if (this._adminPresenceMap && this._adminPresenceMap[k]) {
+        delete this._adminPresenceMap[k];
+      }
+    });
+
+    if (window.firebaseClient && typeof window.firebaseClient.deleteAdminAccount === 'function') {
+      window.firebaseClient.deleteAdminAccount(aliases, displayName || username);
+    }
+    return true;
   }
 
   // Teachers & Evaluators Directory (all Academy Administrators are Teachers)
@@ -736,21 +954,27 @@ class StorageManager {
   saveAdmin(adminData) {
     if (!adminData) return null;
     const cleanUsername = String(adminData.username || adminData.name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const isHead = this.isHeadAdmin({ username: cleanUsername, name: adminData.name });
     const formatted = {
       username: cleanUsername,
       name: String(adminData.name || 'Administrator').toUpperCase(),
-      role: adminData.role || 'Administrator',
+      role: isHead ? 'Head Administrator' : (adminData.role === 'Head Administrator' ? 'Administrator' : (adminData.role || 'Administrator')),
       photo: adminData.photo || 'assets/favicon.svg',
       email: adminData.email || '',
       phone: adminData.phone || '',
       bio: adminData.bio || '',
       password: adminData.password || 'admin123',
       pin: adminData.pin || '1234',
-      isAdmin: adminData.isAdmin !== false,
-      createdAt: adminData.createdAt || new Date().toISOString()
+      isAdmin: isHead ? true : (adminData.isAdmin !== false),
+      isHeadAdmin: isHead,
+      disabled: isHead ? false : !!adminData.disabled,
+      deleted: false,
+      forceLogoutAt: adminData.forceLogoutAt || 0,
+      createdAt: adminData.createdAt || new Date().toISOString(),
+      updatedAt: Date.now()
     };
 
-    const admins = this.getAdmins();
+    const admins = this.getAdmins({ includeDeleted: true });
     const idx = admins.findIndex(a => a.username === cleanUsername);
     if (idx >= 0) {
       admins[idx] = { ...admins[idx], ...formatted };
@@ -1173,6 +1397,16 @@ class StorageManager {
         }
       });
 
+      // 6b. Realtime Multi-Admin Online Presence Sync
+      if (typeof window.firebaseClient.onAdminPresenceChange === 'function') {
+        window.firebaseClient.onAdminPresenceChange(presenceMap => {
+          this.setAdminPresence(presenceMap);
+          if (window.app && typeof window.app.onRealtimeSync === 'function') {
+            window.app.onRealtimeSync('adminPresence', presenceMap);
+          }
+        });
+      }
+
       // 7. Realtime Registered Admins Directory Sync
       window.firebaseClient.onAdminsChange(remoteAdmins => {
         if (Array.isArray(remoteAdmins) && remoteAdmins.length > 0) {
@@ -1180,6 +1414,8 @@ class StorageManager {
           DEFAULT_ADMINS.forEach(a => map.set(a.username, { ...a }));
           remoteAdmins.forEach(a => {
             if (a && a.username) {
+              const defaultEntry = map.get(a.username) || {};
+              let photo = a.photo || defaultEntry.photo || '';
               if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
                 if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
                   photo = 'assets/lun_raksa.jpg';
@@ -1212,16 +1448,32 @@ class StorageManager {
                 photo = defaultEntry.photo;
               }
               const mappedName = KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : (defaultEntry.name || 'ADMINISTRATOR'));
-              map.set(a.username, { ...defaultEntry, ...a, name: mappedName, photo: photo || defaultEntry.photo || 'assets/favicon.svg' });
+              const merged = {
+                ...defaultEntry,
+                ...a,
+                name: mappedName,
+                photo: photo || defaultEntry.photo || 'assets/favicon.svg'
+              };
+              if (this.isHeadAdmin(merged)) {
+                merged.role = 'Head Administrator';
+                merged.isHeadAdmin = true;
+                merged.isAdmin = true;
+                merged.disabled = false;
+                merged.deleted = false;
+              } else if (merged.role === 'Head Administrator') {
+                merged.role = defaultEntry.role && defaultEntry.role !== 'Head Administrator' ? defaultEntry.role : 'Administrator';
+                merged.isHeadAdmin = false;
+              }
+              map.set(a.username, merged);
             }
           });
-          const merged = Array.from(map.values()).map(a => ({
+          const mergedList = Array.from(map.values()).map(a => ({
             ...a,
             name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR')
           }));
-          localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(merged));
+          localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(mergedList));
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
-            window.app.onRealtimeSync('admins', merged);
+            window.app.onRealtimeSync('admins', mergedList);
           }
         }
       });

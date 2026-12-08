@@ -15,9 +15,13 @@ class FirebaseClient {
       connection: [],
       adminLogs: [],
       activeAdmin: [],
+      adminPresence: [],
       admins: [],
       courses: []
     };
+    this._presenceHeartbeat = null;
+    this._activePresenceKey = null;
+    this._activePresenceSession = null;
     this.isInitialized = false;
     this.init();
   }
@@ -78,6 +82,9 @@ class FirebaseClient {
       this.isConnected = snap.val() === true;
       console.log(`[FirebaseClient] RTDB Connection Status: ${this.isConnected ? 'CONNECTED' : 'DISCONNECTED'}`);
       this.updateConnectionBadge();
+      if (this.isConnected && this._activePresenceSession) {
+        this.setActiveAdmin(this._activePresenceSession).catch(() => { });
+      }
       this.notifyListeners('connection', this.isConnected);
     });
   }
@@ -180,7 +187,19 @@ class FirebaseClient {
       const activeSession = snapshot.val();
       console.log('[FirebaseClient] Realtime Active Admin Sync:', activeSession);
       this.notifyListeners('activeAdmin', activeSession);
+      if (activeSession && activeSession.sessions && typeof activeSession.sessions === 'object') {
+        this.notifyListeners('adminPresence', activeSession.sessions);
+      } else {
+        this.notifyListeners('adminPresence', {});
+      }
     }, (err) => console.warn('[FirebaseClient] Active admin listener error:', err));
+
+    // 6b. Multi-Admin Presence Sessions Listener (granular updates)
+    const activeSessionsRef = this.db.ref('active_admin_session/sessions');
+    activeSessionsRef.on('value', (snapshot) => {
+      const sessionsMap = snapshot.val() || {};
+      this.notifyListeners('adminPresence', sessionsMap);
+    }, (err) => console.warn('[FirebaseClient] Admin presence listener error:', err));
 
     // 7. Registered Administrators Realtime Directory Listener
     const adminsRef = this.db.ref('admins');
@@ -278,6 +297,10 @@ class FirebaseClient {
 
   onActiveAdminChange(cb) {
     if (typeof cb === 'function') this.listeners.activeAdmin.push(cb);
+  }
+
+  onAdminPresenceChange(cb) {
+    if (typeof cb === 'function') this.listeners.adminPresence.push(cb);
   }
 
   onAdminsChange(cb) {
@@ -814,35 +837,106 @@ class FirebaseClient {
     }
   }
 
-  // Active Admin Session Realtime Presence (RTDB + Firestore)
+  getDeviceSummary() {
+    try {
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      const isMobile = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(ua);
+      const isTablet = /iPad|Tablet/i.test(ua);
+      const deviceType = isMobile ? 'Mobile' : (isTablet ? 'Tablet' : 'Desktop');
+      let browser = 'Browser';
+      if (/Edg\//i.test(ua)) browser = 'Edge';
+      else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+      else if (/Safari\//i.test(ua)) browser = 'Safari';
+      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+      return `${deviceType} · ${browser}`;
+    } catch (e) {
+      return 'Web Browser';
+    }
+  }
+
+  // Active Admin Session Realtime Presence (RTDB Multi-Admin Sessions + Firestore)
   async setActiveAdmin(session) {
     if (!session) return false;
     try {
       const cleanSession = this.sanitizePayload(session);
-      const payload = {
-        name: cleanSession.name || 'Head Administrator',
-        role: cleanSession.role || 'Administrator',
+      const cleanKey = String(cleanSession.username || cleanSession.name || 'admin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'admin';
+      const now = Date.now();
+      const loginTime = cleanSession.loginTime || new Date().toLocaleTimeString();
+      const loginDate = cleanSession.loginDate || new Date().toISOString().split('T')[0];
+      const device = this.getDeviceSummary();
+      const isHead = cleanKey === 'lunraksa' || cleanKey === 'raksa' || cleanSession.isHeadAdmin === true || String(cleanSession.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === 'lunraksa';
+
+      this._activePresenceKey = cleanKey;
+      this._activePresenceSession = { ...cleanSession, username: cleanKey, loginTime, loginDate, loginTimestamp: cleanSession.loginTimestamp || now };
+
+      const sessionEntry = {
+        username: cleanKey,
+        name: cleanSession.name || 'Administrator',
+        role: isHead ? 'Head Administrator' : (cleanSession.role || 'Administrator'),
         photo: cleanSession.photo || 'assets/favicon.svg',
         isAdmin: cleanSession.isAdmin !== false,
+        isHeadAdmin: isHead,
         status: 'ONLINE',
-        loginTime: new Date().toLocaleTimeString(),
-        loginDate: new Date().toISOString().split('T')[0],
-        timestamp: Date.now()
+        loginTime,
+        loginDate,
+        loginTimestamp: cleanSession.loginTimestamp || now,
+        lastSeen: now,
+        timestamp: now,
+        device
+      };
+
+      const rootSummary = {
+        username: cleanKey,
+        name: sessionEntry.name,
+        role: sessionEntry.role,
+        photo: sessionEntry.photo,
+        isAdmin: sessionEntry.isAdmin,
+        status: 'ONLINE',
+        loginTime,
+        loginDate,
+        timestamp: now,
+        device
       };
 
       if (this.db) {
         try {
-          await this.db.ref('active_admin_session').set(payload);
-          console.log(`[FirebaseClient] Active admin set in Firebase RTDB: ${payload.name}`);
+          const sessionRef = this.db.ref('active_admin_session/sessions/' + cleanKey);
+          try {
+            sessionRef.onDisconnect().update({
+              status: 'OFFLINE',
+              lastSeen: (window.firebase && window.firebase.database && window.firebase.database.ServerValue)
+                ? window.firebase.database.ServerValue.TIMESTAMP
+                : Date.now(),
+              logoutTime: new Date().toLocaleTimeString()
+            });
+          } catch (odErr) { }
+          await sessionRef.set(sessionEntry);
+          await this.db.ref('active_admin_session').update(rootSummary);
+          console.log(`[FirebaseClient] Active admin presence set in Firebase RTDB: ${sessionEntry.name} (${cleanKey})`);
         } catch (err) { }
       }
 
       if (this.firestore) {
         try {
-          await this.firestore.collection('active_admin_session').doc('current').set(payload, { merge: true });
-          console.log(`[FirebaseClient] Active admin presence synced to Cloud Firestore.`);
+          await this.firestore.collection('active_admin_session').doc('current').set(rootSummary, { merge: true });
+          await this.firestore.collection('active_admin_session').doc('session_' + cleanKey).set(sessionEntry, { merge: true });
         } catch (fErr) { }
       }
+
+      if (this._presenceHeartbeat) {
+        clearInterval(this._presenceHeartbeat);
+        this._presenceHeartbeat = null;
+      }
+      this._presenceHeartbeat = setInterval(() => {
+        if (!this.db || !this._activePresenceKey) return;
+        try {
+          this.db.ref('active_admin_session/sessions/' + this._activePresenceKey).update({
+            status: 'ONLINE',
+            lastSeen: Date.now(),
+            timestamp: Date.now()
+          }).catch(() => { });
+        } catch (hbErr) { }
+      }, 45000);
 
       return true;
     } catch (err) {
@@ -851,28 +945,153 @@ class FirebaseClient {
     }
   }
 
-  async clearActiveAdmin() {
+  async clearActiveAdmin(session = null) {
+    if (this._presenceHeartbeat) {
+      clearInterval(this._presenceHeartbeat);
+      this._presenceHeartbeat = null;
+    }
+    const cleanKey = String(
+      (session && (session.username || session.name)) || this._activePresenceKey || ''
+    ).toLowerCase().replace(/[^a-z0-9]/g, '');
+    this._activePresenceKey = null;
+    this._activePresenceSession = null;
+
+    const now = Date.now();
     const payload = {
       status: 'OFFLINE',
       logoutTime: new Date().toLocaleTimeString(),
       logoutDate: new Date().toISOString().split('T')[0],
-      timestamp: Date.now()
+      lastSeen: now,
+      timestamp: now
     };
 
     if (this.db) {
       try {
-        await this.db.ref('active_admin_session').set(payload);
-        console.log('[FirebaseClient] Active admin cleared in Firebase RTDB.');
+        if (cleanKey) {
+          const sessionRef = this.db.ref('active_admin_session/sessions/' + cleanKey);
+          try { sessionRef.onDisconnect().cancel(); } catch (e) { }
+          await sessionRef.update(payload);
+        }
+        await this.db.ref('active_admin_session').update({
+          lastLogoutUser: cleanKey || 'admin',
+          lastLogoutTime: payload.logoutTime,
+          timestamp: now
+        });
+        console.log(`[FirebaseClient] Active admin cleared in Firebase RTDB (${cleanKey || 'default'}).`);
       } catch (err) { }
     }
 
     if (this.firestore) {
       try {
+        if (cleanKey) {
+          await this.firestore.collection('active_admin_session').doc('session_' + cleanKey).set(payload, { merge: true });
+        }
         await this.firestore.collection('active_admin_session').doc('current').set(payload, { merge: true });
-        console.log('[FirebaseClient] Active admin cleared in Cloud Firestore.');
       } catch (fErr) { }
     }
 
+    return true;
+  }
+
+  // Head Administrator Control: Update admin fields (role, disabled, password, isAdmin, deleted, forceLogoutAt)
+  async updateAdminAccount(username, patch = {}, auditAction = '', auditDetails = '') {
+    if (!username) return false;
+    const cleanKey = String(username).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!cleanKey) return false;
+    const cleanPatch = this.sanitizePayload({ ...patch, username: cleanKey, updatedAt: Date.now() });
+
+    if (this.db) {
+      try {
+        await this.db.ref('admins/' + cleanKey).update(cleanPatch);
+      } catch (err) {
+        console.warn('[FirebaseClient] updateAdminAccount RTDB error:', err);
+      }
+    }
+    if (this.firestore) {
+      try {
+        await this.firestore.collection('admins').doc(cleanKey).set(cleanPatch, { merge: true });
+      } catch (fErr) { }
+    }
+    if (auditAction) {
+      await this.logAdminActivity(auditAction, auditDetails || `Updated admin "${cleanKey}".`, {
+        targetUsername: cleanKey,
+        patchKeys: Object.keys(patch)
+      });
+    }
+    return true;
+  }
+
+  // Head Administrator Control: Force-logout a specific admin immediately across all devices
+  async forceLogoutAdmin(usernames = [], displayName = '') {
+    const keys = Array.isArray(usernames) ? usernames : [usernames];
+    const cleanKeys = Array.from(new Set(keys.map(u => String(u || '').toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean)));
+    const now = Date.now();
+    const logoutPayload = {
+      status: 'OFFLINE',
+      logoutTime: new Date().toLocaleTimeString(),
+      logoutDate: new Date().toISOString().split('T')[0],
+      forcedByHeadAdmin: true,
+      lastSeen: now,
+      timestamp: now
+    };
+
+    for (const k of cleanKeys) {
+      if (k === 'lunraksa' || k === 'raksa') continue;
+      if (this.db) {
+        try {
+          await this.db.ref('admins/' + k).update({ username: k, forceLogoutAt: now, updatedAt: now });
+          await this.db.ref('active_admin_session/sessions/' + k).update(logoutPayload);
+        } catch (err) { }
+      }
+      if (this.firestore) {
+        try {
+          await this.firestore.collection('admins').doc(k).set({ username: k, forceLogoutAt: now, updatedAt: now }, { merge: true });
+          await this.firestore.collection('active_admin_session').doc('session_' + k).set(logoutPayload, { merge: true });
+        } catch (fErr) { }
+      }
+    }
+
+    await this.logAdminActivity(
+      'ADMIN_FORCE_LOGOUT',
+      `Head Administrator LUN RAKSA forced logout for "${displayName || cleanKeys[0] || 'Admin'}".`,
+      { targetAdmin: displayName || cleanKeys[0] }
+    );
+    return true;
+  }
+
+  // Head Administrator Control: Delete/Remove an administrator account
+  async deleteAdminAccount(usernames = [], displayName = '') {
+    const keys = Array.isArray(usernames) ? usernames : [usernames];
+    const cleanKeys = Array.from(new Set(keys.map(u => String(u || '').toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean)));
+    const now = Date.now();
+
+    for (const k of cleanKeys) {
+      if (k === 'lunraksa' || k === 'raksa') continue;
+      const tombstone = {
+        username: k,
+        deleted: true,
+        disabled: true,
+        forceLogoutAt: now,
+        updatedAt: now
+      };
+      if (this.db) {
+        try {
+          await this.db.ref('admins/' + k).update(tombstone);
+          await this.db.ref('active_admin_session/sessions/' + k).remove();
+        } catch (err) { }
+      }
+      if (this.firestore) {
+        try {
+          await this.firestore.collection('admins').doc(k).set(tombstone, { merge: true });
+        } catch (fErr) { }
+      }
+    }
+
+    await this.logAdminActivity(
+      'ADMIN_DELETED',
+      `Head Administrator LUN RAKSA removed administrator account "${displayName || cleanKeys[0] || 'Admin'}".`,
+      { targetAdmin: displayName || cleanKeys[0] }
+    );
     return true;
   }
 
