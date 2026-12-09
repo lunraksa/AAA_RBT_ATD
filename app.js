@@ -548,8 +548,8 @@ class AttendanceApp {
       bell.id = 'mobileBellBtn';
       bell.type = 'button';
       bell.className = 'mobile-bell-btn';
-      bell.title = 'Login Notifications';
-      bell.setAttribute('aria-label', 'Login Notifications');
+      bell.title = 'Notifications (Admin Logins & Activity)';
+      bell.setAttribute('aria-label', 'Notifications');
       bell.innerHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span id="mobileBellDot" class="mobile-bell-dot" style="display:none;"></span>
@@ -4357,14 +4357,15 @@ class AttendanceApp {
     const allLogs = (window.storageManager && window.storageManager.getAdminLogs)
       ? (window.storageManager.getAdminLogs() || [])
       : [];
-    const authActions = ['ADMIN_LOGIN', 'USER_LOGIN', 'ADMIN_LOGOUT', 'LOGIN_FAILED', 'LOGIN_BLOCKED'];
+    const loginActions = ['ADMIN_LOGIN', 'USER_LOGIN', 'ADMIN_LOGOUT', 'LOGIN_FAILED', 'LOGIN_BLOCKED', 'LOGIN_SUSPENDED_BLOCKED'];
+    const securityActions = ['LOGIN_FAILED', 'LOGIN_BLOCKED', 'LOGIN_SUSPENDED_BLOCKED', 'ADMIN_DISABLED', 'ADMIN_ENABLED', 'ADMIN_FORCE_LOGOUT', 'ADMIN_ROLE_CHANGED', 'ADMIN_PASSWORD_RESET', 'ADMIN_DELETED', 'ADMIN_CREATED'];
+
     const filtered = allLogs.filter(l => {
       if (!l || !l.action) return false;
       const act = String(l.action).toUpperCase();
-      if (!authActions.includes(act)) return false;
-      const isUserEvent = act === 'USER_LOGIN' || l.isAdmin === false || String(l.adminRole || '').toLowerCase().includes('user') || String(l.details || '').toLowerCase().includes('standard user');
-      if (filterType === 'admin') return !isUserEvent;
-      if (filterType === 'user') return isUserEvent;
+      if (filterType === 'logins' || filterType === 'admin') return loginActions.includes(act);
+      if (filterType === 'activity') return !loginActions.includes(act);
+      if (filterType === 'security') return securityActions.includes(act);
       return true;
     });
 
@@ -4434,8 +4435,8 @@ class AttendanceApp {
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               </span>
               <div>
-                <h3 id="loginNotifTitle">Login Notifications</h3>
-                <p id="loginNotifSub">Live Admin &amp; User sign-in alerts</p>
+                <h3 id="loginNotifTitle">Notifications</h3>
+                <p id="loginNotifSub">Live admin logins, security &amp; activity alerts</p>
               </div>
             </div>
             <button type="button" class="login-notif-close" onclick="app.closeLoginNotificationsModal()" aria-label="Close notifications">✕</button>
@@ -4443,8 +4444,9 @@ class AttendanceApp {
 
           <div class="login-notif-filters">
             <button type="button" class="ln-filter-btn active" data-ln-filter="all" onclick="app.setLoginNotifFilter('all')">All</button>
-            <button type="button" class="ln-filter-btn" data-ln-filter="admin" onclick="app.setLoginNotifFilter('admin')">Admin</button>
-            <button type="button" class="ln-filter-btn" data-ln-filter="user" onclick="app.setLoginNotifFilter('user')">User</button>
+            <button type="button" class="ln-filter-btn" data-ln-filter="logins" onclick="app.setLoginNotifFilter('logins')">Logins</button>
+            <button type="button" class="ln-filter-btn" data-ln-filter="activity" onclick="app.setLoginNotifFilter('activity')">Activity</button>
+            <button type="button" class="ln-filter-btn" data-ln-filter="security" onclick="app.setLoginNotifFilter('security')">Security</button>
             <button type="button" class="ln-mark-read-btn" onclick="app.markLoginNotificationsRead()">Mark Read</button>
           </div>
 
@@ -4512,8 +4514,8 @@ class AttendanceApp {
       listEl.innerHTML = `
         <div class="ln-empty-state">
           <div class="ln-empty-icon">🔔</div>
-          <strong>No login notifications yet</strong>
-          <p>Admin and User login messages will appear here automatically.</p>
+          <strong>No notifications yet</strong>
+          <p>Admin logins, check-in edits, and system updates will appear here automatically.</p>
         </div>
       `;
       return;
@@ -4521,18 +4523,24 @@ class AttendanceApp {
 
     listEl.innerHTML = items.map(item => {
       const act = String(item.action || '').toUpperCase();
-      const isUser = act === 'USER_LOGIN' || item.isAdmin === false || String(item.adminRole || '').toLowerCase().includes('user');
-      const isFail = act === 'LOGIN_FAILED' || act === 'LOGIN_BLOCKED';
+      const isUser = act === 'USER_LOGIN' || (act === 'ADMIN_LOGIN' && item.isAdmin === false);
+      const isFail = ['LOGIN_FAILED', 'LOGIN_BLOCKED', 'LOGIN_SUSPENDED_BLOCKED', 'ADMIN_DISABLED', 'ADMIN_DELETED', 'ADMIN_FORCE_LOGOUT'].includes(act);
       const isLogout = act === 'ADMIN_LOGOUT';
+      const isLogin = act === 'ADMIN_LOGIN';
       const isUnread = new Date(item.timestamp || 0).getTime() > seenTs;
 
-      let pillClass = 'admin';
-      let pillLabel = 'Admin Login';
-      let iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+      let pillClass = 'activity';
+      let pillLabel = act.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'Activity';
+      let iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
 
       if (isFail) {
         pillClass = 'danger';
-        pillLabel = act === 'LOGIN_BLOCKED' ? 'Blocked' : 'Failed Login';
+        pillLabel = act === 'LOGIN_BLOCKED' ? 'Blocked'
+          : act === 'LOGIN_SUSPENDED_BLOCKED' ? 'Suspended'
+            : act === 'ADMIN_DISABLED' ? 'Admin Disabled'
+              : act === 'ADMIN_DELETED' ? 'Admin Removed'
+                : act === 'ADMIN_FORCE_LOGOUT' ? 'Force Logout'
+                  : 'Failed Login';
         iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
       } else if (isLogout) {
         pillClass = 'neutral';
@@ -4542,6 +4550,19 @@ class AttendanceApp {
         pillClass = 'user';
         pillLabel = 'User Login';
         iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+      } else if (isLogin) {
+        pillClass = 'admin';
+        pillLabel = 'Admin Login';
+        iconSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+      } else if (act === 'CHECKIN_TIME_EDITED') {
+        pillClass = 'activity';
+        pillLabel = 'Time Edited';
+      } else if (act === 'ADMIN_CREATED' || act === 'ADMIN_ENABLED' || act === 'ADMIN_ROLE_CHANGED' || act === 'ADMIN_PASSWORD_RESET') {
+        pillClass = 'admin';
+        pillLabel = act === 'ADMIN_CREATED' ? 'Admin Added'
+          : act === 'ADMIN_ENABLED' ? 'Admin Restored'
+            : act === 'ADMIN_ROLE_CHANGED' ? 'Role Updated'
+              : 'Password Reset';
       }
 
       const actor = item.adminName || item.targetAdmin || item.attemptedUsername || 'System User';

@@ -6149,11 +6149,66 @@ body,
    EXACT AAA ROBOTICS MOBILE MOCKUP POLISH (<= 768px ONLY, DESKTOP UNTOUCHED)
    ========================================================================== */
 .mobile-brand-chip,
-.mobile-bell-btn,
 .mobile-page-banner,
 .mobile-student-cards,
 .mobile-ptr-pill {
   display: none;
+}
+
+/* Global Top-Navbar Notification Bell (Desktop + Mobile) */
+.mobile-bell-btn {
+  display: inline-flex;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid #e6ebf4;
+  background: #ffffff;
+  color: #0f172a;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.mobile-bell-btn:hover {
+  transform: translateY(-1px);
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 16px rgba(52, 70, 234, 0.12);
+  color: #3446ea;
+}
+
+.mobile-bell-btn:active {
+  transform: scale(0.95);
+  background: #f4f6fc;
+}
+
+.mobile-bell-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mobile-bell-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.42);
 }
 
 @media (max-width: 768px) {
@@ -10157,8 +10212,8 @@ body,
 
 .login-notif-card {
   width: 100%;
-  max-width: 360px;
-  max-height: 76dvh;
+  max-width: 430px;
+  max-height: 80dvh;
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -10380,6 +10435,16 @@ body,
 .ln-item-pill.danger {
   background: #fee2e2;
   color: #dc2626;
+}
+
+.ln-item-pill.activity {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.ln-item-icon.activity {
+  background: #e0f2fe;
+  color: #0284c7;
 }
 
 .ln-item-msg {
