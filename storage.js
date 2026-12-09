@@ -2170,6 +2170,51 @@ class StorageManager {
     return { success: true };
   }
 
+  deleteCustomRollSheetSessionByKey(sessionKey) {
+    const cleanKey = String(sessionKey || '').trim().toLowerCase();
+    if (!cleanKey) return { success: false };
+    const list = this.getCustomRollSheetSessions();
+    const next = list.filter(item => String(item.sessionKey || item.timeTitle || '').trim().toLowerCase() !== cleanKey);
+    this.saveCustomRollSheetSessions(next);
+    return { success: true };
+  }
+
+  updateCustomRollSheetSession(oldSessionKey, newTimeTitle) {
+    const oldClean = String(oldSessionKey || '').trim();
+    const newClean = String(newTimeTitle || '').trim().toUpperCase();
+    if (!oldClean || !newClean) return { success: false, error: 'Study time cannot be empty.' };
+
+    const list = this.getCustomRollSheetSessions();
+    let changed = false;
+    const updatedList = list.map(item => {
+      if (!item) return item;
+      const itemKey = String(item.sessionKey || item.timeTitle || '').trim();
+      if (itemKey.toLowerCase() === oldClean.toLowerCase()) {
+        changed = true;
+        return {
+          ...item,
+          sessionKey: newClean,
+          timeTitle: newClean,
+          updatedAt: new Date().toISOString()
+        };
+      }
+      return item;
+    });
+    if (changed) {
+      this.saveCustomRollSheetSessions(updatedList);
+    }
+
+    // Also migrate any students assigned to the old study time key
+    const students = this.getStudents() || [];
+    students.forEach(s => {
+      if (s && String(s.session || '').trim().toLowerCase() === oldClean.toLowerCase()) {
+        this.updateStudentProfile(s.id, { session: newClean });
+      }
+    });
+
+    return { success: true, newKey: newClean };
+  }
+
   // Hidden / Removed Roll-Sheet Session Lists (allows removing ANY session table without deleting students)
   getHiddenRollSheetSessions() {
     try {

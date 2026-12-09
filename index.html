@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261209_rs_name_style">
+  <link rel="stylesheet" href="styles.css?v=20261209_editable_study_time">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1313,7 +1313,7 @@
                   </select>
                 </div>
 
-                <div class="stm-field">
+                <div class="stm-field stm-study-time-field">
                   <label for="regDept">Schedule Day <span class="stm-req">*</span></label>
                   <div class="stm-day-pills" id="stmDayPills" role="radiogroup" aria-label="Schedule Day">
                     <button type="button" class="stm-day-pill active" data-day="Saturday" onclick="app.setStudentScheduleDay('Saturday')">Saturday</button>
@@ -1325,18 +1325,44 @@
                   </select>
                 </div>
 
-                <div class="stm-field">
-                  <label for="regSession">Study Time (Attendance) <span class="stm-req">*</span></label>
-                  <select id="regSession" class="stm-input stm-select" required
-                    onchange="app.handleStudentStudyTimeChange(this.value)">
+                <div class="stm-field stm-study-time-field">
+                  <div class="stm-label-row">
+                    <label for="stmStudyTimeTrigger">Study Time (Attendance) <span class="stm-req">*</span></label>
+                    <button type="button" id="stmManageTimeToggleBtn" class="stm-mini-action"
+                      onclick="app.toggleStudentStudyTimePicker()" title="Add or edit study times">
+                      + Add / Edit
+                    </button>
+                  </div>
+
+                  <!-- Hidden native select kept synced for form compatibility -->
+                  <select id="regSession" class="stm-sr-select" required>
                     <option value="Session 1">8:30AM - 10:00AM</option>
                     <option value="Session 2">10:00AM - 11:30AM</option>
                     <option value="Session 3">1:30PM - 3:00PM</option>
                     <option value="Session 4">3:00PM - 4:30PM</option>
                   </select>
-                  <input type="text" id="regCustomStudyTimeInput" class="stm-input"
-                    style="display:none; margin-top:0.4rem;"
-                    placeholder="e.g. 3:30PM - 5:00PM" />
+
+                  <div id="stmStudyTimeWrap" class="stm-time-picker-wrap">
+                    <button type="button" id="stmStudyTimeTrigger" class="stm-time-trigger"
+                      aria-haspopup="listbox" aria-expanded="false"
+                      onclick="app.toggleStudentStudyTimePicker()">
+                      <span class="stm-time-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      </span>
+                      <span id="stmStudyTimeLabel" class="stm-time-label">8:30AM - 10:00AM</span>
+                      <svg class="stm-time-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div id="stmStudyTimeMenu" class="stm-time-menu" role="listbox">
+                      <div id="stmStudyTimeList" class="stm-time-list"></div>
+                      <div id="stmStudyTimeAddBar" class="stm-time-add-bar">
+                        <input type="text" id="stmNewStudyTimeInput" class="stm-time-add-input"
+                          placeholder="Add time (e.g. 3:30PM - 5:00PM)"
+                          onkeydown="if(event.key==='Enter'){event.preventDefault();app.addNewStudyTimeFromPicker();}" />
+                        <button type="button" class="stm-time-add-btn" onclick="app.addNewStudyTimeFromPicker()">+ Add</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2810,11 +2836,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261209_rs_name_style"></script>
+  <script src="firebase-client.js?v=20261209_editable_study_time"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261209_rs_name_style"></script>
-  <script src="app.js?v=20261209_rs_name_style"></script>
+  <script src="storage.js?v=20261209_editable_study_time"></script>
+  <script src="app.js?v=20261209_editable_study_time"></script>
 </body>
 
 </html>

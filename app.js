@@ -5829,12 +5829,8 @@ class AttendanceApp {
     return prefix + String(num).padStart(3, '0');
   }
 
-  // Populate Study Time dropdown in Register/Edit Student modal from Attendance roll-sheet slots
-  populateStudentStudyTimeOptions(selectedValue = 'Session 1', dayStr = 'Saturday', isReadOnly = false) {
-    const select = document.getElementById('regSession');
-    const customInput = document.getElementById('regCustomStudyTimeInput');
-    if (!select) return;
-
+  // Build the unified list of Attendance Study Times (built-in + custom lists)
+  getStudyTimeOptionsList(dayStr = 'Saturday', includeValue = null) {
     const rsCfg = (window.storageManager && window.storageManager.getRollSheetConfig)
       ? window.storageManager.getRollSheetConfig()
       : {};
@@ -5856,57 +5852,250 @@ class AttendanceApp {
     baseSlots.forEach(slot => {
       const safeKey = slot.key.replace(/[^a-zA-Z0-9]/g, '_');
       const label = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || slot.fallback;
-      options.push({ value: slot.key, label });
+      options.push({ value: slot.key, label, isBuiltIn: true });
       seenKeys.add(slot.key.toLowerCase());
     });
 
-    // Include custom study time lists added in Attendance (prioritizing selected day)
     customLists.forEach(item => {
-      if (!item || !item.sessionKey) return;
+      if (!item) return;
+      const rawKey = String(item.sessionKey || item.timeTitle || '').trim();
+      if (!rawKey) return;
       const itemDay = String(item.day || 'saturday').toLowerCase();
-      if (itemDay !== targetDay && customLists.some(other => String(other.sessionKey).toLowerCase() === String(item.sessionKey).toLowerCase() && String(other.day || 'saturday').toLowerCase() === targetDay)) {
+      if (itemDay !== targetDay && customLists.some(other => String(other.sessionKey || other.timeTitle || '').trim().toLowerCase() === rawKey.toLowerCase() && String(other.day || 'saturday').toLowerCase() === targetDay)) {
         return;
       }
-      const keyLower = String(item.sessionKey).trim().toLowerCase();
+      const keyLower = rawKey.toLowerCase();
       if (seenKeys.has(keyLower)) return;
-      const label = (item.timeLabel && item.timeLabel.trim()) || item.sessionKey;
-      options.push({ value: item.sessionKey, label: label.toUpperCase() });
+      const label = (item.timeTitle && item.timeTitle.trim()) || (item.timeLabel && item.timeLabel.trim()) || rawKey;
+      options.push({ value: rawKey, label: label.toUpperCase(), isBuiltIn: false });
       seenKeys.add(keyLower);
     });
 
-    const cleanSelected = String(selectedValue || 'Session 1').trim();
+    const cleanSelected = String(includeValue || '').trim();
     if (cleanSelected && !seenKeys.has(cleanSelected.toLowerCase())) {
       const safeKey = cleanSelected.replace(/[^a-zA-Z0-9]/g, '_');
       const customLbl = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || cleanSelected;
-      options.push({ value: cleanSelected, label: customLbl });
+      options.push({ value: cleanSelected, label: customLbl, isBuiltIn: /^session\s*\d+$/i.test(cleanSelected) });
       seenKeys.add(cleanSelected.toLowerCase());
     }
 
-    let html = options.map(o =>
+    return options;
+  }
+
+  // Populate Study Time picker & hidden select in Register/Edit Student modal
+  populateStudentStudyTimeOptions(selectedValue = 'Session 1', dayStr = 'Saturday', isReadOnly = false) {
+    const select = document.getElementById('regSession');
+    const trigger = document.getElementById('stmStudyTimeTrigger');
+    const labelEl = document.getElementById('stmStudyTimeLabel');
+    const manageBtn = document.getElementById('stmManageTimeToggleBtn');
+    const addBar = document.getElementById('stmStudyTimeAddBar');
+    if (!select) return;
+
+    this._stmStudyTimeReadOnly = !!isReadOnly;
+    this._stmStudyTimeDay = dayStr || 'Saturday';
+    this._stmEditingStudyTimeKey = null;
+
+    const options = this.getStudyTimeOptionsList(dayStr, selectedValue);
+    const cleanSelected = String(selectedValue || 'Session 1').trim();
+    const matched = options.find(o => o.value.toLowerCase() === cleanSelected.toLowerCase()) || options[0];
+
+    select.innerHTML = options.map(o =>
       `<option value="${this.escapeHtml(o.value)}">${this.escapeHtml(o.label)}</option>`
     ).join('');
-    if (!isReadOnly) {
-      html += `<option value="__custom_time__">+ Add Custom Study Time...</option>`;
-    }
-    select.innerHTML = html;
-    select.value = options.some(o => o.value === cleanSelected) ? cleanSelected : (options[0] ? options[0].value : 'Session 1');
+    select.value = matched ? matched.value : 'Session 1';
 
-    if (customInput) {
-      customInput.style.display = 'none';
-      customInput.value = '';
+    if (labelEl) labelEl.textContent = matched ? matched.label : '8:30AM - 10:00AM';
+    if (trigger) trigger.disabled = !!isReadOnly;
+    if (manageBtn) manageBtn.style.display = isReadOnly ? 'none' : 'inline-flex';
+    if (addBar) addBar.style.display = isReadOnly ? 'none' : 'flex';
+
+    this.toggleStudentStudyTimePicker(false);
+    this.renderStudentStudyTimeMenu();
+  }
+
+  toggleStudentStudyTimePicker(forceState = null) {
+    const wrap = document.getElementById('stmStudyTimeWrap');
+    const trigger = document.getElementById('stmStudyTimeTrigger');
+    if (!wrap) return;
+    if (this._stmStudyTimeReadOnly && forceState !== false) return;
+
+    const isOpen = wrap.classList.contains('open');
+    const nextOpen = (forceState !== null) ? !!forceState : !isOpen;
+    wrap.classList.toggle('open', nextOpen);
+    if (trigger) trigger.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+
+    if (nextOpen) {
+      this._stmEditingStudyTimeKey = null;
+      this.renderStudentStudyTimeMenu();
     }
   }
 
-  handleStudentStudyTimeChange(val) {
-    const customInput = document.getElementById('regCustomStudyTimeInput');
-    if (!customInput) return;
-    if (val === '__custom_time__') {
-      customInput.style.display = 'block';
-      customInput.focus();
-    } else {
-      customInput.style.display = 'none';
-      customInput.value = '';
+  renderStudentStudyTimeMenu() {
+    const listEl = document.getElementById('stmStudyTimeList');
+    const select = document.getElementById('regSession');
+    if (!listEl) return;
+
+    const currentVal = select ? select.value : 'Session 1';
+    const dayStr = document.getElementById('regDept')?.value || this._stmStudyTimeDay || 'Saturday';
+    const options = this.getStudyTimeOptionsList(dayStr, currentVal);
+
+    listEl.innerHTML = options.map(opt => {
+      const isActive = String(opt.value).toLowerCase() === String(currentVal).toLowerCase();
+      const isEditing = this._stmEditingStudyTimeKey && String(this._stmEditingStudyTimeKey).toLowerCase() === String(opt.value).toLowerCase();
+      const safeValJs = String(opt.value).replace(/['\\]/g, '\\$&');
+      const safeLabel = this.escapeHtml(opt.label);
+
+      if (isEditing) {
+        return `
+          <div class="stm-time-row editing" onclick="event.stopPropagation();">
+            <input type="text" id="stmInlineEditTimeInput" class="stm-time-inline-input"
+              value="${safeLabel}" placeholder="e.g. 3:30PM - 5:00PM"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();app.saveEditedStudyTime('${safeValJs}', ${opt.isBuiltIn ? 'true' : 'false'});}else if(event.key==='Escape'){app.cancelEditStudyTime();}" />
+            <button type="button" class="stm-time-inline-save"
+              onclick="event.stopPropagation(); app.saveEditedStudyTime('${safeValJs}', ${opt.isBuiltIn ? 'true' : 'false'});">Save</button>
+            <button type="button" class="stm-time-inline-cancel"
+              onclick="event.stopPropagation(); app.cancelEditStudyTime();" title="Cancel">✕</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="stm-time-row ${isActive ? 'active' : ''}" role="option" aria-selected="${isActive ? 'true' : 'false'}"
+          onclick="app.selectStudentStudyTime('${safeValJs}', '${String(opt.label).replace(/['\\]/g, '\\$&')}')">
+          <span class="stm-time-row-main">
+            <span class="stm-time-dot ${isActive ? 'active' : ''}"></span>
+            <span class="stm-time-row-text">${safeLabel}</span>
+          </span>
+          <span class="stm-time-row-actions">
+            ${!this._stmStudyTimeReadOnly ? `
+              <button type="button" class="stm-time-icon-btn" title="Edit this study time"
+                onclick="event.stopPropagation(); app.startEditStudyTime('${safeValJs}');">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              ${!opt.isBuiltIn ? `
+                <button type="button" class="stm-time-icon-btn danger" title="Remove this custom study time"
+                  onclick="event.stopPropagation(); app.deleteStudyTimeFromPicker('${safeValJs}');">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              ` : ''}
+            ` : ''}
+            ${isActive ? '<span class="stm-time-check">✓</span>' : ''}
+          </span>
+        </div>
+      `;
+    }).join('');
+
+    if (this._stmEditingStudyTimeKey) {
+      setTimeout(() => {
+        const inp = document.getElementById('stmInlineEditTimeInput');
+        if (inp) { inp.focus(); inp.select(); }
+      }, 20);
     }
+  }
+
+  selectStudentStudyTime(valueKey, displayLabel) {
+    const select = document.getElementById('regSession');
+    const labelEl = document.getElementById('stmStudyTimeLabel');
+    if (select) {
+      if (!Array.from(select.options).some(o => o.value === valueKey)) {
+        const opt = document.createElement('option');
+        opt.value = valueKey;
+        opt.textContent = displayLabel || valueKey;
+        select.appendChild(opt);
+      }
+      select.value = valueKey;
+    }
+    if (labelEl) labelEl.textContent = displayLabel || valueKey;
+    this.toggleStudentStudyTimePicker(false);
+    this.renderStudentStudyTimeMenu();
+  }
+
+  startEditStudyTime(valueKey) {
+    this._stmEditingStudyTimeKey = valueKey;
+    this.renderStudentStudyTimeMenu();
+  }
+
+  cancelEditStudyTime() {
+    this._stmEditingStudyTimeKey = null;
+    this.renderStudentStudyTimeMenu();
+  }
+
+  saveEditedStudyTime(oldValueKey, isBuiltIn) {
+    const inp = document.getElementById('stmInlineEditTimeInput');
+    const newLabel = (inp && inp.value ? inp.value : '').trim().toUpperCase();
+    if (!newLabel) {
+      this.showToast('Study Time Required', 'Please enter a valid study time (e.g. 3:30PM - 5:00PM).', 'warning');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const select = document.getElementById('regSession');
+    const wasSelected = select && String(select.value).toLowerCase() === String(oldValueKey).toLowerCase();
+    const dayStr = document.getElementById('regDept')?.value || 'Saturday';
+
+    if (isBuiltIn) {
+      const safeKey = String(oldValueKey).replace(/[^a-zA-Z0-9]/g, '_');
+      if (window.storageManager && window.storageManager.saveRollSheetConfig) {
+        window.storageManager.saveRollSheetConfig(`time_${safeKey}`, newLabel);
+      }
+      this._stmEditingStudyTimeKey = null;
+      this.populateStudentStudyTimeOptions(wasSelected ? oldValueKey : (select ? select.value : 'Session 1'), dayStr, false);
+      this.toggleStudentStudyTimePicker(true);
+    } else {
+      if (window.storageManager && window.storageManager.updateCustomRollSheetSession) {
+        window.storageManager.updateCustomRollSheetSession(oldValueKey, newLabel);
+      }
+      this._stmEditingStudyTimeKey = null;
+      this.populateStudentStudyTimeOptions(wasSelected ? newLabel : (select ? select.value : 'Session 1'), dayStr, false);
+      this.toggleStudentStudyTimePicker(true);
+    }
+
+    this.render11WeekMatrix();
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast('Study Time Updated', `Updated study time to "${newLabel}".`, 'success');
+  }
+
+  addNewStudyTimeFromPicker() {
+    const inp = document.getElementById('stmNewStudyTimeInput');
+    const rawTime = (inp && inp.value ? inp.value : '').trim().toUpperCase();
+    if (!rawTime) {
+      this.showToast('Study Time Required', 'Enter a study time (e.g. 3:30PM - 5:00PM).', 'warning');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const dayStr = document.getElementById('regDept')?.value || 'Saturday';
+    if (window.storageManager && window.storageManager.addCustomRollSheetSession) {
+      window.storageManager.addCustomRollSheetSession({
+        timeTitle: rawTime,
+        subtitle: 'ALL LEVELS',
+        day: String(dayStr).toLowerCase(),
+        branch: 'all'
+      });
+    }
+    if (inp) inp.value = '';
+    this.populateStudentStudyTimeOptions(rawTime, dayStr, false);
+    this.render11WeekMatrix();
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast('Study Time Added', `Added "${rawTime}" and selected it.`, 'success');
+  }
+
+  deleteStudyTimeFromPicker(valueKey) {
+    if (!confirm(`Remove custom study time "${valueKey}" from the list?`)) return;
+    if (window.storageManager && window.storageManager.deleteCustomRollSheetSessionByKey) {
+      window.storageManager.deleteCustomRollSheetSessionByKey(valueKey);
+    }
+    const select = document.getElementById('regSession');
+    const dayStr = document.getElementById('regDept')?.value || 'Saturday';
+    const nextSelected = (select && String(select.value).toLowerCase() === String(valueKey).toLowerCase()) ? 'Session 1' : (select ? select.value : 'Session 1');
+    this.populateStudentStudyTimeOptions(nextSelected, dayStr, false);
+    this.toggleStudentStudyTimePicker(true);
+    this.render11WeekMatrix();
+    this.showToast('Study Time Removed', `Removed "${valueKey}".`, 'info');
+  }
+
+  handleStudentStudyTimeChange(val) {
+    this.selectStudentStudyTime(val, val);
   }
 
   setStudentScheduleDay(dayVal, isReadOnly = false) {
@@ -6009,22 +6198,7 @@ class AttendanceApp {
     const email = document.getElementById('regEmail')?.value || `${id.toLowerCase()}@school.edu`;
 
     if (sessionVal === '__custom_time__') {
-      const customTimeVal = (document.getElementById('regCustomStudyTimeInput')?.value || '').trim().toUpperCase();
-      if (!customTimeVal) {
-        this.showToast('Study Time Required', 'Please type a Study Time (e.g. 3:30PM - 5:00PM).', 'warning');
-        document.getElementById('regCustomStudyTimeInput')?.focus();
-        return;
-      }
-      sessionVal = customTimeVal;
-      if (window.storageManager && typeof window.storageManager.addCustomRollSheetSession === 'function') {
-        window.storageManager.addCustomRollSheetSession({
-          day: String(dept || 'Saturday').toLowerCase(),
-          branch: 'all',
-          timeLabel: customTimeVal,
-          subLabel: 'ALL LEVELS',
-          sessionKey: customTimeVal
-        });
-      }
+      sessionVal = 'Session 1';
     }
 
     const regPhotoUrlInput = document.getElementById('regPhotoUrl');

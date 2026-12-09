@@ -13630,3 +13630,316 @@ body,
     align-items: flex-start;
   }
 }
+
+/* Editable Custom Study Time Picker inside Register / Edit Student Modal */
+.stm-study-time-field {
+  grid-column: span 2;
+}
+
+.stm-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.stm-mini-action {
+  padding: 0.16rem 0.56rem;
+  border-radius: 999px;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #3446ea;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.stm-mini-action:hover {
+  background: #e0e7ff;
+  transform: translateY(-1px);
+}
+
+.stm-time-picker-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stm-time-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 0.85rem;
+  border-radius: 11px;
+  border: 1.5px solid #dbe2ee;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stm-time-trigger:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #93a4ff;
+}
+
+.stm-time-picker-wrap.open .stm-time-trigger {
+  background: #ffffff;
+  border-color: #4b5efa;
+  box-shadow: 0 0 0 3px rgba(75, 94, 250, 0.15);
+}
+
+.stm-time-icon {
+  color: #4355f9;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stm-time-label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stm-time-chevron {
+  color: #64748b;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.stm-time-picker-wrap.open .stm-time-chevron {
+  transform: rotate(180deg);
+  color: #3446ea;
+}
+
+.stm-time-menu {
+  display: none;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1.5px solid #d7e0fb;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  overflow: hidden;
+}
+
+.stm-time-picker-wrap.open .stm-time-menu {
+  display: flex;
+}
+
+.stm-time-list {
+  max-height: 205px;
+  overflow-y: auto;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.stm-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.46rem 0.62rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.stm-time-row:hover {
+  background: #f4f7ff;
+  border-color: #e0e7ff;
+}
+
+.stm-time-row.active {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.stm-time-row.editing {
+  background: #f8fafc;
+  border-color: #93a4ff;
+  cursor: default;
+  padding: 0.35rem 0.45rem;
+}
+
+.stm-time-row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.stm-time-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.stm-time-dot.active {
+  background: #4355f9;
+}
+
+.stm-time-row-text {
+  font-size: 0.81rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stm-time-row.active .stm-time-row-text {
+  color: #312e81;
+}
+
+.stm-time-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.stm-time-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.stm-time-icon-btn:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3446ea;
+}
+
+.stm-time-icon-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.stm-time-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stm-time-inline-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1.5px solid #4b5efa;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-main);
+  font-size: 0.79rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.stm-time-inline-save {
+  height: 30px;
+  padding: 0 0.68rem;
+  border-radius: 8px;
+  border: none;
+  background: #3446ea;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stm-time-inline-cancel {
+  width: 28px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stm-time-add-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.5rem 0.55rem;
+  background: #f8fafc;
+  border-top: 1px solid #edf1f7;
+}
+
+.stm-time-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 33px;
+  padding: 0 0.65rem;
+  border-radius: 9px;
+  border: 1.5px solid #dbe2ee;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.stm-time-add-input:focus {
+  border-color: #4b5efa;
+  box-shadow: 0 0 0 2.5px rgba(75, 94, 250, 0.14);
+}
+
+.stm-time-add-btn {
+  height: 33px;
+  padding: 0 0.85rem;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(52, 70, 234, 0.24);
+}
+
+.stm-time-add-btn:hover {
+  filter: brightness(1.06);
+}
+
+@media (max-width: 600px) {
+  .stm-study-time-field {
+    grid-column: span 1;
+  }
+}
