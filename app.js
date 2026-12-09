@@ -992,6 +992,7 @@ class AttendanceApp {
     const triggerStudentFilter = () => {
       const q = studentSearchInput ? studentSearchInput.value : '';
       this.renderStudentTable(q);
+      this.renderStats();
     };
     if (studentSearchInput) {
       studentSearchInput.addEventListener('input', triggerStudentFilter);
@@ -1415,7 +1416,10 @@ class AttendanceApp {
       this.cameraActive = false;
     }
 
-    if (tabId === 'students') this.renderStudentTable();
+    if (tabId === 'students') {
+      this.renderStudentTable();
+      this.renderStats();
+    }
     if (tabId === 'logs') this.renderAttendanceTable();
     if (tabId === 'matrix') this.render11WeekMatrix();
     if (tabId === 'analytics') this.renderAnalyticsDashboard();
@@ -2394,17 +2398,32 @@ class AttendanceApp {
     }).join('');
   }
 
-  // Summary Stat Counters
+  // Summary Stat Counters (filtered by selected Branch in Students Roster)
   renderStats() {
     if (!window.storageManager) return;
-    const students = window.storageManager.getStudents();
+    const allStudents = window.storageManager.getStudents();
     const logs = window.storageManager.getLogs();
     const today = new Date().toISOString().split('T')[0];
 
-    const todayLogs = logs.filter(l => l.date === today);
+    const selectedBranch = document.getElementById('studentBranchFilter')?.value || 'all';
+    const isBranchFiltered = Boolean(selectedBranch && selectedBranch !== 'all' && selectedBranch !== '__new__');
+
+    const students = isBranchFiltered
+      ? allStudents.filter(s => (s.branch || 'Funmall') === selectedBranch)
+      : allStudents;
+
+    const studentIdSet = new Set(students.map(s => s.id));
+    const todayLogs = logs.filter(l => {
+      if (l.date !== today) return false;
+      if (!isBranchFiltered) return true;
+      return studentIdSet.has(l.studentId) || (l.branch === selectedBranch);
+    });
+
+    const presentIds = new Set(todayLogs.filter(l => String(l.status || '').toLowerCase() === 'present').map(l => l.studentId));
+    const lateIds = new Set(todayLogs.filter(l => String(l.status || '').toLowerCase() === 'late').map(l => l.studentId));
     const totalCount = students.length;
-    const presentCount = todayLogs.filter(l => l.status === 'present').length;
-    const lateCount = todayLogs.filter(l => l.status === 'late').length;
+    const presentCount = presentIds.size;
+    const lateCount = lateIds.size;
     const absentCount = Math.max(0, totalCount - presentCount - lateCount);
 
     const totalEl = document.getElementById('statTotalStudents');
@@ -2417,8 +2436,13 @@ class AttendanceApp {
     if (absentEl) absentEl.textContent = absentCount;
     if (lateEl) lateEl.textContent = lateCount;
 
+    const activeBadge = document.querySelector('.pro-stat-card.blue .pro-stat-badge');
+    if (activeBadge) {
+      activeBadge.innerHTML = `<span class="live-pulse-dot" style="width:6px; height:6px; background:#10b981; border-radius:50%; display:inline-block;"></span> ${isBranchFiltered ? this.escapeHtml(selectedBranch) : 'Active Roster'}`;
+    }
+
     const mobCountEl = document.getElementById('mobileAcademyStudentCount');
-    if (mobCountEl) mobCountEl.textContent = totalCount;
+    if (mobCountEl) mobCountEl.textContent = allStudents.length;
     const topAv = document.getElementById('topNavAvatar');
     const mobAv = document.getElementById('mobileBottomProfileAvatar');
     if (topAv && mobAv && topAv.src) mobAv.src = topAv.src;
@@ -2426,7 +2450,7 @@ class AttendanceApp {
     // Populate Test Scanner Select options dynamically!
     const testScanSelect = document.getElementById('testScanSelect');
     if (testScanSelect) {
-      testScanSelect.innerHTML = students.map(s => `<option value="${s.id}">${s.name} (${s.class})</option>`).join('');
+      testScanSelect.innerHTML = allStudents.map(s => `<option value="${s.id}">${s.name} (${s.class})</option>`).join('');
     }
   }
 
@@ -4110,6 +4134,7 @@ class AttendanceApp {
     console.log(`[App] Realtime event received: ${type}`);
     if (type === 'students') {
       this.renderStudentTable();
+      this.renderStats();
       this.renderQuickStudentTiles();
       this.render11WeekMatrix();
       this.renderAnalyticsDashboard();
@@ -4118,6 +4143,7 @@ class AttendanceApp {
       }
     } else if (type === 'logs') {
       this.renderAttendanceTable();
+      this.renderStats();
       this.renderRecentFeed();
       this.initLiveMatchCard();
       this.renderQuickStudentTiles();
@@ -5753,6 +5779,7 @@ class AttendanceApp {
       studentFilter.value = added;
     }
     this.renderStudentTable();
+    this.renderStats();
 
     // Update exam control branch filter and modal input
     const examFilter = document.getElementById('examBranchFilter');
