@@ -2582,8 +2582,11 @@ class AttendanceApp {
     if (regName) { regName.value = student.name || ''; regName.disabled = false; }
     if (regId) { regId.value = student.id || ''; }
     if (regClass) { regClass.value = student.class || ''; regClass.disabled = false; }
-    if (regSession) { regSession.value = student.session || 'Session 1'; regSession.disabled = false; }
-    if (regDept) { regDept.value = student.department || ''; regDept.disabled = false; }
+    const stDay = student.department || 'Saturday';
+    this.setStudentScheduleDay(stDay, false);
+    if (regDept) { regDept.value = stDay; regDept.disabled = false; }
+    this.populateStudentStudyTimeOptions(student.session || 'Session 1', stDay, false);
+    if (regSession) { regSession.disabled = false; }
     this.populateBranchDropdowns();
     if (regBranch) { regBranch.value = student.branch || 'Funmall'; regBranch.disabled = false; }
     if (regEmail) { regEmail.value = student.email || ''; regEmail.disabled = false; }
@@ -2635,8 +2638,11 @@ class AttendanceApp {
     if (regName) { regName.value = student.name || ''; regName.disabled = true; }
     if (regId) { regId.value = student.id || ''; }
     if (regClass) { regClass.value = student.class || ''; regClass.disabled = true; }
-    if (regSession) { regSession.value = student.session || 'Session 1'; regSession.disabled = true; }
-    if (regDept) { regDept.value = student.department || ''; regDept.disabled = true; }
+    const roDay = student.department || 'Saturday';
+    this.setStudentScheduleDay(roDay, true);
+    if (regDept) { regDept.value = roDay; regDept.disabled = true; }
+    this.populateStudentStudyTimeOptions(student.session || 'Session 1', roDay, true);
+    if (regSession) { regSession.disabled = true; }
     this.populateBranchDropdowns();
     if (regBranch) { regBranch.value = student.branch || 'Funmall'; regBranch.disabled = true; }
     if (regEmail) { regEmail.value = student.email || ''; regEmail.disabled = true; }
@@ -5820,6 +5826,106 @@ class AttendanceApp {
     return prefix + String(num).padStart(3, '0');
   }
 
+  // Populate Study Time dropdown in Register/Edit Student modal from Attendance roll-sheet slots
+  populateStudentStudyTimeOptions(selectedValue = 'Session 1', dayStr = 'Saturday', isReadOnly = false) {
+    const select = document.getElementById('regSession');
+    const customInput = document.getElementById('regCustomStudyTimeInput');
+    if (!select) return;
+
+    const rsCfg = (window.storageManager && window.storageManager.getRollSheetConfig)
+      ? window.storageManager.getRollSheetConfig()
+      : {};
+    const customLists = (window.storageManager && window.storageManager.getCustomRollSheetSessions)
+      ? window.storageManager.getCustomRollSheetSessions()
+      : [];
+    const targetDay = String(dayStr || 'Saturday').toLowerCase();
+
+    const baseSlots = [
+      { key: 'Session 1', fallback: '8:30AM - 10:00AM' },
+      { key: 'Session 2', fallback: '10:00AM - 11:30AM' },
+      { key: 'Session 3', fallback: '1:30PM - 3:00PM' },
+      { key: 'Session 4', fallback: '3:00PM - 4:30PM' }
+    ];
+
+    const options = [];
+    const seenKeys = new Set();
+
+    baseSlots.forEach(slot => {
+      const safeKey = slot.key.replace(/[^a-zA-Z0-9]/g, '_');
+      const label = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || slot.fallback;
+      options.push({ value: slot.key, label });
+      seenKeys.add(slot.key.toLowerCase());
+    });
+
+    // Include custom study time lists added in Attendance (prioritizing selected day)
+    customLists.forEach(item => {
+      if (!item || !item.sessionKey) return;
+      const itemDay = String(item.day || 'saturday').toLowerCase();
+      if (itemDay !== targetDay && customLists.some(other => String(other.sessionKey).toLowerCase() === String(item.sessionKey).toLowerCase() && String(other.day || 'saturday').toLowerCase() === targetDay)) {
+        return;
+      }
+      const keyLower = String(item.sessionKey).trim().toLowerCase();
+      if (seenKeys.has(keyLower)) return;
+      const label = (item.timeLabel && item.timeLabel.trim()) || item.sessionKey;
+      options.push({ value: item.sessionKey, label: label.toUpperCase() });
+      seenKeys.add(keyLower);
+    });
+
+    const cleanSelected = String(selectedValue || 'Session 1').trim();
+    if (cleanSelected && !seenKeys.has(cleanSelected.toLowerCase())) {
+      const safeKey = cleanSelected.replace(/[^a-zA-Z0-9]/g, '_');
+      const customLbl = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || cleanSelected;
+      options.push({ value: cleanSelected, label: customLbl });
+      seenKeys.add(cleanSelected.toLowerCase());
+    }
+
+    let html = options.map(o =>
+      `<option value="${this.escapeHtml(o.value)}">${this.escapeHtml(o.label)}</option>`
+    ).join('');
+    if (!isReadOnly) {
+      html += `<option value="__custom_time__">+ Add Custom Study Time...</option>`;
+    }
+    select.innerHTML = html;
+    select.value = options.some(o => o.value === cleanSelected) ? cleanSelected : (options[0] ? options[0].value : 'Session 1');
+
+    if (customInput) {
+      customInput.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+
+  handleStudentStudyTimeChange(val) {
+    const customInput = document.getElementById('regCustomStudyTimeInput');
+    if (!customInput) return;
+    if (val === '__custom_time__') {
+      customInput.style.display = 'block';
+      customInput.focus();
+    } else {
+      customInput.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+
+  setStudentScheduleDay(dayVal, isReadOnly = false) {
+    const cleanDay = String(dayVal || 'Saturday').toLowerCase() === 'sunday' ? 'Sunday' : 'Saturday';
+    const sel = document.getElementById('regDept');
+    if (sel) sel.value = cleanDay;
+    document.querySelectorAll('#stmDayPills .stm-day-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.day === cleanDay);
+      btn.disabled = !!isReadOnly;
+    });
+    if (!isReadOnly) {
+      const currentTimeVal = document.getElementById('regSession')?.value || 'Session 1';
+      if (currentTimeVal !== '__custom_time__') {
+        this.populateStudentStudyTimeOptions(currentTimeVal, cleanDay, false);
+      }
+    }
+  }
+
+  onStudentDayChange(dayVal) {
+    this.setStudentScheduleDay(dayVal, false);
+  }
+
   resetStudentForm() {
     const form = document.getElementById('studentForm');
     if (form) form.reset();
@@ -5830,10 +5936,11 @@ class AttendanceApp {
     const autoId = this.getNextUniqueStudentId();
     const regIdInput = document.getElementById('regId');
     if (regIdInput) regIdInput.value = autoId;
-    const regSessionInput = document.getElementById('regSession');
-    if (regSessionInput) regSessionInput.value = 'Session 1';
     const regDeptInput = document.getElementById('regDept');
     if (regDeptInput) regDeptInput.value = 'Saturday';
+    this.setStudentScheduleDay('Saturday', false);
+    this.populateStudentStudyTimeOptions('Session 1', 'Saturday', false);
+    const regSessionInput = document.getElementById('regSession');
     this.populateBranchDropdowns();
     const regBranchInput = document.getElementById('regBranch');
     if (regBranchInput) regBranchInput.value = 'Funmall';
@@ -5893,10 +6000,29 @@ class AttendanceApp {
     }
 
     const className = document.getElementById('regClass')?.value || 'AI';
-    const sessionVal = document.getElementById('regSession')?.value || 'Session 1';
+    let sessionVal = document.getElementById('regSession')?.value || 'Session 1';
     const dept = document.getElementById('regDept')?.value || 'Saturday';
     const branch = document.getElementById('regBranch')?.value || 'Funmall';
     const email = document.getElementById('regEmail')?.value || `${id.toLowerCase()}@school.edu`;
+
+    if (sessionVal === '__custom_time__') {
+      const customTimeVal = (document.getElementById('regCustomStudyTimeInput')?.value || '').trim().toUpperCase();
+      if (!customTimeVal) {
+        this.showToast('Study Time Required', 'Please type a Study Time (e.g. 3:30PM - 5:00PM).', 'warning');
+        document.getElementById('regCustomStudyTimeInput')?.focus();
+        return;
+      }
+      sessionVal = customTimeVal;
+      if (window.storageManager && typeof window.storageManager.addCustomRollSheetSession === 'function') {
+        window.storageManager.addCustomRollSheetSession({
+          day: String(dept || 'Saturday').toLowerCase(),
+          branch: 'all',
+          timeLabel: customTimeVal,
+          subLabel: 'ALL LEVELS',
+          sessionKey: customTimeVal
+        });
+      }
+    }
 
     const regPhotoUrlInput = document.getElementById('regPhotoUrl');
     const photoUrl = regPhotoUrlInput ? regPhotoUrlInput.value.trim() : '';

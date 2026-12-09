@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261209_rs_clean_font">
+  <link rel="stylesheet" href="styles.css?v=20261209_student_modal_study_time">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1229,116 +1229,130 @@
 
     <!-- REGISTER / EDIT STUDENT MODAL -->
     <div id="studentModal" class="modal-overlay">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 id="studentModalTitle" style="font-size:1.1rem; color:#ffffff;">Register New Student</h3>
-          <button id="closeModalBtn" class="btn btn-secondary"
-            style="padding:0.25rem 0.5rem; color:#ffffff; background:transparent; border:none;">✕</button>
-        </div>
-
-        <form id="studentForm">
-          <input type="hidden" id="editingStudentId" value="" />
-          <div class="modal-body">
-            <div class="form-grid">
-
-              <div class="form-group full-width">
-                <label>Select / Upload Student Image</label>
-                <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.35rem; margin-bottom:0.5rem;">
-                  <img id="snapPreviewImg"
-                    style="width:60px; height:60px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-blue);"
-                    src="assets/default_robot_avatar.svg" alt="Avatar" />
-                  <div id="studentPhotoInputsWrapper" style="display:flex; flex-direction:column; gap:0.35rem; flex:1;">
-                    <div style="display:flex; gap:0.4rem; align-items:center;">
-                      <input type="file" id="avatarFileInput" accept="image/*" class="form-input"
-                        style="font-size:0.775rem; flex:1;" />
-                      <button type="button" class="btn btn-secondary" onclick="app.openPhotoAdjuster('student')"
-                        style="font-size:0.75rem; padding:0.35rem 0.6rem; white-space:nowrap; display:flex; align-items:center; gap:0.25rem;"
-                        title="Adjust and center picture in circle">
-                        Adjust Photo
-                      </button>
-                    </div>
-                    <input type="url" id="regPhotoUrl" class="form-input" placeholder="Or paste image URL (https://...)"
-                      style="font-size:0.775rem;" />
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="regName">Full Name *</label>
-                <input type="text" id="regName" class="form-input" required placeholder="e.g. JANE DOE"
-                  style="text-transform: uppercase;" />
-              </div>
-
-              <div class="form-group">
-                <label for="regId">Student ID (Auto-Set)</label>
-                <input type="text" id="regId" class="form-input"
-                  style="font-weight:700; font-family:monospace; background:#f8fafc;" readonly
-                  placeholder="e.g. STU-005" />
-              </div>
-
-              <div class="form-group">
-                <label for="regClass">Subject Choice / Class *</label>
-                <select id="regClass" class="form-select" required style="font-weight:600;">
-                  <option value="AI">AI</option>
-                  <option value="3D">3D</option>
-                  <option value="HTML">HTML</option>
-                  <option value="Python">Python</option>
-                  <option value="Level 1">Level 1</option>
-                  <option value="Level 2">Level 2</option>
-                  <option value="Level 3">Level 3</option>
-                  <option value="Level 4">Level 4</option>
-                  <option value="Level 5">Level 5</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="regSession">Session *</label>
-                <select id="regSession" class="form-select" required style="font-weight:600;">
-                  <option value="Session 1">Session 1</option>
-                  <option value="Session 2">Session 2</option>
-                  <option value="Session 3">Session 3</option>
-                  <option value="Session 4">Session 4</option>
-                  <option value="Session 5">Session 5</option>
-                  <option value="Session 6">Session 6</option>
-                  <option value="Session 7">Session 7</option>
-                  <option value="Session 8">Session 8</option>
-                  <option value="Session 9">Session 9</option>
-                  <option value="Session 10">Session 10</option>
-                  <option value="Session 11">Session 11</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="regDept">Schedule Day *</label>
-                <select id="regDept" class="form-select" required style="font-weight:600;">
-                  <option value="Saturday">Saturday</option>
-                  <option value="Sunday">Sunday</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="regBranch">Academy Branch *</label>
-                <select id="regBranch" class="form-select" required style="font-weight:600;"
-                  onchange="app.handleBranchSelectChange(this)">
-                  <option value="Funmall">Funmall</option>
-                  <option value="Aeon1">Aeon1</option>
-                  <option value="Peng Huot">Peng Huot</option>
-                  <option value="Chip Mong 271">Chip Mong 271</option>
-                  <option value="OCIC">OCIC</option>
-                  <option value="__new__">Create Branch</option>
-                </select>
-              </div>
-
+      <div class="modal-card stm-modal-card">
+        <div class="modal-header stm-header">
+          <div class="stm-header-left">
+            <span class="stm-header-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            </span>
+            <div>
+              <h3 id="studentModalTitle" class="stm-title">Register New Student</h3>
+              <p class="stm-subtitle">Student Management • Attendance Study Time &amp; Enrollment</p>
             </div>
           </div>
+          <button type="button" id="closeModalBtn" class="stm-close-btn" aria-label="Close modal">✕</button>
+        </div>
 
-          <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
-            <button type="button" id="deleteStudentModalBtn" class="btn btn-danger" style="display:none;"
+        <form id="studentForm" class="stm-form">
+          <input type="hidden" id="editingStudentId" value="" />
+          <div class="modal-body stm-body">
+
+            <!-- Card 1: Student Photo Upload & Preview -->
+            <div class="stm-photo-card">
+              <div class="stm-avatar-col">
+                <img id="snapPreviewImg" class="stm-avatar-preview"
+                  src="assets/default_robot_avatar.svg" onerror="this.src='assets/default_robot_avatar.svg'" alt="Student Avatar" />
+              </div>
+              <div id="studentPhotoInputsWrapper" class="stm-photo-controls">
+                <div class="stm-photo-title">Student Profile Photo</div>
+                <div class="stm-photo-btn-row">
+                  <label for="avatarFileInput" class="stm-upload-btn">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Upload Image</span>
+                  </label>
+                  <input type="file" id="avatarFileInput" accept="image/*" class="stm-file-hidden" />
+                  <button type="button" class="stm-adjust-btn" onclick="app.openPhotoAdjuster('student')"
+                    title="Adjust and center picture in circle">
+                    Adjust Photo
+                  </button>
+                </div>
+                <input type="url" id="regPhotoUrl" class="stm-input stm-url-input" placeholder="Or paste image URL (https://...)" />
+              </div>
+            </div>
+
+            <!-- Card 2: Student Identity & Enrollment Schedule -->
+            <div class="stm-section-card">
+              <div class="stm-grid-2">
+                <div class="stm-field">
+                  <label for="regName">Full Name <span class="stm-req">*</span></label>
+                  <input type="text" id="regName" class="stm-input" required placeholder="e.g. SOK DARA"
+                    style="text-transform: uppercase;" />
+                </div>
+
+                <div class="stm-field">
+                  <label for="regId">Student ID (Auto-Set)</label>
+                  <input type="text" id="regId" class="stm-input stm-id-input" readonly placeholder="e.g. STU-133" />
+                </div>
+
+                <div class="stm-field">
+                  <label for="regClass">Subject Choice / Class <span class="stm-req">*</span></label>
+                  <select id="regClass" class="stm-input stm-select" required>
+                    <option value="AI">AI</option>
+                    <option value="3D">3D</option>
+                    <option value="HTML">HTML</option>
+                    <option value="Python">Python</option>
+                    <option value="Level 1">Level 1</option>
+                    <option value="Level 2">Level 2</option>
+                    <option value="Level 3">Level 3</option>
+                    <option value="Level 4">Level 4</option>
+                    <option value="Level 5">Level 5</option>
+                    <option value="Level 6">Level 6</option>
+                  </select>
+                </div>
+
+                <div class="stm-field">
+                  <label for="regBranch">Academy Branch <span class="stm-req">*</span></label>
+                  <select id="regBranch" class="stm-input stm-select" required
+                    onchange="app.handleBranchSelectChange(this)">
+                    <option value="Funmall">Funmall</option>
+                    <option value="Aeon1">Aeon1</option>
+                    <option value="Peng Huot">Peng Huot</option>
+                    <option value="Chip Mong 271">Chip Mong 271</option>
+                    <option value="OCIC">OCIC</option>
+                    <option value="__new__">+ Create Branch...</option>
+                  </select>
+                </div>
+
+                <div class="stm-field">
+                  <label for="regDept">Schedule Day <span class="stm-req">*</span></label>
+                  <div class="stm-day-pills" id="stmDayPills" role="radiogroup" aria-label="Schedule Day">
+                    <button type="button" class="stm-day-pill active" data-day="Saturday" onclick="app.setStudentScheduleDay('Saturday')">Saturday</button>
+                    <button type="button" class="stm-day-pill" data-day="Sunday" onclick="app.setStudentScheduleDay('Sunday')">Sunday</button>
+                  </div>
+                  <select id="regDept" class="stm-sr-select" required onchange="app.onStudentDayChange(this.value)">
+                    <option value="Saturday">Saturday</option>
+                    <option value="Sunday">Sunday</option>
+                  </select>
+                </div>
+
+                <div class="stm-field">
+                  <label for="regSession">Study Time (Attendance) <span class="stm-req">*</span></label>
+                  <select id="regSession" class="stm-input stm-select" required
+                    onchange="app.handleStudentStudyTimeChange(this.value)">
+                    <option value="Session 1">8:30AM - 10:00AM</option>
+                    <option value="Session 2">10:00AM - 11:30AM</option>
+                    <option value="Session 3">1:30PM - 3:00PM</option>
+                    <option value="Session 4">3:00PM - 4:30PM</option>
+                  </select>
+                  <input type="text" id="regCustomStudyTimeInput" class="stm-input"
+                    style="display:none; margin-top:0.4rem;"
+                    placeholder="e.g. 3:30PM - 5:00PM" />
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="modal-footer stm-footer">
+            <button type="button" id="deleteStudentModalBtn" class="btn btn-danger stm-del-btn" style="display:none;"
               onclick="app.deleteStudentFromModal()">Delete Student</button>
-            <div style="display:flex; gap:0.75rem;">
-              <button type="button" id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
-              <button type="button" id="saveStudentSubmitBtn" class="btn btn-primary"
-                onclick="app.handleSaveStudent()">Save Student</button>
+            <div class="stm-footer-right">
+              <button type="button" id="cancelModalBtn" class="btn btn-secondary stm-cancel-btn">Cancel</button>
+              <button type="button" id="saveStudentSubmitBtn" class="btn btn-primary stm-save-btn"
+                onclick="app.handleSaveStudent()">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Save Student</span>
+              </button>
             </div>
           </div>
         </form>
@@ -2796,11 +2810,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261209_rs_clean_font"></script>
+  <script src="firebase-client.js?v=20261209_student_modal_study_time"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261209_rs_clean_font"></script>
-  <script src="app.js?v=20261209_rs_clean_font"></script>
+  <script src="storage.js?v=20261209_student_modal_study_time"></script>
+  <script src="app.js?v=20261209_student_modal_study_time"></script>
 </body>
 
 </html>
