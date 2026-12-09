@@ -405,7 +405,7 @@ class StorageManager {
     let photo = savedCustomAvatar || session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
     if (typeof photo !== 'string') photo = (photo && typeof photo.url === 'string') ? photo.url : '';
     if (!savedCustomAvatar) {
-      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image'))) {
+      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath'))) {
         photo = 'assets/lun_raksa.jpg';
       }
       if ((cleanUser === 'bleab' || cleanUser === 'leab' || cleanName.includes('leab') || cleanName.includes('kimleap') || cleanName.includes('meng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
@@ -450,7 +450,7 @@ class StorageManager {
     const mappedName = KNOWN_ADMIN_NAMES[session.username] || (rawName ? rawName.toUpperCase() : 'LUN RAKSA');
 
     if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || mappedName === 'LUN RAKSA') {
-      if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+      if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath')) {
         photo = 'assets/lun_raksa.jpg';
       }
     }
@@ -503,7 +503,7 @@ class StorageManager {
 
     let finalPhoto = profileData.photo || savedCustomAvatar || session.photo || defaultPhoto;
     if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa')) {
-      if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath') || finalPhoto.startsWith('data:image')) {
+      if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath')) {
         finalPhoto = 'assets/lun_raksa.jpg';
       }
     }
@@ -527,6 +527,9 @@ class StorageManager {
     };
 
     sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
+    try {
+      localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
+    } catch (e) { }
 
     let settings = this.getSystemSettings();
     settings.adminProfile = { ...profileData, photo: finalPhoto };
@@ -1111,7 +1114,7 @@ class StorageManager {
             }
           }
           if (u === 'lunraksa' || u === 'raksa' || (activeSession.name && (activeSession.name.toLowerCase().includes('raksa') || activeSession.name.toLowerCase().includes('lun')))) {
-            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot') || activeSession.photo.includes('sovannary') || activeSession.photo.includes('monyneath') || activeSession.photo.startsWith('data:image')) {
+            if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot') || activeSession.photo.includes('sovannary') || activeSession.photo.includes('monyneath')) {
               activeSession.photo = 'assets/lun_raksa.jpg';
             }
           }
@@ -1168,7 +1171,7 @@ class StorageManager {
               updated = true;
             }
             if (u === 'lunraksa' || u === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
-              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot') || a.photo.includes('sovannary') || a.photo.includes('monyneath') || a.photo.startsWith('data:image')) {
+              if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot') || a.photo.includes('sovannary') || a.photo.includes('monyneath')) {
                 updated = true;
                 return { ...a, photo: 'assets/lun_raksa.jpg' };
               }
@@ -1436,7 +1439,7 @@ class StorageManager {
               const defaultEntry = map.get(a.username) || {};
               let photo = a.photo || defaultEntry.photo || '';
               if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
-                if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath') || photo.startsWith('data:image')) {
+                if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath')) {
                   photo = 'assets/lun_raksa.jpg';
                 }
               } else if ((a.username === 'leab' || a.username === 'bleab' || (a.name && (a.name.toLowerCase().includes('leab') || a.name.toLowerCase().includes('kimleap') || a.name.toLowerCase().includes('meng')))) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {

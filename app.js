@@ -3339,7 +3339,7 @@ class AttendanceApp {
         photoUrl = savedCustomAvatar || matchedAdmin.photo || 'assets/favicon.svg';
 
         if (!savedCustomAvatar) {
-          if ((cleanLower === 'lunraksa' || cleanLower === 'raksa' || (displayName && (displayName.toLowerCase().includes('raksa') || displayName.toLowerCase().includes('lun'))))) {
+          if ((cleanLower === 'lunraksa' || cleanLower === 'raksa' || (displayName && (displayName.toLowerCase().includes('raksa') || displayName.toLowerCase().includes('lun')))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
             photoUrl = 'assets/lun_raksa.jpg';
           }
           if ((cleanLower === 'leab' || cleanLower === 'bleab' || (displayName && (displayName.toLowerCase().includes('leab') || displayName.toLowerCase().includes('kimleap') || displayName.toLowerCase().includes('meng')))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
@@ -3526,7 +3526,7 @@ class AttendanceApp {
 
     if (!savedCustomAvatar) {
       if (session.username === 'lunraksa' || session.username === 'raksa' || (session.name && (session.name.toLowerCase().includes('raksa') || session.name.toLowerCase().includes('lun')))) {
-        if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot') || session.photo.includes('sovannary') || session.photo.includes('monyneath') || session.photo.startsWith('data:image')) {
+        if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot') || session.photo.includes('sovannary') || session.photo.includes('monyneath')) {
           session.photo = 'assets/lun_raksa.jpg';
         }
       }
@@ -4901,7 +4901,7 @@ class AttendanceApp {
       : { name: 'LUN RAKSA', role: 'Head Administrator', photo: 'assets/lun_raksa.jpg' };
 
     if (!profile.name || profile.name.includes('RAKSA') || profile.username === 'lunraksa') {
-      if (!profile.photo || profile.photo.includes('sovannary') || profile.photo.includes('monyneath') || profile.photo.includes('favicon') || profile.photo.startsWith('data:image')) {
+      if (!profile.photo || profile.photo.includes('sovannary') || profile.photo.includes('monyneath') || profile.photo.includes('favicon') || profile.photo.includes('robot')) {
         profile.photo = 'assets/lun_raksa.jpg';
       }
     }
@@ -4946,7 +4946,7 @@ class AttendanceApp {
     if (saveProfileBtn) saveProfileBtn.style.display = this.isAdmin ? 'inline-flex' : 'none';
 
     const regNewAdminBtn = modal.querySelector('button[onclick*="openNewAdminModal"]');
-    if (regNewAdminBtn) regNewAdminBtn.style.display = this.isAdmin ? 'inline-flex' : 'none';
+    if (regNewAdminBtn) regNewAdminBtn.style.display = this.isHeadAdmin() ? 'inline-flex' : 'none';
 
     const resetProfileBtn = modal.querySelector('button[onclick*="resetAdminProfileDefault"]');
     if (resetProfileBtn) resetProfileBtn.style.display = this.isAdmin ? 'inline-flex' : 'none';
@@ -5252,38 +5252,40 @@ class AttendanceApp {
 
     // Export high-definition 400x400 square image representing the circular crop area
     const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = 400;
-    exportCanvas.height = 400;
+    exportCanvas.width = 320;
+    exportCanvas.height = 320;
     const ectx = exportCanvas.getContext('2d');
 
-    // Scale from 240px aperture to 400px output
-    const scaleFactor = 400 / 240;
-    ectx.translate(200, 200);
+    // Scale from 240px aperture to 320px output (crisp + compact for localStorage & Firebase sync)
+    const scaleFactor = 320 / 240;
+    ectx.translate(160, 160);
     ectx.scale(scaleFactor, scaleFactor);
     ectx.translate(this.adjusterPanX, this.adjusterPanY);
     ectx.rotate((this.adjusterRotation * Math.PI) / 180);
     ectx.scale(this.adjusterScale, this.adjusterScale);
     ectx.drawImage(this.adjusterImg, -this.adjusterImg.width / 2, -this.adjusterImg.height / 2, this.adjusterImg.width, this.adjusterImg.height);
 
-    const finalDataUrl = exportCanvas.toDataURL('image/jpeg', 0.90);
+    const finalDataUrl = exportCanvas.toDataURL('image/jpeg', 0.85);
 
     if (this.adjusterTarget === 'admin') {
       const previewImg = document.getElementById('modalAdminAvatarPreview');
       const tab1Avatar = document.getElementById('tab1AvatarThumb');
       const photoUrlInput = document.getElementById('adminProfilePhotoUrl');
       const topNavAvatar = document.getElementById('topNavAvatar');
+      const mobNavAvatar = document.getElementById('mobileBottomProfileAvatar');
 
       if (previewImg) previewImg.src = finalDataUrl;
       if (tab1Avatar) tab1Avatar.src = finalDataUrl;
       if (photoUrlInput) photoUrlInput.value = finalDataUrl;
       if (topNavAvatar) topNavAvatar.src = finalDataUrl;
+      if (mobNavAvatar) mobNavAvatar.src = finalDataUrl;
 
       // 1. Get current active session & username
       const session = (window.storageManager && window.storageManager.getSession()) || {};
       const username = session.username || 'lunraksa';
       const cleanUser = String(username).toLowerCase().replace(/[^a-z0-9]/g, '');
 
-      // 2. Persist in sessionStorage for active tab navigation
+      // 2. Persist in sessionStorage & localStorage for active tab and refresh
       session.photo = finalDataUrl;
       if (window.storageManager) {
         window.storageManager.saveSession(session);
@@ -5295,7 +5297,7 @@ class AttendanceApp {
           console.warn('[Storage] localStorage quota notice:', e);
         }
 
-        // 4. Update admin record in persistent storageManager directory
+        // 4. Update admin record in persistent storageManager directory (also syncs full admin to Firebase)
         const adminObj = window.storageManager.findAdmin(cleanUser) || session;
         window.storageManager.saveAdmin({
           ...adminObj,
@@ -5321,7 +5323,7 @@ class AttendanceApp {
         })
       }).catch(err => console.warn('[Server] Profile photo sync notice:', err));
 
-      // 7. Persist to Firebase if available
+      // 7. Persist to Firebase profile & live presence
       if (window.firebaseClient) {
         try {
           if (typeof window.firebaseClient.saveProfile === 'function') {
@@ -5330,10 +5332,9 @@ class AttendanceApp {
               photo: finalDataUrl
             });
           }
-          if (typeof window.firebaseClient.saveAdminAccount === 'function') {
-            window.firebaseClient.saveAdminAccount({
-              username: cleanUser,
-              name: session.name || 'ADMINISTRATOR',
+          if (typeof window.firebaseClient.setActiveAdmin === 'function') {
+            window.firebaseClient.setActiveAdmin({
+              ...session,
               photo: finalDataUrl
             });
           }
@@ -5452,16 +5453,13 @@ class AttendanceApp {
     });
 
     if (window.firebaseClient) {
-      window.firebaseClient.saveProfile(profileData);
-      if (typeof window.firebaseClient.saveAdminAccount === 'function') {
-        window.firebaseClient.saveAdminAccount({
-          username: cleanUser,
-          name,
-          role,
-          photo
-        });
+      window.firebaseClient.saveProfile({ ...profileData, username: cleanUser });
+      if (typeof window.firebaseClient.setActiveAdmin === 'function') {
+        window.firebaseClient.setActiveAdmin(updatedSession);
       }
     }
+    const mobNavAvatar = document.getElementById('mobileBottomProfileAvatar');
+    if (mobNavAvatar && photo) mobNavAvatar.src = photo;
 
     // Persist to backend server
     fetch('/api/profile', {
