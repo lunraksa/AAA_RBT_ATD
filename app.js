@@ -8190,30 +8190,12 @@ class AttendanceApp {
           </div>
 
           <div class="course-levels-nav-right" style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
-            <button type="button" class="course-level-nav-arrow" onclick="app.scrollCourseLevels(-280)" title="Scroll levels left">
-              ◀
-            </button>
-            <button type="button" class="course-level-nav-arrow" onclick="app.scrollCourseLevels(280)" title="Scroll levels right">
-              ▶
-            </button>
             ${this.isAdmin ? `
-              <button type="button" class="btn btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.85rem; border-radius:10px; white-space:nowrap; margin-left:0.5rem;" onclick="app.openAddCourseLevelModal()">
+              <button type="button" class="btn btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.85rem; border-radius:10px; white-space:nowrap;" onclick="app.openAddCourseLevelModal()">
                 + Add Level
               </button>
             ` : ''}
           </div>
-        </div>
-
-        <div class="course-levels-bar" id="courseLevelsBar">
-          ${levels.map((lvl) => {
-      const isActive = lvl.id === currentLevel.id;
-      return `
-              <button type="button" data-level-id="${lvl.id}" class="course-level-pill ${isActive ? 'active' : ''}" onclick="app.selectCourseLevel('${lvl.id}')">
-                <span>${lvl.name}</span>
-                <span class="pill-badge">11 Sessions</span>
-              </button>
-            `;
-    }).join('')}
         </div>
       </div>
 
@@ -8221,21 +8203,6 @@ class AttendanceApp {
         ${this.buildCourseContentHtml(currentLevel, levels)}
       </div>
     `;
-
-    // Horizontal mouse wheel support on course levels bar
-    const bar = document.getElementById('courseLevelsBar');
-    if (bar && !bar._wheelAttached) {
-      bar._wheelAttached = true;
-      bar.addEventListener('wheel', (e) => {
-        if (e.deltaY !== 0) {
-          e.preventDefault();
-          bar.scrollLeft += e.deltaY;
-        }
-      }, { passive: false });
-    }
-
-    // Automatically center active level pill in view
-    this.scrollActiveCourseLevelIntoView(false);
   }
 
   // URL Normalizer - auto-prepends https:// if missing
@@ -8381,25 +8348,14 @@ class AttendanceApp {
     const levels = coursesData.levels || [];
     const currentLevel = levels.find(l => l.id === levelId);
 
-    const bar = document.getElementById('courseLevelsBar');
     const contentArea = document.getElementById('courseActiveContentArea');
 
-    if (bar && contentArea && currentLevel) {
-      // 1. Update active pill highlight in place
-      const pills = bar.querySelectorAll('.course-level-pill');
-      pills.forEach(pill => {
-        const pId = pill.getAttribute('data-level-id');
-        pill.classList.toggle('active', pId === levelId);
-      });
-
-      // 2. Keep quick select dropdown in sync
+    if (contentArea && currentLevel) {
+      // Keep quick select dropdown in sync
       const select = document.getElementById('courseLevelQuickSelect');
       if (select) select.value = levelId;
 
-      // 3. Smoothly center active level pill so Level 8 is fully in view!
-      this.scrollActiveCourseLevelIntoView(true);
-
-      // 4. Update banner & 11 sessions curriculum content
+      // Update banner & 11 sessions curriculum content
       contentArea.innerHTML = this.buildCourseContentHtml(currentLevel, levels);
     } else {
       this.renderCourseTab(levelId);
