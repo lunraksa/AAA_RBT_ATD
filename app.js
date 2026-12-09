@@ -8137,6 +8137,175 @@ class AttendanceApp {
     `;
   }
 
+  // Helpers for the custom interactive Course Level Picker
+  getCourseLevelBadgeMeta(lvl) {
+    const rawName = String((lvl && lvl.name) || '').trim();
+    const lower = rawName.toLowerCase();
+    const numMatch = rawName.match(/level\s*(\d+)/i);
+    const num = numMatch ? parseInt(numMatch[1], 10) : (Number(lvl && lvl.levelNumber) || 1);
+    const shortTag = `L${num}`;
+
+    let palette = { bg: '#eef2ff', color: '#3730a3', border: '#c7d2fe' }; // Royal Indigo (default)
+    if (lower.includes('python')) {
+      palette = { bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
+    } else if (lower.includes('html') || lower.includes('web')) {
+      palette = { bg: '#f3e8ff', color: '#7e22ce', border: '#e9d5ff' };
+    } else if (lower.includes('3d')) {
+      palette = { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' };
+    } else if (/\bai\b|artificial/.test(lower)) {
+      palette = { bg: '#dcfce7', color: '#15803d', border: '#bbf7d0' };
+    } else if (lower.includes('scratch')) {
+      palette = { bg: '#ffedd5', color: '#c2410c', border: '#fed7aa' };
+    } else if (lower.includes('super:bit') || lower.includes('superbit') || lower.includes('micro')) {
+      palette = { bg: '#cffafe', color: '#0e7490', border: '#a5f3fc' };
+    } else if (lower.includes('sensor')) {
+      palette = { bg: '#ecfccb', color: '#3f6212', border: '#d9f99d' };
+    }
+
+    const sessions = (lvl && Array.isArray(lvl.sessions)) ? lvl.sessions : [];
+    const totalSessions = sessions.length || 11;
+    const linkedCount = sessions.filter(s => s && String(s.link || '').trim().length > 0).length;
+    const pct = totalSessions > 0 ? Math.round((linkedCount / totalSessions) * 100) : 0;
+
+    return { num, shortTag, palette, linkedCount, totalSessions, pct };
+  }
+
+  getSortedCourseLevels(levels = []) {
+    const mode = this._courseLevelSortMode || 'level';
+    const list = [...levels];
+    if (mode === 'alpha') {
+      return list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }));
+    }
+    if (mode === 'level') {
+      return list.sort((a, b) => {
+        const na = this.getCourseLevelBadgeMeta(a).num;
+        const nb = this.getCourseLevelBadgeMeta(b).num;
+        if (na !== nb) return na - nb;
+        return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+      });
+    }
+    return list;
+  }
+
+  toggleCourseLevelPicker(forceState = null) {
+    const wrap = document.getElementById('courseLevelPickerWrap');
+    const menu = document.getElementById('courseLevelPickerMenu');
+    if (!wrap || !menu) return;
+    const isOpen = wrap.classList.contains('open');
+    const nextOpen = (forceState !== null) ? !!forceState : !isOpen;
+    wrap.classList.toggle('open', nextOpen);
+    const trigger = document.getElementById('courseLevelPickerTrigger');
+    if (trigger) trigger.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+
+    if (nextOpen) {
+      this._courseLevelSearchQuery = '';
+      const searchInp = document.getElementById('courseLevelSearchInput');
+      if (searchInp) {
+        searchInp.value = '';
+        setTimeout(() => searchInp.focus(), 40);
+      }
+      this.renderCourseLevelPickerOptions();
+
+      if (!this._clOutsideBound) {
+        this._clOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          const w = document.getElementById('courseLevelPickerWrap');
+          if (w && w.classList.contains('open') && !w.contains(e.target)) {
+            this.toggleCourseLevelPicker(false);
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            const w = document.getElementById('courseLevelPickerWrap');
+            if (w && w.classList.contains('open')) this.toggleCourseLevelPicker(false);
+          }
+        });
+      }
+    }
+  }
+
+  filterCourseLevelPicker(query) {
+    this._courseLevelSearchQuery = String(query || '').trim().toLowerCase();
+    this.renderCourseLevelPickerOptions();
+  }
+
+  cycleCourseLevelSort() {
+    const order = ['level', 'alpha', 'default'];
+    const cur = this._courseLevelSortMode || 'level';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    this._courseLevelSortMode = next;
+    const btn = document.getElementById('courseLevelSortBtn');
+    if (btn) {
+      btn.textContent = next === 'level' ? 'Sort: Level #' : (next === 'alpha' ? 'Sort: A–Z' : 'Sort: Saved');
+    }
+    this.renderCourseLevelPickerOptions();
+  }
+
+  stepCourseLevel(direction) {
+    if (!window.storageManager) return;
+    const coursesData = window.storageManager.getCourses();
+    const sorted = this.getSortedCourseLevels(coursesData.levels || []);
+    if (sorted.length < 2) return;
+    const curIdx = sorted.findIndex(l => l.id === this.activeCourseLevelId);
+    const nextIdx = (curIdx === -1) ? 0 : (curIdx + direction + sorted.length) % sorted.length;
+    this.selectCourseLevel(sorted[nextIdx].id);
+  }
+
+  renderCourseLevelPickerOptions() {
+    const listEl = document.getElementById('courseLevelPickerList');
+    if (!listEl || !window.storageManager) return;
+    const coursesData = window.storageManager.getCourses();
+    const allLevels = this.getSortedCourseLevels(coursesData.levels || []);
+    const q = this._courseLevelSearchQuery || '';
+    const filtered = q
+      ? allLevels.filter(l => String(l.name || '').toLowerCase().includes(q) || String(l.description || '').toLowerCase().includes(q))
+      : allLevels;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="cl-picker-empty">No course levels match "${this.escapeHtml(q)}"</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(lvl => {
+      const isActive = lvl.id === this.activeCourseLevelId;
+      const meta = this.getCourseLevelBadgeMeta(lvl);
+      const safeId = String(lvl.id || '').replace(/['\\]/g, '');
+      const safeName = this.escapeHtml(lvl.name || 'Untitled Level');
+      return `
+        <div class="cl-picker-option ${isActive ? 'active' : ''}" role="option" aria-selected="${isActive ? 'true' : 'false'}"
+          onclick="app.selectCourseLevel('${safeId}'); app.toggleCourseLevelPicker(false);">
+          <span class="cl-opt-badge" style="background:${meta.palette.bg}; color:${meta.palette.color}; border-color:${meta.palette.border};">
+            ${meta.shortTag}
+          </span>
+          <div class="cl-opt-body">
+            <div class="cl-opt-name">${safeName}</div>
+            <div class="cl-opt-progress-row">
+              <div class="cl-opt-progress-track">
+                <div class="cl-opt-progress-fill" style="width:${meta.pct}%;"></div>
+              </div>
+              <span class="cl-opt-progress-text">${meta.linkedCount}/${meta.totalSessions} links</span>
+            </div>
+          </div>
+          <div class="cl-opt-right">
+            ${this.isAdmin ? `
+              <button type="button" class="cl-opt-mini-btn" title="Edit level"
+                onclick="event.stopPropagation(); app.toggleCourseLevelPicker(false); app.openEditCourseLevelModal('${safeId}');">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              ${allLevels.length > 1 ? `
+                <button type="button" class="cl-opt-mini-btn danger" title="Delete level"
+                  onclick="event.stopPropagation(); app.toggleCourseLevelPicker(false); app.handleDeleteCourseLevel('${safeId}');">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              ` : ''}
+            ` : ''}
+            ${isActive ? `<span class="cl-opt-check" aria-hidden="true">✓</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   renderCourseTab(activeLevelId = null) {
     const container = document.querySelector('#course-pane #courseControlContainer') || document.getElementById('courseControlContainer');
     if (!container || !window.storageManager) return;
@@ -8152,7 +8321,7 @@ class AttendanceApp {
     if (levels.length === 0) {
       container.innerHTML = `
         <div style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
-                    <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">No Course Levels Found</h4>
+          <h4 style="font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">No Course Levels Found</h4>
           <p style="font-size:0.85rem; max-width:420px; margin:0 auto 1.25rem auto;">
             Get started by creating your first course level with 11 structured sessions and lesson links.
           </p>
@@ -8170,28 +8339,82 @@ class AttendanceApp {
       this.activeCourseLevelId = activeLevelId;
     }
 
-    let currentLevel = levels.find(l => l.id === this.activeCourseLevelId);
+    const sortedLevels = this.getSortedCourseLevels(levels);
+    let currentLevel = sortedLevels.find(l => l.id === this.activeCourseLevelId);
     if (!currentLevel) {
-      currentLevel = levels[0];
+      currentLevel = sortedLevels[0];
       this.activeCourseLevelId = currentLevel.id;
     }
 
+    const curMeta = this.getCourseLevelBadgeMeta(currentLevel);
+    const curIndex = sortedLevels.findIndex(l => l.id === currentLevel.id);
+    const sortMode = this._courseLevelSortMode || 'level';
+    const sortLabel = sortMode === 'level' ? 'Sort: Level #' : (sortMode === 'alpha' ? 'Sort: A–Z' : 'Sort: Saved');
+
     container.innerHTML = `
-      <!-- Level Navigation Pills & Bar -->
-      <div class="course-levels-nav-container">
-        <div class="course-levels-header-bar">
-          <div class="course-level-select-row" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-            <span class="course-level-select-label" style="font-size:0.85rem; font-weight:700; color:var(--text-secondary); display:flex; align-items:center; gap:0.35rem;">
-              <span>Level:</span>
-            </span>
-            <select id="courseLevelQuickSelect" class="course-level-quick-select" onchange="app.selectCourseLevel(this.value)" title="Quick jump to any course level">
-              ${levels.map(lvl => `<option value="${lvl.id}" ${lvl.id === currentLevel.id ? 'selected' : ''}>${lvl.name}</option>`).join('')}
-            </select>
+      <!-- Modern Interactive Course Level Picker Bar -->
+      <div class="course-levels-nav-container cl-modern-nav">
+        <div class="course-levels-header-bar cl-picker-bar">
+          <div class="cl-picker-left">
+            <span class="cl-picker-label">Course Level</span>
+            <div id="courseLevelPickerWrap" class="cl-picker-wrap">
+              <button type="button" id="courseLevelPickerTrigger" class="cl-picker-trigger"
+                aria-haspopup="listbox" aria-expanded="false" onclick="app.toggleCourseLevelPicker()">
+                <span class="cl-trigger-badge" id="clTriggerBadge"
+                  style="background:${curMeta.palette.bg}; color:${curMeta.palette.color}; border-color:${curMeta.palette.border};">
+                  ${curMeta.shortTag}
+                </span>
+                <span class="cl-trigger-text">
+                  <strong id="clTriggerName">${this.escapeHtml(currentLevel.name)}</strong>
+                  <small id="clTriggerMeta">${curMeta.linkedCount}/${curMeta.totalSessions} lessons linked · Level ${curIndex + 1} of ${sortedLevels.length}</small>
+                </span>
+                <svg class="cl-trigger-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div id="courseLevelPickerMenu" class="cl-picker-menu" role="listbox">
+                <div class="cl-picker-search-bar">
+                  <svg class="cl-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="courseLevelSearchInput" class="cl-search-input"
+                    placeholder="Search level (Python, HTML, AI, 3D...)"
+                    oninput="app.filterCourseLevelPicker(this.value)" />
+                  <button type="button" id="courseLevelSortBtn" class="cl-sort-btn"
+                    onclick="event.stopPropagation(); app.cycleCourseLevelSort()" title="Change level sort order">
+                    ${sortLabel}
+                  </button>
+                </div>
+
+                <div id="courseLevelPickerList" class="cl-picker-list"></div>
+
+                <div class="cl-picker-footer">
+                  <span class="cl-picker-count">${sortedLevels.length} Course ${sortedLevels.length === 1 ? 'Level' : 'Levels'}</span>
+                  ${this.isAdmin ? `
+                    <button type="button" class="cl-footer-add-btn"
+                      onclick="app.toggleCourseLevelPicker(false); app.openAddCourseLevelModal();">
+                      + Add New Level
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="cl-step-group" role="group" aria-label="Switch course level">
+              <button type="button" class="cl-step-btn" onclick="app.stepCourseLevel(-1)" title="Previous Level" aria-label="Previous Level">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <button type="button" class="cl-step-btn" onclick="app.stepCourseLevel(1)" title="Next Level" aria-label="Next Level">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
           </div>
 
-          <div class="course-levels-nav-right" style="display:flex; align-items:center; gap:0.4rem; margin-left:auto;">
+          <div class="course-levels-nav-right" style="display:flex; align-items:center; gap:0.45rem; margin-left:auto;">
             ${this.isAdmin ? `
-              <button type="button" class="btn btn-secondary" style="font-size:0.8rem; padding:0.45rem 0.85rem; border-radius:10px; white-space:nowrap;" onclick="app.openAddCourseLevelModal()">
+              <button type="button" class="btn btn-secondary" style="font-size:0.8rem; padding:0.48rem 0.9rem; border-radius:12px; white-space:nowrap;" onclick="app.openAddCourseLevelModal()">
                 + Add Level
               </button>
             ` : ''}
@@ -8200,9 +8423,11 @@ class AttendanceApp {
       </div>
 
       <div id="courseActiveContentArea">
-        ${this.buildCourseContentHtml(currentLevel, levels)}
+        ${this.buildCourseContentHtml(currentLevel, sortedLevels)}
       </div>
     `;
+
+    this.renderCourseLevelPickerOptions();
   }
 
   // URL Normalizer - auto-prepends https:// if missing
@@ -8345,18 +8570,30 @@ class AttendanceApp {
   selectCourseLevel(levelId) {
     this.activeCourseLevelId = levelId;
     const coursesData = window.storageManager ? window.storageManager.getCourses() : { levels: [] };
-    const levels = coursesData.levels || [];
-    const currentLevel = levels.find(l => l.id === levelId);
-
+    const sortedLevels = this.getSortedCourseLevels(coursesData.levels || []);
+    const currentLevel = sortedLevels.find(l => l.id === levelId);
     const contentArea = document.getElementById('courseActiveContentArea');
 
     if (contentArea && currentLevel) {
-      // Keep quick select dropdown in sync
-      const select = document.getElementById('courseLevelQuickSelect');
-      if (select) select.value = levelId;
+      const curMeta = this.getCourseLevelBadgeMeta(currentLevel);
+      const curIndex = sortedLevels.findIndex(l => l.id === currentLevel.id);
+
+      const badgeEl = document.getElementById('clTriggerBadge');
+      const nameEl = document.getElementById('clTriggerName');
+      const metaEl = document.getElementById('clTriggerMeta');
+      if (badgeEl) {
+        badgeEl.textContent = curMeta.shortTag;
+        badgeEl.style.background = curMeta.palette.bg;
+        badgeEl.style.color = curMeta.palette.color;
+        badgeEl.style.borderColor = curMeta.palette.border;
+      }
+      if (nameEl) nameEl.textContent = currentLevel.name || 'Untitled Level';
+      if (metaEl) metaEl.textContent = `${curMeta.linkedCount}/${curMeta.totalSessions} lessons linked · Level ${curIndex + 1} of ${sortedLevels.length}`;
+
+      this.renderCourseLevelPickerOptions();
 
       // Update banner & 11 sessions curriculum content
-      contentArea.innerHTML = this.buildCourseContentHtml(currentLevel, levels);
+      contentArea.innerHTML = this.buildCourseContentHtml(currentLevel, sortedLevels);
     } else {
       this.renderCourseTab(levelId);
     }
