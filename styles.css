@@ -11376,9 +11376,9 @@ body,
   width: 38px;
   min-width: 38px;
   background: #f1f5f9;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #1e293b;
   padding: 0.35rem 0.25rem;
 }
 
@@ -11386,8 +11386,8 @@ body,
   min-width: 235px;
   width: 250px;
   background: #f8fafc;
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: #0f172a;
   padding: 0.25rem 0.5rem;
   text-align: left;
@@ -11522,24 +11522,24 @@ body,
 .rs-sheet-day-input,
 .rs-sheet-sub-input {
   display: block;
-  font-size: 0.86rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   color: #0f172a;
 }
 
 .rs-slot-time-input {
   display: block;
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.8rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
   color: #111827;
 }
 
 .rs-slot-sub-input {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.7rem;
+  font-weight: 600;
   letter-spacing: 0.03em;
   color: #111827;
   margin-top: 2px;
@@ -11547,16 +11547,16 @@ body,
 
 .rs-head-input,
 .rs-date-input {
-  font-size: 0.69rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 600;
   color: #0f172a;
   padding: 2px 1px;
   letter-spacing: -0.01em;
 }
 
 .rs-name-input {
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: #0f172a;
   text-transform: uppercase;
   text-align: left;
@@ -11567,8 +11567,8 @@ body,
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.71rem;
+  font-weight: 500;
   color: #0f172a;
   cursor: pointer;
   text-align: center;
@@ -11580,12 +11580,12 @@ body,
 .rs-level-select option {
   background: #ffffff;
   color: #0f172a;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .rs-dur-input {
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 500;
   color: #1e293b;
 }
 
