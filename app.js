@@ -1925,7 +1925,7 @@ class AttendanceApp {
 
   removeCustomRollSheetSession(listId) {
     if (!this.checkAdminPermission('remove a session list')) return;
-    if (!confirm('Remove this session list? (Students stay safely in Students Roster.)')) return;
+    if (!confirm('Remove this session list? (Students stay safely in Student Management.)')) return;
     window.storageManager.deleteCustomRollSheetSession(listId);
     this.render11WeekMatrix();
     this.showToast('List Removed', 'Session list removed.', 'info');
@@ -1934,7 +1934,7 @@ class AttendanceApp {
   removeRollSheetSession(dayKey, sessionKey, displayTitle, customListId = '') {
     if (!this.checkAdminPermission('remove a session list')) return;
     const label = displayTitle || sessionKey;
-    if (!confirm(`Remove "${label}" (${String(dayKey || '').toUpperCase()}) from Student List?\n\nStudents themselves will stay safely in Students Roster, and you can restore the list anytime.`)) return;
+    if (!confirm(`Remove "${label}" (${String(dayKey || '').toUpperCase()}) from Student List?\n\nStudents themselves will stay safely in Student Management, and you can restore the list anytime.`)) return;
     if (customListId && window.storageManager.deleteCustomRollSheetSession) {
       window.storageManager.deleteCustomRollSheetSession(customListId);
     }
