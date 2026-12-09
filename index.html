@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_hide_ha_notice">
+  <link rel="stylesheet" href="styles.css?v=20261209_edit_checkin_time">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -652,9 +652,20 @@
                 </div>
 
                 <div
-                  style="background:#f8fafc; padding:0.75rem 1rem; border-radius:8px; border:1px solid #e2e8f0; font-size:0.8rem; display:flex; justify-content:space-between;">
+                  style="background:#f8fafc; padding:0.75rem 1rem; border-radius:8px; border:1px solid #e2e8f0; font-size:0.8rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
                   <span>Verification Method:</span>
                   <strong id="matchModeText" style="color:var(--accent-blue);">ID Terminal Check-in</strong>
+                </div>
+
+                <!-- Inline Editable Check-in Time (Shown after check-in for Administrators) -->
+                <div id="liveMatchTimeEditorRow" class="checkin-time-editor-bar" style="display:none;">
+                  <label for="liveMatchTimeInput" class="checkin-time-editor-label">Edit Check-in Time:</label>
+                  <div class="checkin-time-editor-controls">
+                    <input type="time" id="liveMatchTimeInput" class="checkin-time-inline"
+                      onchange="app.saveLiveMatchCheckinTime()" title="Change this student's check-in time" />
+                    <button type="button" class="btn btn-primary checkin-time-save-btn"
+                      onclick="app.saveLiveMatchCheckinTime()">Save</button>
+                  </div>
                 </div>
               </div>
 
@@ -2741,11 +2752,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261208_hide_ha_notice"></script>
+  <script src="firebase-client.js?v=20261209_edit_checkin_time"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261208_hide_ha_notice"></script>
-  <script src="app.js?v=20261208_hide_ha_notice"></script>
+  <script src="storage.js?v=20261209_edit_checkin_time"></script>
+  <script src="app.js?v=20261209_edit_checkin_time"></script>
 </body>
 
 </html>

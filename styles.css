@@ -12243,3 +12243,96 @@ body,
     flex: 1 1 150px;
   }
 }
+
+/* ==========================================================================
+   INLINE EDITABLE CHECK-IN TIME (Live Match Card, Recent Feed & Logs Table)
+   ========================================================================== */
+
+.checkin-time-editor-bar {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.checkin-time-editor-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #312e81;
+  white-space: nowrap;
+}
+
+.checkin-time-editor-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.checkin-time-inline {
+  height: 30px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-main);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.checkin-time-inline:hover {
+  border-color: #4b5efa;
+}
+
+.checkin-time-inline:focus {
+  outline: none;
+  border-color: #4b5efa;
+  box-shadow: 0 0 0 3px rgba(75, 94, 250, 0.15);
+}
+
+.checkin-time-save-btn {
+  height: 30px;
+  padding: 0 0.72rem !important;
+  font-size: 0.73rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+}
+
+.feed-time-editor-wrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.feed-time-input {
+  height: 27px;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.42rem;
+  background: #f8fafc;
+}
+
+.log-datetime-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.log-date-text {
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.log-time-input {
+  height: 28px;
+  font-size: 0.74rem;
+}

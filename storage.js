@@ -2278,9 +2278,70 @@ class StorageManager {
     const log = logs.find(l => l.id === logId);
     if (log) {
       log.status = newStatus;
+      log.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
       this.syncWith11WeekMatrix(log.studentId, log.date, newStatus);
+      if (window.dbManager && typeof window.dbManager.saveLog === 'function') {
+        window.dbManager.saveLog(log);
+      }
+      if (window.pgClient && window.pgClient.isConnected) {
+        window.pgClient.saveLog(log);
+      }
+      if (window.firebaseClient && typeof window.firebaseClient.saveLog === 'function') {
+        window.firebaseClient.saveLog(log);
+      }
     }
+  }
+
+  // Edit Check-in Time for an existing attendance log (keeps the log's date, updates timestamp & syncs to Firebase)
+  updateLogTime(logId, timeHHMM) {
+    if (!logId || !timeHHMM) return { success: false, reason: 'Invalid log ID or time' };
+    const m = String(timeHHMM).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return { success: false, reason: 'Invalid time format (expected HH:MM)' };
+
+    const hours = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const minutes = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    const seconds = m[3] ? Math.min(59, Math.max(0, parseInt(m[3], 10))) : 0;
+
+    const logs = this.getLogs();
+    const log = logs.find(l => l.id === logId);
+    if (!log) return { success: false, reason: 'Attendance log not found' };
+
+    let nextDate;
+    if (log.date && /^\d{4}-\d{2}-\d{2}$/.test(log.date)) {
+      const [y, mo, d] = log.date.split('-').map(Number);
+      nextDate = new Date(y, mo - 1, d, hours, minutes, seconds, 0);
+    } else {
+      const base = log.timestamp ? new Date(log.timestamp) : new Date();
+      nextDate = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hours, minutes, seconds, 0);
+    }
+
+    log.timestamp = nextDate.toISOString();
+    log.time = nextDate.toLocaleTimeString();
+    log.editedTime = true;
+    log.updatedAt = Date.now();
+
+    logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    try {
+      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+    } catch (e) { }
+
+    if (window.dbManager && typeof window.dbManager.saveLog === 'function') {
+      window.dbManager.saveLog(log);
+    }
+    if (window.pgClient && window.pgClient.isConnected) {
+      window.pgClient.saveLog(log);
+    }
+    if (window.firebaseClient && typeof window.firebaseClient.saveLog === 'function') {
+      window.firebaseClient.saveLog(log);
+      window.firebaseClient.logAdminActivity(
+        'CHECKIN_TIME_EDITED',
+        `Updated check-in time for ${log.studentName} (${log.studentId}) on ${log.date} to ${nextDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
+        { logId: log.id, studentId: log.studentId, date: log.date, newTime: timeHHMM }
+      );
+    }
+
+    return { success: true, log };
   }
 
   // Export Logs to CSV

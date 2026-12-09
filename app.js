@@ -1333,7 +1333,7 @@ class AttendanceApp {
     if (res.success) {
       this.playSound('success');
       this.showToast('Attendance Marked!', `${matchedStudent.name} marked ${status.toUpperCase()} at ${branchToRecord} (${matchedStudent.id})`, 'success');
-      this.updateLiveMatchCard(matchedStudent, 1.0, `ID Check-in • ${branchToRecord}`);
+      this.updateLiveMatchCard(matchedStudent, 1.0, `ID Check-in • ${branchToRecord}`, res.log || logEntry);
       this.renderRecentFeed();
       this.renderStats();
       this.render11WeekMatrix();
@@ -1348,8 +1348,8 @@ class AttendanceApp {
       this.showToast('Check-in Closed!', `Check-ins are only permitted between ${res.allowedHours || '8:30 AM – 5:00 PM'}.`, 'warning');
     } else {
       this.playSound('alert');
-      this.showToast('Already Checked In Today!', `${matchedStudent.name} (${matchedStudent.id}) has already checked in today!`, 'warning');
-      this.updateLiveMatchCard(matchedStudent, 1.0);
+      this.showToast('Already Checked In Today!', `${matchedStudent.name} (${matchedStudent.id}) has already checked in today! You can edit their check-in time below.`, 'warning');
+      this.updateLiveMatchCard(matchedStudent, 1.0, (res.existingLog && res.existingLog.mode) || 'ID Check-in', res.existingLog || null);
     }
   }
 
@@ -2197,7 +2197,7 @@ class AttendanceApp {
     if (res.success) {
       this.playSound('success');
       this.showToast('Attendance Marked!', `${student.name} marked Present at ${branchToRecord} (${Math.round(confidence * 100)}% match)`, 'success');
-      this.updateLiveMatchCard(student, confidence, `AI Face Scan • ${branchToRecord}`);
+      this.updateLiveMatchCard(student, confidence, `AI Face Scan • ${branchToRecord}`, res.log || logEntry);
       this.renderRecentFeed();
       this.renderStats();
       this.render11WeekMatrix();
@@ -2226,7 +2226,71 @@ class AttendanceApp {
         this.showToast('Already Checked In Today!', `${student.name} (${student.id}) has already checked in today!`, 'warning');
         this.lastScanTime = nowTs;
       }
-      this.updateLiveMatchCard(student, confidence);
+      this.updateLiveMatchCard(student, confidence, (res.existingLog && res.existingLog.mode) || 'AI Face Scan', res.existingLog || null);
+    }
+  }
+
+  // Convert an ISO timestamp to HH:MM string for <input type="time">
+  formatTimestampToTimeInput(ts) {
+    const d = ts ? new Date(ts) : new Date();
+    if (isNaN(d.getTime())) return '08:30';
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  // Sync the inline Check-in Time editor inside Last Checked-in Student card
+  syncLiveMatchTimeEditor(logObj) {
+    const row = document.getElementById('liveMatchTimeEditorRow');
+    const input = document.getElementById('liveMatchTimeInput');
+    if (!row || !input) return;
+
+    if (this.isAdmin && logObj && logObj.id) {
+      this._liveMatchLogId = logObj.id;
+      input.dataset.logId = logObj.id;
+      input.value = this.formatTimestampToTimeInput(logObj.timestamp);
+      row.style.display = 'flex';
+    } else {
+      this._liveMatchLogId = null;
+      input.dataset.logId = '';
+      row.style.display = 'none';
+    }
+  }
+
+  // Save edited check-in time from Last Checked-in Student card
+  saveLiveMatchCheckinTime() {
+    const input = document.getElementById('liveMatchTimeInput');
+    if (!input) return;
+    const logId = input.dataset.logId || this._liveMatchLogId;
+    const val = (input.value || '').trim();
+    if (!logId || !val) return;
+    this.updateCheckinLogTime(logId, val);
+  }
+
+  // Update check-in time for any attendance log (from Live Card, Recent Feed, or Attendance Logs)
+  updateCheckinLogTime(logId, newTimeHHMM) {
+    if (!this.checkAdminPermission('edit check-in time')) return;
+    if (!window.storageManager || typeof window.storageManager.updateLogTime !== 'function') return;
+    if (!logId || !newTimeHHMM) return;
+
+    const res = window.storageManager.updateLogTime(logId, newTimeHHMM);
+    if (res && res.success && res.log) {
+      const formattedTime = new Date(res.log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const modeText = document.getElementById('matchModeText');
+      if (this._liveMatchLogId === res.log.id && modeText) {
+        modeText.textContent = `${res.log.mode || 'ID Check-in'} • ${new Date(res.log.timestamp).toLocaleTimeString()}`;
+      }
+      this.syncLiveMatchTimeEditor(this._liveMatchLogId === res.log.id ? res.log : (window.storageManager.getLogs()[0] || null));
+      this.renderRecentFeed();
+      const searchQ = document.getElementById('logSearchInput')?.value || '';
+      const filterD = document.getElementById('logDateFilter')?.value || '';
+      this.renderAttendanceTable(searchQ, filterD);
+      this.renderStats();
+      this.renderAnalyticsDashboard();
+      try { this.playSound('success'); } catch (e) { }
+      this.showToast('Check-in Time Updated', `${res.log.studentName} check-in time set to ${formattedTime}.`, 'success');
+    } else {
+      this.showToast('Update Failed', (res && res.reason) || 'Could not update check-in time.', 'warning');
     }
   }
 
@@ -2254,15 +2318,17 @@ class AttendanceApp {
       if (name) name.textContent = student.name;
       if (details) details.textContent = `${student.id} • ${student.class} • ${student.branch || 'Funmall'} (${student.department || 'Saturday'})`;
       if (modeText) modeText.textContent = `${lastLog.mode || 'ID Check-in'} • ${new Date(lastLog.timestamp).toLocaleTimeString()}`;
+      this.syncLiveMatchTimeEditor(lastLog);
     } else {
       if (name) name.textContent = 'No Check-ins Yet';
       if (details) details.textContent = 'Waiting for student check-in...';
       if (modeText) modeText.textContent = 'System Ready';
+      this.syncLiveMatchTimeEditor(null);
     }
   }
 
   // Update Live Match Side Card
-  updateLiveMatchCard(student, confidence, mode = 'ID Check-in') {
+  updateLiveMatchCard(student, confidence, mode = 'ID Check-in', logObj = null) {
     const card = document.getElementById('liveMatchCard');
     const avatar = document.getElementById('matchAvatar');
     const name = document.getElementById('matchName');
@@ -2274,7 +2340,14 @@ class AttendanceApp {
       if (avatar) avatar.src = student.photo || 'assets/default_robot_avatar.svg';
       if (name) name.textContent = student.name;
       if (details) details.textContent = `${student.id} • ${student.class} • ${student.branch || 'Funmall'} (${student.department || 'Saturday'})`;
-      if (modeText) modeText.textContent = `${mode} • ${new Date().toLocaleTimeString()}`;
+      const ts = (logObj && logObj.timestamp) ? new Date(logObj.timestamp) : new Date();
+      if (modeText) modeText.textContent = `${mode} • ${ts.toLocaleTimeString()}`;
+      let resolvedLog = logObj;
+      if (!resolvedLog && window.storageManager) {
+        const today = new Date().toISOString().split('T')[0];
+        resolvedLog = window.storageManager.getLogs().find(l => l.studentId === student.id && l.date === today) || null;
+      }
+      this.syncLiveMatchTimeEditor(resolvedLog);
     }
   }
 
@@ -2294,16 +2367,28 @@ class AttendanceApp {
     feedContainer.innerHTML = logs.map(log => {
       const student = students.find(s => s.id === log.studentId) || {};
       const timeStr = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const timeInputVal = this.formatTimestampToTimeInput(log.timestamp);
+      const safeLogId = String(log.id || '').replace(/['\\]/g, '');
+      const safeName = this.escapeHtml(log.studentName || '');
+      const safeClass = this.escapeHtml(log.class || '');
       return `
         <div class="feed-item">
           <div class="feed-user">
-            <img class="feed-avatar" src="${student.photo || 'assets/default_robot_avatar.svg'}" alt="${log.studentName}" />
+            <img class="feed-avatar" src="${this.escapeHtml(student.photo || 'assets/default_robot_avatar.svg')}" alt="${safeName}" onerror="this.src='assets/default_robot_avatar.svg'" />
             <div>
-              <div class="feed-user-name">${log.studentName}</div>
-              <div class="user-subtext">${log.class}</div>
+              <div class="feed-user-name">${safeName}</div>
+              <div class="user-subtext">${safeClass}</div>
             </div>
           </div>
-          <div class="feed-user-time">${timeStr}</div>
+          ${this.isAdmin ? `
+            <div class="feed-time-editor-wrap" title="Click to edit check-in time">
+              <input type="time" class="checkin-time-inline feed-time-input" value="${timeInputVal}"
+                onchange="app.updateCheckinLogTime('${safeLogId}', this.value)"
+                aria-label="Edit check-in time for ${safeName}" />
+            </div>
+          ` : `
+            <div class="feed-user-time">${timeStr}</div>
+          `}
         </div>
       `;
     }).join('');
@@ -3773,6 +3858,7 @@ class AttendanceApp {
     try { this.render11WeekMatrix(); } catch (e) { console.warn(e); }
     try { this.renderAnalyticsDashboard(); } catch (e) { console.warn(e); }
     try { this.renderRecentFeed(); } catch (e) { console.warn(e); }
+    try { this.initLiveMatchCard(); } catch (e) { console.warn(e); }
   }
 
 
@@ -4032,6 +4118,8 @@ class AttendanceApp {
       }
     } else if (type === 'logs') {
       this.renderAttendanceTable();
+      this.renderRecentFeed();
+      this.initLiveMatchCard();
       this.renderQuickStudentTiles();
       this.render11WeekMatrix();
       this.renderAnalyticsDashboard();
@@ -5475,17 +5563,31 @@ class AttendanceApp {
 
     tbody.innerHTML = logs.map(l => {
       const timeStr = new Date(l.timestamp).toLocaleTimeString();
+      const timeInputVal = this.formatTimestampToTimeInput(l.timestamp);
+      const safeLogId = String(l.id || '').replace(/['\\]/g, '');
+      const safeName = this.escapeHtml(l.studentName || '');
       const st = studentMap.get(l.studentId);
       const branchVal = l.branch || (st ? st.branch : 'Funmall');
       return `
         <tr>
           <td>
-            <div class="user-name-text">${l.studentName}</div>
-            <div class="user-subtext">ID: ${l.studentId}</div>
+            <div class="user-name-text">${safeName}</div>
+            <div class="user-subtext">ID: ${this.escapeHtml(l.studentId || '')}</div>
           </td>
           <td>${this.getBranchBadgeHtml(branchVal)}</td>
-          <td>${l.class}</td>
-          <td>${l.date} ${timeStr}</td>
+          <td>${this.escapeHtml(l.class || '')}</td>
+          <td>
+            <div class="log-datetime-cell">
+              <span class="log-date-text">${this.escapeHtml(l.date || '')}</span>
+              ${this.isAdmin ? `
+                <input type="time" class="checkin-time-inline log-time-input" value="${timeInputVal}"
+                  onchange="app.updateCheckinLogTime('${safeLogId}', this.value)"
+                  title="Edit check-in time for ${safeName}" />
+              ` : `
+                <span class="log-time-text">${timeStr}</span>
+              `}
+            </div>
+          </td>
           <td>
             <span class="badge-status ${l.status}">
               ${l.status === 'makeup' ? 'Makeup Class' : l.status}
