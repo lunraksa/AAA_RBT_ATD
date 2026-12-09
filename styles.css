@@ -11376,9 +11376,10 @@ body,
   width: 38px;
   min-width: 38px;
   background: #f1f5f9;
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: #1e293b;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #111827;
   padding: 0.35rem 0.25rem;
 }
 
@@ -11386,12 +11387,13 @@ body,
   min-width: 235px;
   width: 250px;
   background: #f8fafc;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #0f172a;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #111827;
   padding: 0.25rem 0.5rem;
   text-align: left;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 
 .rs-col-level {
@@ -11497,7 +11499,7 @@ body,
   width: 100%;
   border: 1px solid transparent;
   background: transparent;
-  font-family: Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   color: inherit;
   text-align: center;
   outline: none;
@@ -11555,9 +11557,11 @@ body,
 }
 
 .rs-name-input {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #0f172a;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #111827;
   text-transform: uppercase;
   text-align: left;
   padding: 4px 6px;
@@ -11567,9 +11571,10 @@ body,
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  font-size: 0.71rem;
-  font-weight: 500;
-  color: #0f172a;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #111827;
   cursor: pointer;
   text-align: center;
   text-align-last: center;
