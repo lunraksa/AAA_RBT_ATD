@@ -1979,10 +1979,10 @@ class StorageManager {
 
     if (dayFilter === 'saturday') {
       sessions = sessions.filter(s => s.dayName === 'Saturday');
-      students = students.filter(s => (s.department || 'Saturday') === 'Saturday');
+      students = students.filter(s => String(s.department || 'Saturday').trim().toLowerCase() === 'saturday');
     } else if (dayFilter === 'sunday') {
       sessions = sessions.filter(s => s.dayName === 'Sunday');
-      students = students.filter(s => (s.department || 'Saturday') === 'Sunday');
+      students = students.filter(s => String(s.department || 'Saturday').trim().toLowerCase() === 'sunday');
     }
 
     if (branchFilter && branchFilter !== 'all') {

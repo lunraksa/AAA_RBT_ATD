@@ -1489,10 +1489,18 @@ class AttendanceApp {
       return `${parts[2]}-${months[(parts[1] - 1) % 12]}-${yy}`;
     };
 
+    const formatShortDayMonth = (isoDate) => {
+      if (!isoDate) return '';
+      const parts = String(isoDate).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return isoDate;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${parts[2]}-${months[(parts[1] - 1) % 12]}`;
+    };
+
     const getSessionSlotMeta = (sessionKey) => {
       const clean = String(sessionKey || 'Session 1').trim();
-      const numMatch = clean.match(/\d+/);
-      const num = numMatch ? parseInt(numMatch[0], 10) : 99;
+      const numMatch = clean.match(/^session\s*(\d+)$/i);
+      const num = numMatch ? parseInt(numMatch[1], 10) : 99;
       const slots = {
         1: { title: '8:30AM - 10:00AM', sub: 'ALL LEVELS' },
         2: { title: '10:00AM - 11:30AM', sub: 'ALL LEVELS' },
@@ -1543,214 +1551,418 @@ class AttendanceApp {
     // Keep #regSession dropdown synced with any newly created custom session times (e.g. 3:30PM - 5:00PM)
     this.syncCustomSessionsIntoDropdowns();
 
-    daysToRender.forEach(dayKey => {
-      const { sessions, matrixData } = window.storageManager.get11WeekMatrix(startDate, dayKey, branchFilter);
-      const dayCustomLists = customLists.filter(item =>
-        String(item.day || 'saturday').toLowerCase() === dayKey &&
-        (branchFilter === 'all' || !item.branch || item.branch === 'all' || String(item.branch).toLowerCase() === String(branchFilter).toLowerCase())
-      );
-      if (matrixData.length === 0 && dayCustomLists.length === 0) return;
+    const allDaysMode = this._matrixAllDaysMode === 'separate' ? 'separate' : 'combined';
+    let weekendTopBarHtml = '';
 
-      totalStudentsRendered += matrixData.length;
-      totalPresentStudents += matrixData.filter(r => r.presentCount > 0).length;
+    const buildRowHtml = (row, idx, showDayBadge = false) => {
+      const st = row.student;
+      const rowDay = String(row._dayKey || st.department || 'saturday').trim().toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
+      const normLevel = window.storageManager.normalizeStudentLevel
+        ? window.storageManager.normalizeStudentLevel(st.class)
+        : String(st.class || 'ALL LEVELS');
+      const remarkVal = remarksMap[String(st.id || '').trim().toUpperCase()] || '';
+      const safeId = this.escapeHtml(st.id || '');
+      const safeName = this.escapeHtml(st.name || '');
+      const safeRemark = this.escapeHtml(remarkVal);
 
-      // Group rows by student's Session (Session 1, Session 2, ... or custom "3:30PM - 5:00PM")
-      const groupsMap = new Map();
-      matrixData.forEach(row => {
-        const sessKey = String((row.student && row.student.session) || 'Session 1').trim();
-        if (!groupsMap.has(sessKey)) groupsMap.set(sessKey, []);
-        groupsMap.get(sessKey).push(row);
-      });
+      const lvlList = levelOptions.includes(normLevel) ? levelOptions : [normLevel, ...levelOptions];
+      const levelOptsHtml = lvlList.map(opt =>
+        `<option value="${this.escapeHtml(opt)}"${opt === normLevel ? ' selected' : ''}>${this.escapeHtml(opt.toUpperCase())}</option>`
+      ).join('');
 
-      // Ensure every custom session list for this day/branch appears even if it starts empty!
-      dayCustomLists.forEach(item => {
-        const matchKey = Array.from(groupsMap.keys()).find(k => k.toLowerCase() === String(item.sessionKey).toLowerCase());
-        if (!matchKey) {
-          groupsMap.set(item.sessionKey, []);
-        }
-      });
-
-      const sortedGroups = Array.from(groupsMap.entries())
-        .filter(([sessKey]) => !hiddenSet.has(`${dayKey}__${String(sessKey).trim().toLowerCase()}`))
-        .sort((a, b) => {
-          const ma = getSessionSlotMeta(a[0]);
-          const mb = getSessionSlotMeta(b[0]);
-          return ma.order - mb.order || a[0].localeCompare(b[0]);
-        });
-      if (sortedGroups.length === 0) return;
-
-      const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
-      const subTitleKey = `sheetSub_${dayKey}_${safeBranchKey}`;
-      const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || dayKey.toUpperCase();
-      const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
-
-      const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
-        const customObj = customListByKey.get(`${dayKey}__${String(sessKey).toLowerCase()}`) || null;
-        const meta = getSessionSlotMeta(sessKey);
-        const timeFieldKey = `time_${meta.safeSessKey}`;
-        const subFieldKey = `sub_${meta.safeSessKey}`;
-        const displayTitle = (rsCfg[timeFieldKey] && rsCfg[timeFieldKey].trim()) || (customObj && customObj.timeTitle) || meta.title;
-        const displaySub = (rsCfg[subFieldKey] && rsCfg[subFieldKey].trim()) || (customObj && customObj.subtitle) || meta.sub;
-
-        const sessionNumHeaders = sessions.map((s, idx) => {
-          const isToday = s.date === todayStr;
-          const isCur = s.week === currentWeekNum;
-          const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-          const colKey = `sessLabel_${dayKey}_${idx + 1}`;
-          const colLabel = (rsCfg[colKey] && rsCfg[colKey].trim()) || `session ${idx + 1}`;
-          return `
-            <th class="rs-sess-head${cls}">
-              <input type="text" class="rs-inline-input rs-head-input rs-ul" value="${this.escapeHtml(colLabel)}" ${readonlyAttr}
-                title="Click to edit session header"
-                onchange="app.updateRollSheetField('${colKey}', this.value)" />
-            </th>
-          `;
-        }).join('');
-
-        const sessionDateHeaders = sessions.map((s, idx) => {
-          const isToday = s.date === todayStr;
-          const isCur = s.week === currentWeekNum;
-          const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-          const dateKey = `sessDate_${dayKey}_${idx + 1}`;
-          const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || formatRollDate(s.date);
-          return `
-            <th class="rs-date-head${cls}">
-              <input type="text" class="rs-inline-input rs-date-input rs-ul" value="${this.escapeHtml(dateLabel)}" ${readonlyAttr}
-                title="Click to edit date"
-                onchange="app.updateRollSheetField('${dateKey}', this.value)" />
-            </th>
-          `;
-        }).join('');
-
-        const bodyRowsHtml = rows.map((row, idx) => {
-          const st = row.student;
-          const normLevel = window.storageManager.normalizeStudentLevel
-            ? window.storageManager.normalizeStudentLevel(st.class)
-            : String(st.class || 'ALL LEVELS');
-          const durationVal = String(st.duration || '1h30mn');
-          const studentSessionVal = String(st.session || 'Session 1');
-          const remarkVal = remarksMap[String(st.id || '').trim().toUpperCase()] || '';
-          const safeId = this.escapeHtml(st.id || '');
-          const safeName = this.escapeHtml(st.name || '');
-          const safeRemark = this.escapeHtml(remarkVal);
-
-          const lvlList = levelOptions.includes(normLevel) ? levelOptions : [normLevel, ...levelOptions];
-          const levelOptsHtml = lvlList.map(opt =>
-            `<option value="${this.escapeHtml(opt)}"${opt === normLevel ? ' selected' : ''}>${this.escapeHtml(opt.toUpperCase())}</option>`
-          ).join('');
-
-          const cellsHtml = row.sessionStatuses.map(sess => {
-            const mark = sess.status === 'present'
-              ? '<span class="rs-check">✓</span>'
-              : sess.status === 'late'
-                ? '<span class="rs-mark-late">L</span>'
-                : sess.status === 'makeup'
-                  ? '<span class="rs-mark-makeup">M</span>'
-                  : '';
-            const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
-            return `
-              <td class="rs-att-cell rs-st-${sess.status}">
-                <button type="button" class="rs-cell-btn" ${disabledAttr}
-                  title="${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})"
-                  onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${mark}</button>
-              </td>
-            `;
-          }).join('');
-
-          return `
-            <tr>
-              <td class="rs-col-no rs-sticky-no">${idx + 1}</td>
-              <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')}">
-                <input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
-                  aria-label="Student name ${safeName}"
-                  onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />
-              </td>
-              <td class="rs-col-level">
-                <select class="rs-inline-select rs-level-select" ${disabledAttr}
-                  aria-label="Level for ${safeName}"
-                  onchange="app.updateRollSheetStudentField('${safeId}', 'class', this.value)">${levelOptsHtml}</select>
-              </td>
-              ${cellsHtml}
-              <td class="rs-col-remark">
-                <input type="text" class="rs-remark-input" value="${safeRemark}" ${readonlyAttr}
-                  aria-label="Remark for ${safeName}"
-                  onchange="app.saveMatrixRemark('${safeId}', this.value)" />
-              </td>
-            </tr>
-          `;
-        }).join('');
-
-        const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
-        const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const finalBodyHtml = rows.length > 0
-          ? bodyRowsHtml
-          : `<tr><td colspan="${sessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
-
-        const customIdArg = customObj ? customObj.id : '';
-        const adminActionsHtml = this.isAdmin ? `
-          <div class="rs-block-actions no-print">
-            <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', '${dayKey}')">
-              + Add Student to ${this.escapeHtml(displayTitle)}
-            </button>
-            <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('${dayKey}', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
-              Remove List
-            </button>
-          </div>
-        ` : '';
-
+      const cellsHtml = row.sessionStatuses.map(sess => {
+        const mark = sess.status === 'present'
+          ? '<span class="rs-check">✓</span>'
+          : sess.status === 'late'
+            ? '<span class="rs-mark-late">L</span>'
+            : sess.status === 'makeup'
+              ? '<span class="rs-mark-makeup">M</span>'
+              : '';
+        const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
         return `
-          <div class="rs-table-block">
-            <div class="rs-table-scroll">
-              <table class="rs-table">
-                <colgroup>
-                  <col class="rs-cg-no" />
-                  <col class="rs-cg-name" />
-                  <col class="rs-cg-level" />
-                  ${sessColsHtml}
-                  <col class="rs-cg-remark" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th colspan="3" rowspan="2" class="rs-gold-header rs-sticky-head">
-                      <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(displayTitle)}" ${readonlyAttr}
-                        title="Click to edit session time"
-                        onchange="app.updateRollSheetField('${timeFieldKey}', this.value)" />
-                      <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(displaySub)}" ${readonlyAttr}
-                        title="Click to edit session subtitle"
-                        onchange="app.updateRollSheetField('${subFieldKey}', this.value)" />
-                    </th>
-                    ${sessionNumHeaders}
-                    <th rowspan="2" class="rs-gold-header rs-remark-header">REMARK</th>
-                  </tr>
-                  <tr>
-                    ${sessionDateHeaders}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${finalBodyHtml}
-                </tbody>
-              </table>
-            </div>
-            ${adminActionsHtml}
-          </div>
+          <td class="rs-att-cell rs-st-${sess.status}">
+            <button type="button" class="rs-cell-btn" ${disabledAttr}
+              title="${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})"
+              onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${mark}</button>
+          </td>
         `;
       }).join('');
 
-      sheetsHtml.push(`
-        <div class="rs-paper-sheet">
-          <div class="rs-sheet-title-box">
-            <input type="text" class="rs-inline-input rs-sheet-day-input" value="${this.escapeHtml(sheetDayVal)}" ${readonlyAttr}
-              title="Click to edit day title"
-              onchange="app.updateRollSheetField('${dayTitleKey}', this.value)" />
-            <input type="text" class="rs-inline-input rs-sheet-sub-input" value="${this.escapeHtml(sheetSubVal)}" ${readonlyAttr}
-              title="Click to edit sheet title"
-              onchange="app.updateRollSheetField('${subTitleKey}', this.value)" />
+      const nameCellInner = showDayBadge
+        ? `<div class="rs-name-with-day">
+             <input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
+               aria-label="Student name ${safeName}"
+               onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />
+             <span class="rs-day-tag ${rowDay === 'sunday' ? 'sun' : 'sat'}" title="Schedule Day: ${rowDay === 'sunday' ? 'Sunday' : 'Saturday'}">${rowDay === 'sunday' ? 'SUN' : 'SAT'}</span>
+           </div>`
+        : `<input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
+             aria-label="Student name ${safeName}"
+             onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />`;
+
+      return `
+        <tr>
+          <td class="rs-col-no rs-sticky-no">${idx + 1}</td>
+          <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')} • ${rowDay === 'sunday' ? 'Sunday' : 'Saturday'}">
+            ${nameCellInner}
+          </td>
+          <td class="rs-col-level">
+            <select class="rs-inline-select rs-level-select" ${disabledAttr}
+              aria-label="Level for ${safeName}"
+              onchange="app.updateRollSheetStudentField('${safeId}', 'class', this.value)">${levelOptsHtml}</select>
+          </td>
+          ${cellsHtml}
+          <td class="rs-col-remark">
+            <input type="text" class="rs-remark-input" value="${safeRemark}" ${readonlyAttr}
+              aria-label="Remark for ${safeName}"
+              onchange="app.saveMatrixRemark('${safeId}', this.value)" />
+          </td>
+        </tr>
+      `;
+    };
+
+    if (dayFilter === 'all') {
+      const satRes = window.storageManager.get11WeekMatrix(startDate, 'saturday', branchFilter);
+      const sunRes = window.storageManager.get11WeekMatrix(startDate, 'sunday', branchFilter);
+      const satCount = satRes.matrixData.length;
+      const sunCount = sunRes.matrixData.length;
+
+      weekendTopBarHtml = `
+        <div class="rs-weekend-bar no-print">
+          <div class="rs-weekend-bar-left">
+            <span class="rs-wb-title">Weekend Overview:</span>
+            <button type="button" class="rs-wb-pill sat" onclick="app.jumpToRollSheetDay('saturday')" title="Filter or jump to Saturday">Saturday · ${satCount}</button>
+            <button type="button" class="rs-wb-pill sun" onclick="app.jumpToRollSheetDay('sunday')" title="Filter or jump to Sunday">Sunday · ${sunCount}</button>
           </div>
-          ${sessionTablesHtml}
+          <div class="rs-weekend-bar-right">
+            <button type="button" class="rs-wb-mode-btn${allDaysMode === 'combined' ? ' active' : ''}" onclick="app.setMatrixAllDaysMode('combined')">Combined (Sat &amp; Sun)</button>
+            <button type="button" class="rs-wb-mode-btn${allDaysMode === 'separate' ? ' active' : ''}" onclick="app.setMatrixAllDaysMode('separate')">Separate Sheets</button>
+          </div>
         </div>
-      `);
-    });
+      `;
+
+      if (allDaysMode === 'combined') {
+        const satRows = satRes.matrixData.map(r => ({ ...r, _dayKey: 'saturday' }));
+        const sunRows = sunRes.matrixData.map(r => ({ ...r, _dayKey: 'sunday' }));
+        const combinedRows = [...satRows, ...sunRows];
+        const branchCustomLists = customLists.filter(item =>
+          branchFilter === 'all' || !item.branch || item.branch === 'all' || String(item.branch).toLowerCase() === String(branchFilter).toLowerCase()
+        );
+
+        if (combinedRows.length > 0 || branchCustomLists.length > 0) {
+          totalStudentsRendered += combinedRows.length;
+          totalPresentStudents += combinedRows.filter(r => r.presentCount > 0).length;
+
+          const groupsMap = new Map();
+          const groupKeyLookup = new Map();
+          const ensureGroup = (rawSess) => {
+            const clean = String(rawSess || 'Session 1').trim();
+            const lower = clean.toLowerCase();
+            if (!groupKeyLookup.has(lower)) {
+              groupKeyLookup.set(lower, clean);
+              groupsMap.set(clean, []);
+            }
+            return groupKeyLookup.get(lower);
+          };
+
+          combinedRows.forEach(row => {
+            const key = ensureGroup((row.student && row.student.session) || 'Session 1');
+            groupsMap.get(key).push(row);
+          });
+
+          branchCustomLists.forEach(item => {
+            if (item && item.sessionKey) ensureGroup(item.sessionKey);
+          });
+
+          const sortedGroups = Array.from(groupsMap.entries())
+            .filter(([sessKey]) => {
+              const norm = String(sessKey).trim().toLowerCase();
+              return !(hiddenSet.has(`saturday__${norm}`) && hiddenSet.has(`sunday__${norm}`));
+            })
+            .sort((a, b) => {
+              const ma = getSessionSlotMeta(a[0]);
+              const mb = getSessionSlotMeta(b[0]);
+              return ma.order - mb.order || a[0].localeCompare(b[0]);
+            });
+
+          if (sortedGroups.length > 0) {
+            const satSessions = satRes.sessions || [];
+            const sunSessions = sunRes.sessions || [];
+            const dayTitleKey = `sheetDay_all_${safeBranchKey}`;
+            const subTitleKey = `sheetSub_all_${safeBranchKey}`;
+            const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || 'SATURDAY & SUNDAY';
+            const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
+
+            const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+              const lowerKey = String(sessKey).toLowerCase();
+              const customObj = customListByKey.get(`saturday__${lowerKey}`) || customListByKey.get(`sunday__${lowerKey}`) || null;
+              const meta = getSessionSlotMeta(sessKey);
+              const timeFieldKey = `time_${meta.safeSessKey}`;
+              const subFieldKey = `sub_${meta.safeSessKey}`;
+              const displayTitle = (rsCfg[timeFieldKey] && rsCfg[timeFieldKey].trim()) || (customObj && customObj.timeTitle) || meta.title;
+              const displaySub = (rsCfg[subFieldKey] && rsCfg[subFieldKey].trim()) || (customObj && customObj.subtitle) || meta.sub;
+
+              const sessionNumHeaders = satSessions.map((s, idx) => {
+                const sunS = sunSessions[idx];
+                const isToday = s.date === todayStr || (sunS && sunS.date === todayStr);
+                const isCur = s.week === currentWeekNum;
+                const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+                const colKey = `sessLabel_all_${idx + 1}`;
+                const colLabel = (rsCfg[colKey] && rsCfg[colKey].trim()) || `session ${idx + 1}`;
+                return `
+                  <th class="rs-sess-head${cls}">
+                    <input type="text" class="rs-inline-input rs-head-input rs-ul" value="${this.escapeHtml(colLabel)}" ${readonlyAttr}
+                      title="Click to edit session header"
+                      onchange="app.updateRollSheetField('${colKey}', this.value)" />
+                  </th>
+                `;
+              }).join('');
+
+              const sessionDateHeaders = satSessions.map((s, idx) => {
+                const sunS = sunSessions[idx];
+                const isToday = s.date === todayStr || (sunS && sunS.date === todayStr);
+                const isCur = s.week === currentWeekNum;
+                const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+                const dateKey = `sessDate_all_${idx + 1}`;
+                const pairDefault = sunS ? `${formatShortDayMonth(s.date)}/${formatShortDayMonth(sunS.date)}` : formatRollDate(s.date);
+                const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || pairDefault;
+                return `
+                  <th class="rs-date-head${cls}">
+                    <input type="text" class="rs-inline-input rs-date-input rs-ul" value="${this.escapeHtml(dateLabel)}" ${readonlyAttr}
+                      title="Sat: ${formatRollDate(s.date)}${sunS ? ' | Sun: ' + formatRollDate(sunS.date) : ''} — Click to edit"
+                      onchange="app.updateRollSheetField('${dateKey}', this.value)" />
+                  </th>
+                `;
+              }).join('');
+
+              const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, true)).join('');
+              const sessColsHtml = satSessions.map(() => `<col class="rs-cg-sess" />`).join('');
+              const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              const finalBodyHtml = rows.length > 0
+                ? bodyRowsHtml
+                : `<tr><td colspan="${satSessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
+
+              const customIdArg = customObj ? customObj.id : '';
+              const adminActionsHtml = this.isAdmin ? `
+                <div class="rs-block-actions no-print">
+                  <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', 'saturday')">
+                    + Add Student to ${this.escapeHtml(displayTitle)}
+                  </button>
+                  <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('all', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
+                    Remove List
+                  </button>
+                </div>
+              ` : '';
+
+              return `
+                <div class="rs-table-block">
+                  <div class="rs-table-scroll">
+                    <table class="rs-table">
+                      <colgroup>
+                        <col class="rs-cg-no" />
+                        <col class="rs-cg-name" />
+                        <col class="rs-cg-level" />
+                        ${sessColsHtml}
+                        <col class="rs-cg-remark" />
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th colspan="3" rowspan="2" class="rs-gold-header rs-sticky-head">
+                            <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(displayTitle)}" ${readonlyAttr}
+                              title="Click to edit session time"
+                              onchange="app.updateRollSheetField('${timeFieldKey}', this.value)" />
+                            <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(displaySub)}" ${readonlyAttr}
+                              title="Click to edit session subtitle"
+                              onchange="app.updateRollSheetField('${subFieldKey}', this.value)" />
+                          </th>
+                          ${sessionNumHeaders}
+                          <th rowspan="2" class="rs-gold-header rs-remark-header">REMARK</th>
+                        </tr>
+                        <tr>
+                          ${sessionDateHeaders}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${finalBodyHtml}
+                      </tbody>
+                    </table>
+                  </div>
+                  ${adminActionsHtml}
+                </div>
+              `;
+            }).join('');
+
+            sheetsHtml.push(`
+              <div class="rs-paper-sheet" id="rsSheet_all">
+                <div class="rs-sheet-title-box">
+                  <input type="text" class="rs-inline-input rs-sheet-day-input" value="${this.escapeHtml(sheetDayVal)}" ${readonlyAttr}
+                    title="Click to edit day title"
+                    onchange="app.updateRollSheetField('${dayTitleKey}', this.value)" />
+                  <input type="text" class="rs-inline-input rs-sheet-sub-input" value="${this.escapeHtml(sheetSubVal)}" ${readonlyAttr}
+                    title="Click to edit sheet title"
+                    onchange="app.updateRollSheetField('${subTitleKey}', this.value)" />
+                </div>
+                ${sessionTablesHtml}
+              </div>
+            `);
+          }
+        }
+      }
+    }
+
+    if (dayFilter !== 'all' || allDaysMode === 'separate') {
+      daysToRender.forEach(dayKey => {
+        const { sessions, matrixData } = window.storageManager.get11WeekMatrix(startDate, dayKey, branchFilter);
+        const dayCustomLists = customLists.filter(item =>
+          String(item.day || 'saturday').toLowerCase() === dayKey &&
+          (branchFilter === 'all' || !item.branch || item.branch === 'all' || String(item.branch).toLowerCase() === String(branchFilter).toLowerCase())
+        );
+        if (matrixData.length === 0 && dayCustomLists.length === 0) return;
+
+        totalStudentsRendered += matrixData.length;
+        totalPresentStudents += matrixData.filter(r => r.presentCount > 0).length;
+
+        // Group rows by student's Session (Session 1, Session 2, ... or custom "3:30PM - 5:00PM")
+        const groupsMap = new Map();
+        matrixData.forEach(row => {
+          const sessKey = String((row.student && row.student.session) || 'Session 1').trim();
+          if (!groupsMap.has(sessKey)) groupsMap.set(sessKey, []);
+          groupsMap.get(sessKey).push({ ...row, _dayKey: dayKey });
+        });
+
+        // Ensure every custom session list for this day/branch appears even if it starts empty!
+        dayCustomLists.forEach(item => {
+          const matchKey = Array.from(groupsMap.keys()).find(k => k.toLowerCase() === String(item.sessionKey).toLowerCase());
+          if (!matchKey) {
+            groupsMap.set(item.sessionKey, []);
+          }
+        });
+
+        const sortedGroups = Array.from(groupsMap.entries())
+          .filter(([sessKey]) => !hiddenSet.has(`${dayKey}__${String(sessKey).trim().toLowerCase()}`))
+          .sort((a, b) => {
+            const ma = getSessionSlotMeta(a[0]);
+            const mb = getSessionSlotMeta(b[0]);
+            return ma.order - mb.order || a[0].localeCompare(b[0]);
+          });
+        if (sortedGroups.length === 0) return;
+
+        const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
+        const subTitleKey = `sheetSub_${dayKey}_${safeBranchKey}`;
+        const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || dayKey.toUpperCase();
+        const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
+
+        const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+          const customObj = customListByKey.get(`${dayKey}__${String(sessKey).toLowerCase()}`) || null;
+          const meta = getSessionSlotMeta(sessKey);
+          const timeFieldKey = `time_${meta.safeSessKey}`;
+          const subFieldKey = `sub_${meta.safeSessKey}`;
+          const displayTitle = (rsCfg[timeFieldKey] && rsCfg[timeFieldKey].trim()) || (customObj && customObj.timeTitle) || meta.title;
+          const displaySub = (rsCfg[subFieldKey] && rsCfg[subFieldKey].trim()) || (customObj && customObj.subtitle) || meta.sub;
+
+          const sessionNumHeaders = sessions.map((s, idx) => {
+            const isToday = s.date === todayStr;
+            const isCur = s.week === currentWeekNum;
+            const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+            const colKey = `sessLabel_${dayKey}_${idx + 1}`;
+            const colLabel = (rsCfg[colKey] && rsCfg[colKey].trim()) || `session ${idx + 1}`;
+            return `
+              <th class="rs-sess-head${cls}">
+                <input type="text" class="rs-inline-input rs-head-input rs-ul" value="${this.escapeHtml(colLabel)}" ${readonlyAttr}
+                  title="Click to edit session header"
+                  onchange="app.updateRollSheetField('${colKey}', this.value)" />
+              </th>
+            `;
+          }).join('');
+
+          const sessionDateHeaders = sessions.map((s, idx) => {
+            const isToday = s.date === todayStr;
+            const isCur = s.week === currentWeekNum;
+            const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
+            const dateKey = `sessDate_${dayKey}_${idx + 1}`;
+            const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || formatRollDate(s.date);
+            return `
+              <th class="rs-date-head${cls}">
+                <input type="text" class="rs-inline-input rs-date-input rs-ul" value="${this.escapeHtml(dateLabel)}" ${readonlyAttr}
+                  title="Click to edit date"
+                  onchange="app.updateRollSheetField('${dateKey}', this.value)" />
+              </th>
+            `;
+          }).join('');
+
+          const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, false)).join('');
+          const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
+          const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const finalBodyHtml = rows.length > 0
+            ? bodyRowsHtml
+            : `<tr><td colspan="${sessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
+
+          const customIdArg = customObj ? customObj.id : '';
+          const adminActionsHtml = this.isAdmin ? `
+            <div class="rs-block-actions no-print">
+              <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', '${dayKey}')">
+                + Add Student to ${this.escapeHtml(displayTitle)}
+              </button>
+              <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('${dayKey}', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
+                Remove List
+              </button>
+            </div>
+          ` : '';
+
+          return `
+            <div class="rs-table-block">
+              <div class="rs-table-scroll">
+                <table class="rs-table">
+                  <colgroup>
+                    <col class="rs-cg-no" />
+                    <col class="rs-cg-name" />
+                    <col class="rs-cg-level" />
+                    ${sessColsHtml}
+                    <col class="rs-cg-remark" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th colspan="3" rowspan="2" class="rs-gold-header rs-sticky-head">
+                        <input type="text" class="rs-inline-input rs-slot-time-input" value="${this.escapeHtml(displayTitle)}" ${readonlyAttr}
+                          title="Click to edit session time"
+                          onchange="app.updateRollSheetField('${timeFieldKey}', this.value)" />
+                        <input type="text" class="rs-inline-input rs-slot-sub-input" value="${this.escapeHtml(displaySub)}" ${readonlyAttr}
+                          title="Click to edit session subtitle"
+                          onchange="app.updateRollSheetField('${subFieldKey}', this.value)" />
+                      </th>
+                      ${sessionNumHeaders}
+                      <th rowspan="2" class="rs-gold-header rs-remark-header">REMARK</th>
+                    </tr>
+                    <tr>
+                      ${sessionDateHeaders}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${finalBodyHtml}
+                  </tbody>
+                </table>
+              </div>
+              ${adminActionsHtml}
+            </div>
+          `;
+        }).join('');
+
+        sheetsHtml.push(`
+          <div class="rs-paper-sheet" id="rsSheet_${dayKey}">
+            <div class="rs-sheet-title-box">
+              <input type="text" class="rs-inline-input rs-sheet-day-input" value="${this.escapeHtml(sheetDayVal)}" ${readonlyAttr}
+                title="Click to edit day title"
+                onchange="app.updateRollSheetField('${dayTitleKey}', this.value)" />
+              <input type="text" class="rs-inline-input rs-sheet-sub-input" value="${this.escapeHtml(sheetSubVal)}" ${readonlyAttr}
+                title="Click to edit sheet title"
+                onchange="app.updateRollSheetField('${subTitleKey}', this.value)" />
+            </div>
+            ${sessionTablesHtml}
+          </div>
+        `);
+      });
+    }
 
     const restoreHiddenHtml = (this.isAdmin && hiddenSet.size > 0) ? `
       <div class="rs-block-actions no-print" style="justify-content:center; padding-top:0.25rem;">
@@ -1761,14 +1973,14 @@ class AttendanceApp {
     ` : '';
 
     if (sheetsHtml.length === 0) {
-      rollContainer.innerHTML = `
+      rollContainer.innerHTML = weekendTopBarHtml + `
         <div class="rs-paper-sheet" style="text-align:center; padding:2.5rem 1rem; color:#64748b; font-weight:600;">
           No session lists shown for this branch and day filter.
         </div>
         ${restoreHiddenHtml}
       `;
     } else {
-      rollContainer.innerHTML = sheetsHtml.join('') + restoreHiddenHtml;
+      rollContainer.innerHTML = weekendTopBarHtml + sheetsHtml.join('') + restoreHiddenHtml;
     }
 
     // Render live Attendance Summary card beneath matrix (shown cleanly on mobile)
@@ -1931,19 +2143,46 @@ class AttendanceApp {
     this.showToast('List Removed', 'Session list removed.', 'info');
   }
 
+  setMatrixAllDaysMode(mode) {
+    this._matrixAllDaysMode = mode === 'separate' ? 'separate' : 'combined';
+    this.render11WeekMatrix();
+  }
+
+  jumpToRollSheetDay(dayKey) {
+    const cleanDay = String(dayKey || 'saturday').toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
+    if (this._matrixAllDaysMode === 'separate') {
+      const el = document.getElementById(`rsSheet_${cleanDay}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    const dayFilterSelect = document.getElementById('weekendDayFilter');
+    if (dayFilterSelect) {
+      dayFilterSelect.value = cleanDay;
+      this.render11WeekMatrix();
+    }
+  }
+
   removeRollSheetSession(dayKey, sessionKey, displayTitle, customListId = '') {
     if (!this.checkAdminPermission('remove a session list')) return;
     const label = displayTitle || sessionKey;
-    if (!confirm(`Remove "${label}" (${String(dayKey || '').toUpperCase()}) from Student List?\n\nStudents themselves will stay safely in Student Management, and you can restore the list anytime.`)) return;
+    const dayLabel = dayKey === 'all' ? 'SATURDAY & SUNDAY' : String(dayKey || '').toUpperCase();
+    if (!confirm(`Remove "${label}" (${dayLabel}) from Attendance?\n\nStudents themselves will stay safely in Student Management, and you can restore the list anytime.`)) return;
     if (customListId && window.storageManager.deleteCustomRollSheetSession) {
       window.storageManager.deleteCustomRollSheetSession(customListId);
     }
     if (window.storageManager.hideRollSheetSession) {
-      window.storageManager.hideRollSheetSession(dayKey, sessionKey);
+      if (dayKey === 'all') {
+        window.storageManager.hideRollSheetSession('saturday', sessionKey);
+        window.storageManager.hideRollSheetSession('sunday', sessionKey);
+      } else {
+        window.storageManager.hideRollSheetSession(dayKey, sessionKey);
+      }
     }
     this.render11WeekMatrix();
     this.playSound('scan');
-    this.showToast('List Removed', `Removed "${label}" from Student List.`, 'info');
+    this.showToast('List Removed', `Removed "${label}" from Attendance.`, 'info');
   }
 
   restoreHiddenRollSheetSessions() {
@@ -2109,6 +2348,11 @@ class AttendanceApp {
         .rs-col-no { font-size: 8.2pt; font-weight: 600; color: #111827; background: #f1f5f9 !important; white-space: nowrap; }
         .rs-col-name { font-family: 'Inter', Arial, Helvetica, sans-serif; font-size: 8.8pt; font-weight: 700; letter-spacing: 0.02em; color: #111827; text-transform: uppercase; text-align: left; padding: 4px 7px !important; background: #ffffff !important; white-space: normal; word-break: break-word; line-height: 1.2; }
         .rs-name-input { font-family: 'Inter', Arial, Helvetica, sans-serif; text-align: left; font-size: 8.8pt; font-weight: 700; letter-spacing: 0.02em; color: #111827; text-transform: uppercase; white-space: normal; }
+        .rs-name-with-day { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; }
+        .rs-name-with-day .rs-name-input { flex: 1; min-width: 0; }
+        .rs-day-tag { font-size: 6.4pt; font-weight: 700; padding: 1px 4px; border-radius: 999px; letter-spacing: 0.03em; flex-shrink: 0; }
+        .rs-day-tag.sat { background: #dbeafe !important; color: #1d4ed8 !important; }
+        .rs-day-tag.sun { background: #fce7f3 !important; color: #be185d !important; }
         .rs-col-level { font-weight: 600; font-size: 7.6pt; color: #111827; background: #d5dfea !important; white-space: nowrap; }
         .rs-att-cell { height: 26px; padding: 0 !important; background: #f8fafc !important; }
         .rs-cell-btn { width: 100%; height: 100%; border: none; background: transparent; display: flex; align-items: center; justify-content: center; font-size: 14pt; font-weight: 700; color: #1e293b; }
