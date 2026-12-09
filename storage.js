@@ -3242,10 +3242,30 @@ class StorageManager {
         },
         termsList: [
           { id: 'TERM-1', name: 'Term 1 (2026 - AI & Robotics)', startDate: '2026-08-01', endDate: '2026-10-18', weeks: 11, status: 'active', gracePeriodMins: 15 },
-          { id: 'TERM-2', name: 'Term 2 (2026 - Advanced Automation)', startDate: '2026-10-25', endDate: '2027-01-10', weeks: 11, status: 'upcoming', gracePeriodMins: 15 }
+          { id: 'TERM-5', name: 'Term 5 (2026)', startDate: '2026-10-25', endDate: '2027-01-10', weeks: 11, status: 'upcoming', gracePeriodMins: 15 }
         ]
       };
       const data = JSON.parse(localStorage.getItem(STORAGE_KEYS.TERM_CONTROL)) || defaultTerm;
+
+      // Migrate legacy "Term 2 (2026 - Advanced Automation)" to "Term 5 (2026)"
+      let termMigrated = false;
+      if (data && data.currentTerm === 'Term 2 (2026 - Advanced Automation)') {
+        data.currentTerm = 'Term 5 (2026)';
+        termMigrated = true;
+      }
+      if (data && Array.isArray(data.termsList)) {
+        data.termsList.forEach(t => {
+          if (t && t.name === 'Term 2 (2026 - Advanced Automation)') {
+            t.name = 'Term 5 (2026)';
+            termMigrated = true;
+          }
+        });
+      }
+      if (termMigrated) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, JSON.stringify(data));
+        } catch (e) { }
+      }
 
       // Always calculate currentWeek dynamically from real calendar date
       if (data && data.startDate) {
