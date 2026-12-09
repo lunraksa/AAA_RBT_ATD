@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261209_course_level_picker">
+  <link rel="stylesheet" href="styles.css?v=20261209_logbook_modal_pro">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -721,14 +721,17 @@
                   <input type="date" id="matrixStartDatePicker" class="form-input" />
                 </div>
                 <div class="rs-toolbar-actions">
-                  <button id="addRollSheetSessionBtn" type="button" class="btn btn-primary rs-btn-add-session" onclick="app.openAddRollSheetSessionModal()">+ Add Session List</button>
-                  <button id="printRollSheetBtn" type="button" class="btn btn-secondary rs-btn-print-sheet" onclick="app.printRollSheet()">Print Sheet</button>
+                  <button id="addRollSheetSessionBtn" type="button" class="btn btn-primary rs-btn-add-session"
+                    onclick="app.openAddRollSheetSessionModal()">+ Add Session List</button>
+                  <button id="printRollSheetBtn" type="button" class="btn btn-secondary rs-btn-print-sheet"
+                    onclick="app.printRollSheet()">Print Sheet</button>
                 </div>
               </div>
             </div>
 
             <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:1rem;">
-              Click any field (<strong>Time, Name, Level, Session, Dates, Remark</strong>) to edit inline, or click a cell to toggle: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
+              Click any field (<strong>Time, Name, Level, Session, Dates, Remark</strong>) to edit inline, or click a
+              cell to toggle: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
                 style="color:#b45309; font-weight:700;">L = Late</span> • <span
                 style="color:#2563eb; font-weight:700;">M = Makeup</span> • <span
                 style="color:#64748b; font-weight:700;">Blank = Absent</span>
@@ -2416,61 +2419,82 @@
 
     <!-- INDIVIDUAL STUDENT SESSION LOG MODAL -->
     <div id="studentSessionModal" class="modal-overlay">
-      <div class="modal-card" style="max-width:680px; max-height:90vh; display:flex; flex-direction:column;">
-        <div class="modal-header">
-          <h3 id="studentSessionModalTitle" style="font-size:1.1rem; color:#ffffff;">Record Student Session Progress
-          </h3>
-          <button type="button" class="btn btn-secondary" onclick="app.closeStudentSessionModal()"
-            style="padding:0.25rem 0.5rem; color:#ffffff; background:transparent; border:none; font-size:1.1rem;">✕</button>
+      <div class="modal-card ssm-modal-card">
+        <div class="modal-header ssm-header">
+          <div class="ssm-header-left">
+            <span class="ssm-header-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/></svg>
+            </span>
+            <div>
+              <h3 id="studentSessionModalTitle" class="ssm-title">Record Student Session Progress</h3>
+              <p class="ssm-subtitle">Student Learning Logbook • Performance &amp; Project Evaluation</p>
+            </div>
+          </div>
+          <button type="button" class="ssm-close-btn" onclick="app.closeStudentSessionModal()" aria-label="Close modal">✕</button>
         </div>
 
-        <form id="studentSessionForm" onsubmit="app.handleSaveStudentSession(event)"
-          style="display:flex; flex-direction:column; overflow:hidden; flex:1;">
+        <form id="studentSessionForm" onsubmit="app.handleSaveStudentSession(event)" class="ssm-form">
           <input type="hidden" id="studentSessionStudentId" value="" />
-          <div class="modal-body"
-            style="overflow-y:auto; flex:1; padding:1.25rem 1.5rem; display:flex; flex-direction:column; gap:1.1rem;">
+          <div class="modal-body ssm-body">
 
-            <div class="form-section-box" style="background:#eff6ff; border-color:#bfdbfe;">
-              <div style="display:flex; align-items:center; gap:0.75rem;">
-                <img id="studentSessionAvatar" src=""
-                  style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid #3b82f6;" />
-                <div>
-                  <h4 id="studentSessionName" style="font-size:0.95rem; font-weight:800; color:#1e3a8a; margin:0;">
-                    Student
-                    Name</h4>
-                  <div id="studentSessionMeta" style="font-size:0.75rem; color:#3b82f6; font-weight:600;">STU-001 •
-                    Funmall • HTML</div>
+            <!-- Elevated Student Identity Strip -->
+            <div class="ssm-student-card">
+              <div class="ssm-student-left">
+                <img id="studentSessionAvatar" class="ssm-student-avatar" src="assets/default_robot_avatar.svg"
+                  onerror="this.src='assets/default_robot_avatar.svg'" alt="Student" />
+                <div class="ssm-student-info">
+                  <h4 id="studentSessionName" class="ssm-student-name">Student Name</h4>
+                  <div id="studentSessionMeta" class="ssm-student-meta">STU-001 • Funmall • HTML</div>
                 </div>
               </div>
+              <span id="studentSessionBadge" class="ssm-session-badge">Session 1 / 11</span>
             </div>
 
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="studentLogSessionNum">Curriculum Session *</label>
-                <select id="studentLogSessionNum" class="form-select" required
-                  onchange="app.onStudentLogSessionNumChange()">
-                  <option value="1">Session 1</option>
-                  <option value="2">Session 2</option>
-                  <option value="3">Session 3</option>
-                  <option value="4">Session 4</option>
-                  <option value="5">Session 5</option>
-                  <option value="6">Session 6</option>
-                  <option value="7">Session 7</option>
-                  <option value="8">Session 8</option>
-                  <option value="9">Session 9</option>
-                  <option value="10">Session 10</option>
-                  <option value="11">Session 11 (Final Project)</option>
-                </select>
+            <!-- Section 1: Session & Date -->
+            <div class="ssm-section-card">
+              <div class="ssm-grid-2">
+                <div class="ssm-field">
+                  <label for="studentLogSessionNum">Curriculum Session <span class="ssm-req">*</span></label>
+                  <select id="studentLogSessionNum" class="ssm-input ssm-select" required
+                    onchange="app.onStudentLogSessionNumChange()">
+                    <option value="1">Session 1</option>
+                    <option value="2">Session 2</option>
+                    <option value="3">Session 3</option>
+                    <option value="4">Session 4</option>
+                    <option value="5">Session 5</option>
+                    <option value="6">Session 6</option>
+                    <option value="7">Session 7</option>
+                    <option value="8">Session 8</option>
+                    <option value="9">Session 9</option>
+                    <option value="10">Session 10</option>
+                    <option value="11">Session 11 (Final Project)</option>
+                  </select>
+                </div>
+
+                <div class="ssm-field">
+                  <label for="studentLogDate">Session Date <span class="ssm-req">*</span></label>
+                  <input type="date" id="studentLogDate" class="ssm-input" required />
+                </div>
               </div>
 
-              <div class="form-group">
-                <label for="studentLogDate">Session Date *</label>
-                <input type="date" id="studentLogDate" class="form-input" required />
-              </div>
-
-              <div class="form-group">
-                <label for="studentLogAttendance">Attendance Status *</label>
-                <select id="studentLogAttendance" class="form-select" required>
+              <!-- Attendance Status Quick Pills + Hidden Select -->
+              <div class="ssm-field" style="margin-top:0.9rem;">
+                <label>Attendance Status <span class="ssm-req">*</span></label>
+                <div class="ssm-status-pills" id="ssmAttendancePills" role="radiogroup" aria-label="Attendance Status">
+                  <button type="button" class="ssm-status-pill active" data-status="present" onclick="app.setStudentLogAttendance('present')">
+                    <span class="ssm-status-dot present"></span>Present
+                  </button>
+                  <button type="button" class="ssm-status-pill" data-status="late" onclick="app.setStudentLogAttendance('late')">
+                    <span class="ssm-status-dot late"></span>Late
+                  </button>
+                  <button type="button" class="ssm-status-pill" data-status="absent" onclick="app.setStudentLogAttendance('absent')">
+                    <span class="ssm-status-dot absent"></span>Absent
+                  </button>
+                  <button type="button" class="ssm-status-pill" data-status="makeup" onclick="app.setStudentLogAttendance('makeup')">
+                    <span class="ssm-status-dot makeup"></span>Makeup
+                  </button>
+                </div>
+                <select id="studentLogAttendance" class="ssm-sr-select" required>
                   <option value="present" selected>Present (On-Time)</option>
                   <option value="late">Late Arrival</option>
                   <option value="absent">Absent</option>
@@ -2478,62 +2502,79 @@
                 </select>
               </div>
 
-              <div class="form-group">
-                <label for="studentLogRating">Skill & Performance Rating *</label>
-                <select id="studentLogRating" class="form-select" required>
-                  <option value="5">⭐⭐⭐⭐⭐ Excellent (5/5)</option>
-                  <option value="4">⭐⭐⭐⭐ Very Good (4/5)</option>
-                  <option value="3">⭐⭐⭐ Good / Satisfactory (3/5)</option>
-                  <option value="2">⭐⭐ Needs Improvement (2/5)</option>
-                  <option value="1">⭐ Unsatisfactory (1/5)</option>
+              <!-- Interactive 5-Star Rating Control + Hidden Select -->
+              <div class="ssm-field" style="margin-top:0.9rem;">
+                <div class="ssm-label-row">
+                  <label>Skill &amp; Performance Rating <span class="ssm-req">*</span></label>
+                  <span id="ssmRatingLabel" class="ssm-rating-pill">Excellent (5/5)</span>
+                </div>
+                <div class="ssm-star-row" id="ssmStarGroup" role="radiogroup" aria-label="Skill Rating">
+                  <button type="button" class="ssm-star-btn active" data-rating="1" onclick="app.setStudentLogRating(1)" title="1/5 Unsatisfactory">★</button>
+                  <button type="button" class="ssm-star-btn active" data-rating="2" onclick="app.setStudentLogRating(2)" title="2/5 Needs Improvement">★</button>
+                  <button type="button" class="ssm-star-btn active" data-rating="3" onclick="app.setStudentLogRating(3)" title="3/5 Good">★</button>
+                  <button type="button" class="ssm-star-btn active" data-rating="4" onclick="app.setStudentLogRating(4)" title="4/5 Very Good">★</button>
+                  <button type="button" class="ssm-star-btn active" data-rating="5" onclick="app.setStudentLogRating(5)" title="5/5 Excellent">★</button>
+                </div>
+                <select id="studentLogRating" class="ssm-sr-select" required>
+                  <option value="5">Excellent (5/5)</option>
+                  <option value="4">Very Good (4/5)</option>
+                  <option value="3">Good / Satisfactory (3/5)</option>
+                  <option value="2">Needs Improvement (2/5)</option>
+                  <option value="1">Unsatisfactory (1/5)</option>
                 </select>
               </div>
+            </div>
 
-              <div class="form-group" style="grid-column: span 2;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-                  <label for="studentLogTopic" style="margin:0;">Curriculum Lesson Topic *</label>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="app.autoFillStudentTopic()"
-                    style="font-size:0.7rem; padding:0.15rem 0.45rem;">
+            <!-- Section 2: Lesson & Practical Project -->
+            <div class="ssm-section-card">
+              <div class="ssm-field">
+                <div class="ssm-label-row">
+                  <label for="studentLogTopic">Curriculum Lesson Topic <span class="ssm-req">*</span></label>
+                  <button type="button" class="ssm-autofill-btn" onclick="app.autoFillStudentTopic()">
                     ⚡ Auto-Fill from Syllabus
                   </button>
                 </div>
-                <input type="text" id="studentLogTopic" class="form-input"
-                  placeholder="e.g. Ultrasonic & Infrared Sensor Integration" required />
+                <input type="text" id="studentLogTopic" class="ssm-input"
+                  placeholder="e.g. Ultrasonic &amp; Infrared Sensor Integration" required />
               </div>
 
-              <div class="form-group" style="grid-column: span 2;">
+              <div class="ssm-field" style="margin-top:0.85rem;">
                 <label for="studentLogProject">Practical Robot / Circuit Built by Student</label>
-                <input type="text" id="studentLogProject" class="form-input"
+                <input type="text" id="studentLogProject" class="ssm-input"
                   placeholder="e.g. Built autonomous obstacle avoidance car, wired HC-SR04" />
               </div>
 
-              <div class="form-group">
-                <label for="studentLogHomework">Homework / Assignment</label>
-                <select id="studentLogHomework" class="form-select">
-                  <option value="completed" selected>Completed 100%</option>
-                  <option value="partial">Partially Done</option>
-                  <option value="pending">Pending Submission</option>
-                  <option value="none">No Homework</option>
-                </select>
-              </div>
+              <div class="ssm-grid-2" style="margin-top:0.85rem;">
+                <div class="ssm-field">
+                  <label for="studentLogHomework">Homework / Assignment</label>
+                  <select id="studentLogHomework" class="ssm-input ssm-select">
+                    <option value="completed" selected>Completed 100%</option>
+                    <option value="partial">Partially Done</option>
+                    <option value="pending">Pending Submission</option>
+                    <option value="none">No Homework</option>
+                  </select>
+                </div>
 
-              <div class="form-group">
-                <label for="studentLogTeacher">Instructor / Evaluator *</label>
-                <select id="studentLogTeacher" class="form-select" required></select>
+                <div class="ssm-field">
+                  <label for="studentLogTeacher">Instructor / Evaluator <span class="ssm-req">*</span></label>
+                  <select id="studentLogTeacher" class="ssm-input ssm-select" required></select>
+                </div>
               </div>
             </div>
 
           </div>
 
-          <div class="modal-footer"
-            style="padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
-            <button type="button" id="deleteStudentSessionBtn" class="btn btn-danger" style="display:none;"
+          <div class="modal-footer ssm-footer">
+            <button type="button" id="deleteStudentSessionBtn" class="btn btn-danger ssm-del-btn" style="display:none;"
               onclick="app.handleDeleteCurrentStudentSession()">
               Delete Session
             </button>
-            <div style="display:flex; gap:0.75rem; margin-left:auto;">
-              <button type="button" class="btn btn-secondary" onclick="app.closeStudentSessionModal()">Cancel</button>
-              <button type="submit" class="btn btn-primary">Save Session Record</button>
+            <div class="ssm-footer-right">
+              <button type="button" class="btn btn-secondary ssm-cancel-btn" onclick="app.closeStudentSessionModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary ssm-save-btn">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Save Session Record</span>
+              </button>
             </div>
           </div>
         </form>
@@ -2654,7 +2695,8 @@
             </div>
             <div class="form-group">
               <label for="rsNewSessionSub">Subtitle / Level Label</label>
-              <input type="text" id="rsNewSessionSub" class="form-input" value="ALL LEVELS" placeholder="e.g. ALL LEVELS" />
+              <input type="text" id="rsNewSessionSub" class="form-input" value="ALL LEVELS"
+                placeholder="e.g. ALL LEVELS" />
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
               <div class="form-group">
@@ -2701,7 +2743,9 @@
                 <option value="">-- Select an existing student (optional) --</option>
               </select>
             </div>
-            <div style="text-align:center; font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase;">— OR Create New Student —</div>
+            <div
+              style="text-align:center; font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase;">—
+              OR Create New Student —</div>
             <div class="form-group">
               <label for="qaNewStudentName">New Student Full Name</label>
               <input type="text" id="qaNewStudentName" class="form-input" placeholder="e.g. SOK DARA" />
@@ -2752,11 +2796,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261209_course_level_picker"></script>
+  <script src="firebase-client.js?v=20261209_logbook_modal_pro"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261209_course_level_picker"></script>
-  <script src="app.js?v=20261209_course_level_picker"></script>
+  <script src="storage.js?v=20261209_logbook_modal_pro"></script>
+  <script src="app.js?v=20261209_logbook_modal_pro"></script>
 </body>
 
 </html>

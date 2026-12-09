@@ -9330,12 +9330,14 @@ class AttendanceApp {
     }
     const deleteBtn = document.getElementById('deleteStudentSessionBtn');
     const modalTitle = document.getElementById('studentSessionModalTitle');
+    const sessionBadge = document.getElementById('studentSessionBadge');
+    if (sessionBadge) sessionBadge.textContent = `Session ${sessionNum} / 11`;
 
     if (existing) {
       if (modalTitle) modalTitle.textContent = `Edit Session ${sessionNum} Evaluation`;
       if (dateInput) dateInput.value = existing.date || new Date().toISOString().split('T')[0];
-      if (attSelect) attSelect.value = existing.attendanceStatus || 'present';
-      if (ratingSelect) ratingSelect.value = String(existing.rating || 5);
+      this.setStudentLogAttendance(existing.attendanceStatus || 'present');
+      this.setStudentLogRating(existing.rating || 5);
       if (topicInput) topicInput.value = existing.lessonTopic || '';
       if (projectInput) projectInput.value = existing.projectBuilt || '';
       if (hwSelect) hwSelect.value = existing.homeworkStatus || 'completed';
@@ -9349,13 +9351,13 @@ class AttendanceApp {
         teacherSelect.value = existing.teacher;
       }
       if (remarksInput) remarksInput.value = existing.remarks || '';
-      if (deleteBtn) deleteBtn.style.display = 'block';
+      if (deleteBtn) deleteBtn.style.display = 'inline-flex';
     } else {
       if (modalTitle) modalTitle.textContent = `Record Session ${sessionNum} Evaluation`;
       if (deleteBtn) deleteBtn.style.display = 'none';
       if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
-      if (attSelect) attSelect.value = 'present';
-      if (ratingSelect) ratingSelect.value = '5';
+      this.setStudentLogAttendance('present');
+      this.setStudentLogRating(5);
       if (projectInput) projectInput.value = '';
       if (hwSelect) hwSelect.value = 'completed';
       if (remarksInput) remarksInput.value = '';
@@ -9372,6 +9374,34 @@ class AttendanceApp {
     }
   }
 
+  setStudentLogAttendance(status) {
+    const val = String(status || 'present').toLowerCase();
+    const sel = document.getElementById('studentLogAttendance');
+    if (sel) sel.value = val;
+    document.querySelectorAll('#ssmAttendancePills .ssm-status-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.status === val);
+    });
+  }
+
+  setStudentLogRating(ratingVal) {
+    const num = Math.min(5, Math.max(1, parseInt(ratingVal || 5, 10)));
+    const sel = document.getElementById('studentLogRating');
+    if (sel) sel.value = String(num);
+    document.querySelectorAll('#ssmStarGroup .ssm-star-btn').forEach(btn => {
+      const r = parseInt(btn.dataset.rating || '0', 10);
+      btn.classList.toggle('active', r <= num);
+    });
+    const labels = {
+      5: 'Excellent (5/5)',
+      4: 'Very Good (4/5)',
+      3: 'Good / Satisfactory (3/5)',
+      2: 'Needs Improvement (2/5)',
+      1: 'Unsatisfactory (1/5)'
+    };
+    const labelEl = document.getElementById('ssmRatingLabel');
+    if (labelEl) labelEl.textContent = labels[num] || `${num}/5`;
+  }
+
   autoFillStudentTopic() {
     const sessNumSelect = document.getElementById('studentLogSessionNum');
     const sessionNum = sessNumSelect ? parseInt(sessNumSelect.value) : 1;
@@ -9384,7 +9414,15 @@ class AttendanceApp {
     const courses = window.storageManager.getCourses ? window.storageManager.getCourses() : null;
 
     if (student && courses && courses.levels) {
-      const studentCourse = courses.levels.find(l => l.name === student.class || l.id === student.class) || courses.levels[0];
+      const stCls = String(student.class || '').toLowerCase().trim();
+      const studentCourse = courses.levels.find(l => {
+        const ln = String(l.name || '').toLowerCase();
+        return ln === stCls || l.id === student.class || (stCls && ln.includes(stCls));
+      }) || courses.levels[0];
+      if (studentCourse && studentCourse.sessions && studentCourse.sessions[sessionNum - 1] && studentCourse.sessions[sessionNum - 1].title) {
+        topicInput.value = studentCourse.sessions[sessionNum - 1].title;
+        return;
+      }
       if (studentCourse && studentCourse.syllabus && studentCourse.syllabus[sessionNum - 1]) {
         topicInput.value = studentCourse.syllabus[sessionNum - 1].topic;
         return;
