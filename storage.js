@@ -1609,15 +1609,39 @@ class StorageManager {
     }
   }
 
-  // Save new student (guarantees unique Student ID & sorted small to big)
+  // Normalize student names consistently for duplicate detection
+  normalizeStudentNameKey(name) {
+    return String(name || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  }
+
+  // Find an existing student with the same normalized full name (optionally excluding the student currently being edited)
+  findDuplicateStudent(name, excludeStudentId = '') {
+    const targetName = this.normalizeStudentNameKey(name);
+    if (!targetName) return null;
+    const excludeId = String(excludeStudentId || '').trim().toUpperCase();
+    const students = this.getStudents();
+    return students.find(s => {
+      if (!s) return false;
+      if (excludeId && String(s.id || '').trim().toUpperCase() === excludeId) return false;
+      return this.normalizeStudentNameKey(s.name) === targetName;
+    }) || null;
+  }
+
+  // Save new student (guarantees unique Student ID, blocks duplicate names, sorted small to big)
   saveStudent(studentData) {
     studentData.photo = this.normalizeStudentPhoto(studentData.photo);
+    studentData.name = this.normalizeStudentNameKey(studentData.name);
     let students = this.getStudents();
     const existingIdx = students.findIndex(s => s.id === studentData.id);
 
     if (existingIdx >= 0) {
       students[existingIdx] = { ...students[existingIdx], ...studentData };
     } else {
+      // Block registering a duplicate student who already exists in the system
+      const duplicateMatch = this.findDuplicateStudent(studentData.name);
+      if (duplicateMatch) {
+        return { duplicate: true, existing: duplicateMatch };
+      }
       // Ensure unique Student ID
       const existingIds = new Set(students.map(s => s.id.toUpperCase()));
       if (existingIds.has(studentData.id.toUpperCase())) {

@@ -2292,7 +2292,14 @@ class AttendanceApp {
 
     if (sessInp) sessInp.value = sessionKey;
     if (dayInp) dayInp.value = dayKey === 'sunday' ? 'Sunday' : 'Saturday';
-    if (nameInp) nameInp.value = '';
+    if (nameInp) {
+      nameInp.value = '';
+      nameInp.classList.remove('stm-input-error');
+    }
+    const qaDupAlert = document.getElementById('qaDuplicateAlert');
+    if (qaDupAlert) { qaDupAlert.style.display = 'none'; qaDupAlert.innerHTML = ''; }
+    const qaSubmitBtn = document.getElementById('qaRollSubmitBtn');
+    if (qaSubmitBtn) qaSubmitBtn.disabled = false;
 
     const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
     const activeBranch = document.getElementById('matrixBranchFilter')?.value || 'all';
@@ -2312,6 +2319,39 @@ class AttendanceApp {
     if (nameInp) setTimeout(() => nameInp.focus(), 60);
   }
 
+  checkQuickAddDuplicateName() {
+    const nameInp = document.getElementById('qaNewStudentName');
+    const alertEl = document.getElementById('qaDuplicateAlert');
+    const submitBtn = document.getElementById('qaRollSubmitBtn');
+    const existingSel = document.getElementById('qaExistingStudentSelect');
+    if (!nameInp || !alertEl || !window.storageManager || !window.storageManager.findDuplicateStudent) return null;
+
+    const rawName = (nameInp.value || '').trim();
+    const dup = rawName ? window.storageManager.findDuplicateStudent(rawName) : null;
+    if (dup) {
+      nameInp.classList.add('stm-input-error');
+      const safeDupId = String(dup.id || '').replace(/['\\]/g, '\\$&');
+      alertEl.innerHTML = `
+        <div class="stm-dup-alert-body">
+          <span class="stm-dup-alert-icon">!</span>
+          <div>
+            <strong>Student already exists in system</strong><br/>
+            <strong>${this.escapeHtml(dup.name)}</strong> (${this.escapeHtml(dup.id)} • ${this.escapeHtml(dup.branch || 'Funmall')} • ${this.escapeHtml(dup.department || 'Saturday')}) cannot be registered again. Select them under Option 1 above to move them into this list.
+          </div>
+        </div>
+        <button type="button" class="stm-dup-open-btn" onclick="const sel=document.getElementById('qaExistingStudentSelect'); if(sel){sel.value='${safeDupId}';} const inp=document.getElementById('qaNewStudentName'); if(inp){inp.value='';} app.checkQuickAddDuplicateName();">Select Existing</button>
+      `;
+      alertEl.style.display = 'flex';
+      if (submitBtn) submitBtn.disabled = true;
+    } else {
+      nameInp.classList.remove('stm-input-error');
+      alertEl.style.display = 'none';
+      alertEl.innerHTML = '';
+      if (submitBtn) submitBtn.disabled = false;
+    }
+    return dup;
+  }
+
   handleQuickAddRollStudent(e) {
     if (e) e.preventDefault();
     if (!this.checkAdminPermission('add students to a session list')) return;
@@ -2320,13 +2360,28 @@ class AttendanceApp {
     const sessionKey = document.getElementById('qaRollSessionKey')?.value || 'Session 1';
     const deptDay = document.getElementById('qaRollDay')?.value || 'Saturday';
     const existingId = document.getElementById('qaExistingStudentSelect')?.value || '';
-    const newName = (document.getElementById('qaNewStudentName')?.value || '').trim().toUpperCase();
+    const newName = (document.getElementById('qaNewStudentName')?.value || '').trim().replace(/\s+/g, ' ').toUpperCase();
     const newLevel = document.getElementById('qaNewStudentLevel')?.value || 'Level 01';
     const newBranch = document.getElementById('qaNewStudentBranch')?.value || 'Funmall';
 
     if (!existingId && !newName) {
       this.showToast('Student Required', 'Select an existing student OR type a new student name.', 'warning');
       return;
+    }
+
+    if (newName && window.storageManager.findDuplicateStudent) {
+      const dup = window.storageManager.findDuplicateStudent(newName);
+      if (dup) {
+        this.checkQuickAddDuplicateName();
+        this.playSound('error');
+        this.showToast(
+          'Student Already Registered',
+          `${dup.name} (${dup.id} • ${dup.branch || 'Funmall'}) is already in the system and cannot be registered again.`,
+          'error'
+        );
+        document.getElementById('qaNewStudentName')?.focus();
+        return;
+      }
     }
 
     if (existingId) {
@@ -2351,7 +2406,12 @@ class AttendanceApp {
         email: `${newId.toLowerCase()}@school.edu`,
         photo: 'assets/default_robot_avatar.svg'
       };
-      window.storageManager.saveStudent(studentData);
+      const saveRes = window.storageManager.saveStudent(studentData);
+      if (saveRes && saveRes.duplicate) {
+        this.playSound('error');
+        this.showToast('Student Already Registered', `${saveRes.existing.name} (${saveRes.existing.id}) already exists in the system.`, 'error');
+        return;
+      }
       this.showToast('Student Added!', `${newName} added to ${sessionKey} (${deptDay}) and synced to Firebase & Firestore.`, 'success');
     }
 
@@ -2920,9 +2980,10 @@ class AttendanceApp {
     if (regEmail) { regEmail.value = student.email || ''; regEmail.disabled = false; }
     if (regPhotoUrl) { regPhotoUrl.value = student.photo && student.photo.startsWith('http') ? student.photo : ''; regPhotoUrl.disabled = false; }
     if (photoInputs) photoInputs.style.display = 'flex';
-    if (saveBtn) saveBtn.style.display = 'inline-flex';
+    if (saveBtn) { saveBtn.style.display = 'inline-flex'; saveBtn.disabled = false; }
 
     document.getElementById('editingStudentId').value = student.id;
+    this.checkDuplicateStudentName();
 
     const preview = document.getElementById('snapPreviewImg');
     if (preview) {
@@ -6495,7 +6556,10 @@ class AttendanceApp {
     const photoInputs = document.getElementById('studentPhotoInputsWrapper');
     const saveBtn = document.getElementById('saveStudentSubmitBtn');
 
-    if (regName) regName.disabled = false;
+    if (regName) {
+      regName.disabled = false;
+      regName.classList.remove('stm-input-error');
+    }
     if (regClass) regClass.disabled = false;
     if (regSessionInput) regSessionInput.disabled = false;
     if (regDeptInput) regDeptInput.disabled = false;
@@ -6503,13 +6567,57 @@ class AttendanceApp {
     if (regEmail) regEmail.disabled = false;
     if (regPhotoUrl) regPhotoUrl.disabled = false;
     if (photoInputs) photoInputs.style.display = 'flex';
-    if (saveBtn) saveBtn.style.display = 'inline-flex';
+    if (saveBtn) {
+      saveBtn.style.display = 'inline-flex';
+      saveBtn.disabled = false;
+    }
+    const dupAlert = document.getElementById('regDuplicateAlert');
+    if (dupAlert) {
+      dupAlert.style.display = 'none';
+      dupAlert.innerHTML = '';
+    }
+  }
+
+  checkDuplicateStudentName() {
+    const nameInput = document.getElementById('regName');
+    const alertEl = document.getElementById('regDuplicateAlert');
+    const saveBtn = document.getElementById('saveStudentSubmitBtn');
+    const editingId = document.getElementById('editingStudentId')?.value || '';
+    if (!nameInput || !alertEl || !window.storageManager || !window.storageManager.findDuplicateStudent) return null;
+
+    const rawName = (nameInput.value || '').trim();
+    const dup = rawName ? window.storageManager.findDuplicateStudent(rawName, editingId) : null;
+    if (dup) {
+      nameInput.classList.add('stm-input-error');
+      const safeDupId = String(dup.id || '').replace(/['\\]/g, '\\$&');
+      const openBtnHtml = !editingId
+        ? `<button type="button" class="stm-dup-open-btn" onclick="app.editStudentProfile('${safeDupId}')">Open Existing Profile</button>`
+        : '';
+      alertEl.innerHTML = `
+        <div class="stm-dup-alert-body">
+          <span class="stm-dup-alert-icon">!</span>
+          <div>
+            <strong>Student Already Registered</strong><br/>
+            <strong>${this.escapeHtml(dup.name)}</strong> (${this.escapeHtml(dup.id)} • ${this.escapeHtml(dup.branch || 'Funmall')} • ${this.escapeHtml(dup.class || 'AI')} • ${this.escapeHtml(dup.department || 'Saturday')}) is already in the system and cannot be registered again.
+          </div>
+        </div>
+        ${openBtnHtml}
+      `;
+      alertEl.style.display = 'flex';
+      if (saveBtn) saveBtn.disabled = true;
+    } else {
+      nameInput.classList.remove('stm-input-error');
+      alertEl.style.display = 'none';
+      alertEl.innerHTML = '';
+      if (saveBtn) saveBtn.disabled = false;
+    }
+    return dup;
   }
 
   handleSaveStudent() {
     if (!this.checkAdminPermission('save student records')) return;
     const nameInput = document.getElementById('regName');
-    const name = nameInput ? nameInput.value.trim().toUpperCase() : '';
+    const name = nameInput ? nameInput.value.trim().replace(/\s+/g, ' ').toUpperCase() : '';
 
     if (!name) {
       this.showToast('Full Name Required', 'Please type a Full Name before saving.', 'warning');
@@ -6518,6 +6626,23 @@ class AttendanceApp {
     }
 
     const editingId = document.getElementById('editingStudentId')?.value || '';
+
+    // Block registering a student who already exists in the system (also blocks renaming to another existing student's name)
+    if (window.storageManager && window.storageManager.findDuplicateStudent) {
+      const duplicateStudent = window.storageManager.findDuplicateStudent(name, editingId);
+      if (duplicateStudent) {
+        this.checkDuplicateStudentName();
+        this.playSound('error');
+        this.showToast(
+          'Already Registered',
+          `${duplicateStudent.name} (${duplicateStudent.id} • ${duplicateStudent.branch || 'Funmall'}) is already in the system and cannot be registered again.`,
+          'error'
+        );
+        if (nameInput) nameInput.focus();
+        return;
+      }
+    }
+
     let id = editingId || document.getElementById('regId')?.value || this.getNextUniqueStudentId();
 
     // Prevent ID collision with existing students
@@ -6552,18 +6677,29 @@ class AttendanceApp {
       photo: photoUrl || this.registrationPhotoData || 'assets/default_robot_avatar.svg'
     };
 
-    // Instant optimistic UI popup response
-    const modal = document.getElementById('studentModal');
-    if (modal) modal.classList.remove('active');
-    this.playSound('success');
-
     if (editingId) {
       window.storageManager.updateStudentProfile(editingId, studentData);
       this.showToast('Profile Updated!', `${name}'s profile details updated successfully.`, 'success');
     } else {
-      window.storageManager.saveStudent(studentData);
+      const saveRes = window.storageManager.saveStudent(studentData);
+      if (saveRes && saveRes.duplicate) {
+        this.checkDuplicateStudentName();
+        this.playSound('error');
+        this.showToast(
+          'Already Registered',
+          `${saveRes.existing.name} (${saveRes.existing.id}) is already in the system and cannot be registered again.`,
+          'error'
+        );
+        if (nameInput) nameInput.focus();
+        return;
+      }
       this.showToast('Student Registered!', `${name} registered successfully.`, 'success');
     }
+
+    // Instant optimistic UI popup response
+    const modal = document.getElementById('studentModal');
+    if (modal) modal.classList.remove('active');
+    this.playSound('success');
 
     // Cloud Storage photo upload optimization: replace heavy base64 data URL with permanent Cloud CDN URL
     if (window.firebaseClient && typeof window.firebaseClient.uploadPhoto === 'function') {

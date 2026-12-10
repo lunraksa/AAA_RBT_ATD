@@ -23,7 +23,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_morning_evening_sort">
+  <link rel="stylesheet" href="styles.css?v=20261210_block_dup_student">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1276,13 +1276,15 @@
                 <div class="stm-field">
                   <label for="regName">Full Name <span class="stm-req">*</span></label>
                   <input type="text" id="regName" class="stm-input" required placeholder="e.g. SOK DARA"
-                    style="text-transform: uppercase;" />
+                    style="text-transform: uppercase;" oninput="app.checkDuplicateStudentName()" />
                 </div>
 
                 <div class="stm-field">
                   <label for="regId">Student ID (Auto-Set)</label>
                   <input type="text" id="regId" class="stm-input stm-id-input" readonly placeholder="e.g. STU-133" />
                 </div>
+
+                <div id="regDuplicateAlert" class="stm-dup-alert" style="display:none;" role="alert"></div>
 
                 <div class="stm-field">
                   <label for="regClass">Subject Choice / Class <span class="stm-req">*</span></label>
@@ -2788,7 +2790,9 @@
               OR Create New Student —</div>
             <div class="form-group">
               <label for="qaNewStudentName">New Student Full Name</label>
-              <input type="text" id="qaNewStudentName" class="form-input" placeholder="e.g. SOK DARA" />
+              <input type="text" id="qaNewStudentName" class="form-input" placeholder="e.g. SOK DARA"
+                style="text-transform: uppercase;" oninput="app.checkQuickAddDuplicateName()" />
+              <div id="qaDuplicateAlert" class="stm-dup-alert" style="display:none; margin-top:0.45rem;" role="alert"></div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
               <div class="form-group">
@@ -2815,7 +2819,7 @@
           <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
             <button type="button" class="btn btn-secondary"
               onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');">Cancel</button>
-            <button type="submit" class="btn btn-primary">Add to List</button>
+            <button type="submit" id="qaRollSubmitBtn" class="btn btn-primary">Add to List</button>
           </div>
         </form>
       </div>
@@ -2836,11 +2840,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261210_morning_evening_sort"></script>
+  <script src="firebase-client.js?v=20261210_block_dup_student"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261210_morning_evening_sort"></script>
-  <script src="app.js?v=20261210_morning_evening_sort"></script>
+  <script src="storage.js?v=20261210_block_dup_student"></script>
+  <script src="app.js?v=20261210_block_dup_student"></script>
 </body>
 
 </html>
