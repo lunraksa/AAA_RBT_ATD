@@ -1548,6 +1548,33 @@ class AttendanceApp {
       }
     });
 
+    const getGroupSortMeta = (sessKey, dayKeyForLookup = 'all') => {
+      const lowerKey = String(sessKey || '').trim().toLowerCase();
+      const customObj = dayKeyForLookup === 'all'
+        ? (customListByKey.get(`saturday__${lowerKey}`) || customListByKey.get(`sunday__${lowerKey}`) || null)
+        : (customListByKey.get(`${dayKeyForLookup}__${lowerKey}`) || null);
+      const meta = getSessionSlotMeta(sessKey);
+      const displayTitle = (rsCfg[`time_${meta.safeSessKey}`] && rsCfg[`time_${meta.safeSessKey}`].trim())
+        || (customObj && customObj.timeTitle)
+        || meta.title;
+      const parsed = this.parseStudyTimeRangeMinutes(displayTitle) || this.parseStudyTimeRangeMinutes(sessKey);
+      return {
+        startMin: parsed ? parsed.startMin : (10000 + meta.order),
+        endMin: parsed ? parsed.endMin : (10000 + meta.order),
+        order: meta.order,
+        title: displayTitle
+      };
+    };
+
+    const compareSessionGroups = (aEntry, bEntry, dayKeyForLookup = 'all') => {
+      const ma = getGroupSortMeta(aEntry[0], dayKeyForLookup);
+      const mb = getGroupSortMeta(bEntry[0], dayKeyForLookup);
+      if (ma.startMin !== mb.startMin) return ma.startMin - mb.startMin;
+      if (ma.endMin !== mb.endMin) return ma.endMin - mb.endMin;
+      if (ma.order !== mb.order) return ma.order - mb.order;
+      return String(ma.title).localeCompare(String(mb.title));
+    };
+
     // Keep #regSession dropdown synced with any newly created custom session times (e.g. 3:30PM - 5:00PM)
     this.syncCustomSessionsIntoDropdowns();
 
@@ -1678,11 +1705,7 @@ class AttendanceApp {
               const norm = String(sessKey).trim().toLowerCase();
               return !(hiddenSet.has(`saturday__${norm}`) && hiddenSet.has(`sunday__${norm}`));
             })
-            .sort((a, b) => {
-              const ma = getSessionSlotMeta(a[0]);
-              const mb = getSessionSlotMeta(b[0]);
-              return ma.order - mb.order || a[0].localeCompare(b[0]);
-            });
+            .sort((a, b) => compareSessionGroups(a, b, 'all'));
 
           if (sortedGroups.length > 0) {
             const satSessions = satRes.sessions || [];
@@ -1840,11 +1863,7 @@ class AttendanceApp {
 
         const sortedGroups = Array.from(groupsMap.entries())
           .filter(([sessKey]) => !hiddenSet.has(`${dayKey}__${String(sessKey).trim().toLowerCase()}`))
-          .sort((a, b) => {
-            const ma = getSessionSlotMeta(a[0]);
-            const mb = getSessionSlotMeta(b[0]);
-            return ma.order - mb.order || a[0].localeCompare(b[0]);
-          });
+          .sort((a, b) => compareSessionGroups(a, b, dayKey));
         if (sortedGroups.length === 0) return;
 
         const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
@@ -2014,10 +2033,72 @@ class AttendanceApp {
     }
   }
 
+  parseStudyTimeRangeMinutes(labelText) {
+    const raw = String(labelText || '').trim();
+    if (!raw) return null;
+
+    const timeRegex = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/gi;
+    const matches = [];
+    let m;
+    while ((m = timeRegex.exec(raw)) !== null) {
+      const hour = parseInt(m[1], 10);
+      const min = m[2] !== undefined ? parseInt(m[2], 10) : 0;
+      const meridiem = m[3] ? m[3].toUpperCase() : null;
+      // Skip bare numbers (e.g. "SESSION 5") that have neither minutes nor AM/PM
+      if (m[2] === undefined && !meridiem) continue;
+      if (hour < 0 || hour > 24 || min < 0 || min > 59) continue;
+      matches.push({ hour, min, meridiem });
+      if (matches.length >= 2) break;
+    }
+
+    if (matches.length === 0) return null;
+
+    const toMinutes = (tok, inferredMeridiem = null) => {
+      let h = tok.hour;
+      const mer = tok.meridiem || inferredMeridiem;
+      if (mer === 'AM') {
+        if (h === 12) h = 0;
+      } else if (mer === 'PM') {
+        if (h < 12) h += 12;
+      } else if (h >= 1 && h <= 6) {
+        // Without AM/PM, class hours 1:00–6:59 are afternoon/evening (13:00–18:59)
+        h += 12;
+      }
+      return h * 60 + tok.min;
+    };
+
+    const startTok = matches[0];
+    const endTok = matches[1] || null;
+
+    let startInferred = null;
+    if (!startTok.meridiem && endTok && endTok.meridiem && startTok.hour <= 12) {
+      if (endTok.meridiem === 'AM') {
+        startInferred = 'AM';
+      } else if (endTok.meridiem === 'PM') {
+        if (endTok.hour === 12) {
+          startInferred = startTok.hour === 12 ? 'PM' : 'AM';
+        } else {
+          startInferred = (startTok.hour === 12 || startTok.hour <= endTok.hour) ? 'PM' : 'AM';
+        }
+      }
+    }
+
+    const startMin = toMinutes(startTok, startInferred);
+    let endMin = endTok ? toMinutes(endTok, startTok.meridiem || startInferred) : startMin + 90;
+    if (endTok && endMin < startMin && !endTok.meridiem && endTok.hour <= 12) {
+      endMin += 12 * 60;
+    }
+
+    return { startMin, endMin };
+  }
+
   updateRollSheetField(fieldKey, value) {
     if (!this.checkAdminPermission('edit Student List headers, times, or dates')) return;
     if (window.storageManager && typeof window.storageManager.saveRollSheetField === 'function') {
       window.storageManager.saveRollSheetField(fieldKey, value);
+      if (String(fieldKey || '').startsWith('time_')) {
+        this.render11WeekMatrix();
+      }
       this.showToast('Saved', 'Updated roll sheet details.', 'success');
     }
   }
@@ -6122,6 +6203,18 @@ class AttendanceApp {
       options.push({ value: cleanSelected, label: customLbl, isBuiltIn: /^session\s*\d+$/i.test(cleanSelected) });
       seenKeys.add(cleanSelected.toLowerCase());
     }
+
+    options.sort((a, b) => {
+      const pa = this.parseStudyTimeRangeMinutes(a.label) || this.parseStudyTimeRangeMinutes(a.value);
+      const pb = this.parseStudyTimeRangeMinutes(b.label) || this.parseStudyTimeRangeMinutes(b.value);
+      const sa = pa ? pa.startMin : 10000;
+      const sb = pb ? pb.startMin : 10000;
+      if (sa !== sb) return sa - sb;
+      const ea = pa ? pa.endMin : 10000;
+      const eb = pb ? pb.endMin : 10000;
+      if (ea !== eb) return ea - eb;
+      return String(a.label).localeCompare(String(b.label));
+    });
 
     return options;
   }
