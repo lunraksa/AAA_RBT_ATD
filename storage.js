@@ -277,11 +277,24 @@ const DEFAULT_ADMINS = [
     password: 'admin123',
     pin: '1234',
     isAdmin: true
+  },
+  {
+    username: 'hoeunraksa',
+    name: 'HOEUN RAKSA',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/favicon.svg',
+    email: 'hoeunraksa@robotics.edu',
+    phone: '',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'admin123',
+    pin: '1234',
+    isAdmin: true
   }
 ];
 
 const KNOWN_ADMIN_NAMES = {
   'lunraksa': 'LUN RAKSA',
+  'hoeunraksa': 'HOEUN RAKSA',
   'rompheaktra': 'ROM PHEAKTRA',
   'seangnavorn': 'SEANG NAVORN',
   'nysokchanthyphynit': 'NY SOKCHANTHYPHYNIT',
@@ -405,7 +418,7 @@ class StorageManager {
     let photo = savedCustomAvatar || session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
     if (typeof photo !== 'string') photo = (photo && typeof photo.url === 'string') ? photo.url : '';
     if (!savedCustomAvatar) {
-      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath'))) {
+      if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName === 'lun raksa' || cleanName === 'lunraksa' || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath'))) {
         photo = 'assets/lun_raksa.jpg';
       }
       if ((cleanUser === 'bleab' || cleanUser === 'leab' || cleanName.includes('leab') || cleanName.includes('kimleap') || cleanName.includes('meng')) && (!photo || photo.includes('favicon') || photo.includes('robot'))) {
@@ -449,7 +462,7 @@ class StorageManager {
     const rawName = session.name || (matchedAdmin && matchedAdmin.name) || adminConfig.name || 'LUN RAKSA';
     const mappedName = KNOWN_ADMIN_NAMES[session.username] || (rawName ? rawName.toUpperCase() : 'LUN RAKSA');
 
-    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa') || mappedName === 'LUN RAKSA') {
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName === 'lun raksa' || cleanName === 'lunraksa' || mappedName === 'LUN RAKSA') {
       if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath')) {
         photo = 'assets/lun_raksa.jpg';
       }
@@ -502,7 +515,7 @@ class StorageManager {
     }
 
     let finalPhoto = profileData.photo || savedCustomAvatar || session.photo || defaultPhoto;
-    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName.includes('raksa')) {
+    if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName === 'lun raksa' || cleanName === 'lunraksa') {
       if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath')) {
         finalPhoto = 'assets/lun_raksa.jpg';
       }
@@ -977,7 +990,9 @@ class StorageManager {
       found = admins.find(a => a.username === 'nysokchanthyphynit');
     } else if (clean.includes('navorn') || clean.includes('seang')) {
       found = admins.find(a => a.username === 'seangnavorn');
-    } else if (clean.includes('raksa') || clean === 'lun' || clean === 'lunraksa') {
+    } else if (clean.includes('hoeun') || clean === 'hoeunraksa') {
+      found = admins.find(a => a.username === 'hoeunraksa');
+    } else if (clean === 'raksa' || clean === 'lun' || clean === 'lunraksa' || (clean.includes('lun') && clean.includes('raksa'))) {
       found = admins.find(a => a.username === 'lunraksa');
     } else if (clean.includes('pheaktra') || clean === 'rom' || clean === 'rompheaktra') {
       found = admins.find(a => a.username === 'rompheaktra');
@@ -1160,7 +1175,7 @@ class StorageManager {
               activeSession.photo = 'assets/socheata.jpg';
             }
           }
-          if (u === 'lunraksa' || u === 'raksa' || (activeSession.name && (activeSession.name.toLowerCase().includes('raksa') || activeSession.name.toLowerCase().includes('lun')))) {
+          if (u === 'lunraksa' || u === 'raksa' || (activeSession.name && activeSession.name.trim().toUpperCase() === 'LUN RAKSA')) {
             if (!activeSession.photo || activeSession.photo.includes('favicon') || activeSession.photo.includes('robot') || activeSession.photo.includes('sovannary') || activeSession.photo.includes('monyneath')) {
               activeSession.photo = 'assets/lun_raksa.jpg';
             }
@@ -1217,7 +1232,7 @@ class StorageManager {
               a.name = expectedName;
               updated = true;
             }
-            if (u === 'lunraksa' || u === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+            if (u === 'lunraksa' || u === 'raksa' || (a.name && a.name.trim().toUpperCase() === 'LUN RAKSA')) {
               if (!a.photo || a.photo.includes('favicon') || a.photo.includes('robot') || a.photo.includes('sovannary') || a.photo.includes('monyneath')) {
                 updated = true;
                 return { ...a, photo: 'assets/lun_raksa.jpg' };
@@ -1485,7 +1500,7 @@ class StorageManager {
             if (a && a.username) {
               const defaultEntry = map.get(a.username) || {};
               let photo = a.photo || defaultEntry.photo || '';
-              if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && (a.name.toLowerCase().includes('raksa') || a.name.toLowerCase().includes('lun')))) {
+              if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && a.name.trim().toUpperCase() === 'LUN RAKSA')) {
                 if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath')) {
                   photo = 'assets/lun_raksa.jpg';
                 }

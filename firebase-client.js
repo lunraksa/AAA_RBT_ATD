@@ -846,7 +846,7 @@ class FirebaseClient {
       updatedAt: Date.now()
     };
 
-    if (payload.username === 'lunraksa' || (payload.name && payload.name.toUpperCase().includes('RAKSA'))) {
+    if (payload.username === 'lunraksa' || (payload.name && payload.name.trim().toUpperCase() === 'LUN RAKSA')) {
       if (!payload.photo || payload.photo.includes('robot') || payload.photo.includes('favicon')) {
         payload.photo = 'assets/lun_raksa.jpg';
       }
@@ -1200,7 +1200,7 @@ class FirebaseClient {
         updatedAt: Date.now()
       };
 
-      if (cleanKey === 'lunraksa' || (payload.name && payload.name.toUpperCase().includes('RAKSA'))) {
+      if (cleanKey === 'lunraksa' || (payload.name && payload.name.trim().toUpperCase() === 'LUN RAKSA')) {
         if (!payload.photo || payload.photo.includes('robot') || payload.photo.includes('favicon')) {
           payload.photo = 'assets/lun_raksa.jpg';
         }

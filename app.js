@@ -3866,7 +3866,7 @@ class AttendanceApp {
         photoUrl = savedCustomAvatar || matchedAdmin.photo || 'assets/favicon.svg';
 
         if (!savedCustomAvatar) {
-          if ((cleanLower === 'lunraksa' || cleanLower === 'raksa' || (displayName && (displayName.toLowerCase().includes('raksa') || displayName.toLowerCase().includes('lun')))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
+          if ((cleanLower === 'lunraksa' || cleanLower === 'raksa' || (displayName && displayName.trim().toUpperCase() === 'LUN RAKSA')) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
             photoUrl = 'assets/lun_raksa.jpg';
           }
           if ((cleanLower === 'leab' || cleanLower === 'bleab' || (displayName && (displayName.toLowerCase().includes('leab') || displayName.toLowerCase().includes('kimleap') || displayName.toLowerCase().includes('meng')))) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
@@ -4058,7 +4058,7 @@ class AttendanceApp {
     }
 
     if (!savedCustomAvatar) {
-      if (session.username === 'lunraksa' || session.username === 'raksa' || (session.name && (session.name.toLowerCase().includes('raksa') || session.name.toLowerCase().includes('lun')))) {
+      if (session.username === 'lunraksa' || session.username === 'raksa' || (session.name && session.name.trim().toUpperCase() === 'LUN RAKSA')) {
         if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot') || session.photo.includes('sovannary') || session.photo.includes('monyneath')) {
           session.photo = 'assets/lun_raksa.jpg';
         }
@@ -5440,7 +5440,7 @@ class AttendanceApp {
       ? window.storageManager.getAdminProfile()
       : { name: 'LUN RAKSA', role: 'Head Administrator', photo: 'assets/lun_raksa.jpg' };
 
-    if (!profile.name || profile.name.includes('RAKSA') || profile.username === 'lunraksa') {
+    if (!profile.name || profile.name.trim().toUpperCase() === 'LUN RAKSA' || profile.username === 'lunraksa') {
       if (!profile.photo || profile.photo.includes('sovannary') || profile.photo.includes('monyneath') || profile.photo.includes('favicon') || profile.photo.includes('robot')) {
         profile.photo = 'assets/lun_raksa.jpg';
       }
