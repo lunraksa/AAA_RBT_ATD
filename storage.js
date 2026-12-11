@@ -684,11 +684,58 @@ class StorageManager {
     return this._adminPresenceMap;
   }
 
+  // Quota-safe admins persistence + in-memory cache so new devices never lose cloud-synced admins
+  persistAdminsCache(adminsList) {
+    if (!Array.isArray(adminsList)) return;
+    this._adminsMemoryCache = adminsList;
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(adminsList));
+    } catch (e) {
+      // If localStorage is full because of large base64 photos, slim oversized photos for cache only
+      try {
+        const slim = adminsList.map(a => {
+          if (a && typeof a.photo === 'string' && a.photo.startsWith('data:image') && a.photo.length > 16000) {
+            return { ...a, photo: 'assets/favicon.svg' };
+          }
+          return a;
+        });
+        localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(slim));
+      } catch (e2) { }
+    }
+  }
+
+  // Merge a single cloud-fetched admin record into local/memory cache (used on fresh-device login)
+  cacheRemoteAdmin(remoteAdmin) {
+    if (!remoteAdmin || (!remoteAdmin.username && !remoteAdmin.name)) return null;
+    const cleanU = String(remoteAdmin.username || remoteAdmin.name).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!cleanU) return null;
+    const normalized = {
+      ...remoteAdmin,
+      username: cleanU,
+      name: String(remoteAdmin.name || cleanU).toUpperCase(),
+      password: remoteAdmin.password || 'admin123',
+      pin: remoteAdmin.pin || '1234',
+      isAdmin: true
+    };
+    const all = this.getAdmins({ includeDeleted: true });
+    const idx = all.findIndex(a => String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === cleanU);
+    if (idx >= 0) {
+      all[idx] = { ...all[idx], ...normalized };
+    } else {
+      all.push(normalized);
+    }
+    this.persistAdminsCache(all);
+    return normalized;
+  }
+
   // Administrators Directory Management
   getAdmins(options = {}) {
     const includeDeleted = !!(options && options.includeDeleted);
     try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
+      const storedRaw = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMINS));
+      const stored = (Array.isArray(this._adminsMemoryCache) && this._adminsMemoryCache.length > 0)
+        ? this._adminsMemoryCache
+        : storedRaw;
       const map = new Map();
       DEFAULT_ADMINS.forEach(a => {
         const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1493,7 +1540,7 @@ class StorageManager {
             ...a,
             name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR')
           }));
-          localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(mergedList));
+          this.persistAdminsCache(mergedList);
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
             window.app.onRealtimeSync('admins', mergedList);
           }

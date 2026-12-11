@@ -3557,13 +3557,14 @@ class AttendanceApp {
     }
   }
 
-  handleLoginSubmit(e) {
+  async handleLoginSubmit(e) {
     if (e) {
       try { e.preventDefault(); } catch (err) { }
     }
     const usernameInput = document.getElementById('loginUsername');
     const passwordInput = document.getElementById('loginPassword');
     const errBox = document.getElementById('loginErrorMsg');
+    const submitBtn = document.getElementById('loginSubmitBtn');
 
     const rawUsername = usernameInput ? usernameInput.value.trim() : '';
     const rawPassword = passwordInput ? passwordInput.value.trim() : '';
@@ -3586,6 +3587,10 @@ class AttendanceApp {
       this.showToast('Login Failed', 'Username and Password cannot be empty!', 'warning');
       return;
     }
+
+    if (this._loginInFlight) return;
+    this._loginInFlight = true;
+    const origBtnText = submitBtn ? submitBtn.textContent : 'Sign In';
 
     let cleanUser = '';
     let cleanLower = '';
@@ -3613,6 +3618,32 @@ class AttendanceApp {
           matchedAdmin = window.storageManager.findAdmin(cleanUser) ||
             window.storageManager.findAdmin(rawUsername) ||
             window.storageManager.findAdmin(cleanLower);
+        }
+
+        // Multi-device live cloud lookup: fetch directly from Firebase if not yet in local cache
+        // (or refresh live disabled/password status when signing in from another device)
+        if (window.firebaseClient && typeof window.firebaseClient.fetchAdminAccount === 'function') {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Verifying...';
+          }
+          try {
+            const lookupKey = (matchedAdmin && matchedAdmin.username) ? matchedAdmin.username : (cleanUser || rawUsername);
+            const cloudAdmin = await window.firebaseClient.fetchAdminAccount(lookupKey);
+            if (cloudAdmin) {
+              const cached = (window.storageManager && typeof window.storageManager.cacheRemoteAdmin === 'function')
+                ? window.storageManager.cacheRemoteAdmin(cloudAdmin)
+                : cloudAdmin;
+              matchedAdmin = { ...(matchedAdmin || {}), ...(cached || cloudAdmin) };
+            }
+          } catch (cloudErr) {
+            console.warn('[Login] Cloud admin lookup notice:', cloudErr);
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = origBtnText;
+            }
+          }
         }
 
         // Direct fallback alias for RUN SOKHENG
@@ -3977,6 +4008,12 @@ class AttendanceApp {
         errBox.style.display = 'block';
       }
       this.showToast('Sign-In Error', 'Authentication failed safely. Please try again.', 'error');
+    } finally {
+      this._loginInFlight = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origBtnText;
+      }
     }
   }
 

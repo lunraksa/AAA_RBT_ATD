@@ -19,6 +19,7 @@ class FirebaseClient {
       admins: [],
       courses: []
     };
+    this._lastData = {};
     this._presenceHeartbeat = null;
     this._activePresenceKey = null;
     this._activePresenceSession = null;
@@ -300,11 +301,21 @@ class FirebaseClient {
   }
 
   onAdminPresenceChange(cb) {
-    if (typeof cb === 'function') this.listeners.adminPresence.push(cb);
+    if (typeof cb === 'function') {
+      this.listeners.adminPresence.push(cb);
+      if (this._lastData && this._lastData.adminPresence !== undefined) {
+        try { cb(this._lastData.adminPresence); } catch (e) { }
+      }
+    }
   }
 
   onAdminsChange(cb) {
-    if (typeof cb === 'function') this.listeners.admins.push(cb);
+    if (typeof cb === 'function') {
+      this.listeners.admins.push(cb);
+      if (this._lastData && Array.isArray(this._lastData.admins) && this._lastData.admins.length > 0) {
+        try { cb(this._lastData.admins); } catch (e) { }
+      }
+    }
   }
 
   onCoursesChange(cb) {
@@ -312,11 +323,91 @@ class FirebaseClient {
   }
 
   notifyListeners(type, data) {
+    if (this._lastData) {
+      this._lastData[type] = data;
+    }
     if (this.listeners[type]) {
       this.listeners[type].forEach(cb => {
         try { cb(data); } catch (e) { console.error(`[FirebaseClient] Listener error (${type}):`, e); }
       });
     }
+  }
+
+  // On-demand live cloud lookup for a single administrator (used during multi-device login)
+  async fetchAdminAccount(rawQuery) {
+    const cleanKey = String(rawQuery || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!cleanKey || cleanKey.length < 2) return null;
+
+    const withTimeout = (promise, ms = 4500) => Promise.race([
+      promise,
+      new Promise(resolve => setTimeout(() => resolve(null), ms))
+    ]);
+
+    const matchFromMap = (mapObj) => {
+      if (!mapObj || typeof mapObj !== 'object') return null;
+      if (mapObj[cleanKey] && typeof mapObj[cleanKey] === 'object') {
+        return { username: cleanKey, ...mapObj[cleanKey] };
+      }
+      const list = Object.values(mapObj);
+      return list.find(a => {
+        if (!a || typeof a !== 'object') return false;
+        const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const em = String(a.email || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return u === cleanKey || n === cleanKey || (em && em === cleanKey);
+      }) || null;
+    };
+
+    // 1. Fast direct RTDB single-account lookup (admins/{cleanKey})
+    if (this.db) {
+      try {
+        const directSnap = await withTimeout(this.db.ref('admins/' + cleanKey).once('value'), 4000);
+        const directVal = directSnap && typeof directSnap.val === 'function' ? directSnap.val() : null;
+        if (directVal && typeof directVal === 'object') {
+          return { username: cleanKey, ...directVal };
+        }
+      } catch (e) { }
+
+      // 2. Fallback: scan RTDB admins directory (handles login by Full Name or Email)
+      try {
+        const allSnap = await withTimeout(this.db.ref('admins').once('value'), 4500);
+        const allVal = allSnap && typeof allSnap.val === 'function' ? allSnap.val() : null;
+        if (allVal && typeof allVal === 'object') {
+          const allList = Object.values(allVal);
+          this.notifyListeners('admins', allList);
+          const found = matchFromMap(allVal);
+          if (found) return found;
+        }
+      } catch (e) { }
+    }
+
+    // 3. Fallback: Cloud Firestore lookup (admins/{cleanKey})
+    if (this.firestore) {
+      try {
+        const docSnap = await withTimeout(this.firestore.collection('admins').doc(cleanKey).get(), 4000);
+        if (docSnap && docSnap.exists) {
+          return { username: cleanKey, ...docSnap.data() };
+        }
+      } catch (e) { }
+    }
+
+    // 4. Final fallback: Direct Firebase RTDB REST fetch (works even if WebSocket SDK is still connecting)
+    const dbUrl = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.databaseURL)
+      ? String(window.FIREBASE_CONFIG.databaseURL).replace(/\/+$/, '')
+      : '';
+    if (dbUrl && typeof fetch === 'function') {
+      try {
+        const res = await withTimeout(fetch(`${dbUrl}/admins/${encodeURIComponent(cleanKey)}.json`), 4000);
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            return { username: cleanKey, ...data };
+          }
+        }
+      } catch (e) { }
+    }
+
+    return null;
   }
 
   // ==========================================
@@ -925,7 +1016,8 @@ class FirebaseClient {
 
       if (this._presenceHeartbeat) {
         clearInterval(this._presenceHeartbeat);
-        this._presenceHeartbeat = null;
+        this._lastData = {};
+    this._presenceHeartbeat = null;
       }
       this._presenceHeartbeat = setInterval(() => {
         if (!this.db || !this._activePresenceKey) return;
@@ -948,7 +1040,8 @@ class FirebaseClient {
   async clearActiveAdmin(session = null) {
     if (this._presenceHeartbeat) {
       clearInterval(this._presenceHeartbeat);
-      this._presenceHeartbeat = null;
+      this._lastData = {};
+    this._presenceHeartbeat = null;
     }
     const cleanKey = String(
       (session && (session.username || session.name)) || this._activePresenceKey || ''
