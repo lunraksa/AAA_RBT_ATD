@@ -14136,3 +14136,288 @@ body,
   cursor: not-allowed;
   filter: grayscale(0.35);
 }
+
+/* Per-Branch Term Start Dates (Terms Tab & Attendance Banner) */
+.tc-custom-br-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(167, 139, 250, 0.18);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: #ddd6fe;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tc-br-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.tc-br-card-sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.tc-br-reset-all-btn {
+  font-size: 0.78rem !important;
+  padding: 0.38rem 0.75rem !important;
+  white-space: nowrap;
+}
+
+.tc-br-table {
+  font-size: 0.825rem;
+}
+
+.tc-br-row.is-custom {
+  background: #f5f7ff;
+}
+
+.tc-br-name-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.tc-br-name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tc-br-count {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.tc-br-date-input {
+  max-width: 165px;
+  padding: 0.38rem 0.6rem !important;
+  font-size: 0.8rem !important;
+  font-weight: 600;
+}
+
+.tc-br-end-cell {
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.tc-br-week-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 145px;
+}
+
+.tc-br-week-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.tc-br-mini-bar {
+  width: 100%;
+  max-width: 130px;
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.tc-br-mini-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4b5efa, #38bdf8);
+}
+
+.tc-br-week-range {
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.tc-br-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tc-br-status-pill.custom {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+
+.tc-br-status-pill.default {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.tc-br-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.tc-br-action-btn {
+  padding: 0.28rem 0.62rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.tc-br-action-btn.view {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+.tc-br-action-btn.view:hover {
+  background: #e0e7ff;
+}
+
+.tc-br-action-btn.reset {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+
+.tc-br-action-btn.reset:hover {
+  background: #ffe4e6;
+}
+
+/* Compact Attendance Branch Term Schedule Strip */
+.rs-branch-term-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%);
+  border: 1px solid #ddd6fe;
+}
+
+.rs-btb-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.rs-btb-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #5b21b6;
+  background: #ede9fe;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.rs-btb-info {
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.rs-btb-custom-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.rs-btb-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.rs-btb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.rs-btb-chip.custom {
+  border-color: #a5b4fc;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.rs-btb-chip:hover {
+  transform: translateY(-1px);
+  border-color: #4b5efa;
+}
+
+.rs-btb-chip-date {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.rs-btb-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.rs-btb-btn {
+  padding: 0.28rem 0.68rem;
+  border-radius: 8px;
+  border: 1px solid #c7d2fe;
+  background: #ffffff;
+  color: #3730a3;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.rs-btb-btn:hover {
+  background: #eef2ff;
+}
+
+.rs-btb-btn.primary {
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.rs-btb-btn.primary:hover {
+  filter: brightness(1.06);
+}

@@ -48,11 +48,15 @@ class AttendanceApp {
     // Always sync matrix start date input to active term's start date on startup
     const datePicker = document.getElementById('matrixStartDatePicker');
     if (datePicker && window.storageManager) {
-      const term = window.storageManager.getTermControl();
-      const activeStart = (term && term.startDate) ? term.startDate : '2026-08-01';
+      const initBranch = document.getElementById('matrixBranchFilter')?.value || 'all';
+      const sched = window.storageManager.getBranchTermSchedule
+        ? window.storageManager.getBranchTermSchedule(initBranch)
+        : window.storageManager.getTermControl();
+      const activeStart = (sched && sched.startDate) ? sched.startDate : '2026-08-01';
       datePicker.value = activeStart;
       this._lastSyncedTermStartDate = activeStart;
-      this._matrixManualDateForTerm = null;
+      this._lastSyncedBranchTermKey = `${initBranch}::${activeStart}`;
+      this._matrixManualDateForKey = null;
     }
 
     // Automatic Class Finish & Report Generation Engine (Saturday & Sunday)
@@ -1067,8 +1071,11 @@ class AttendanceApp {
 
     if (matrixStartDatePicker) {
       matrixStartDatePicker.addEventListener('change', () => {
-        const term = window.storageManager ? window.storageManager.getTermControl() : null;
-        this._matrixManualDateForTerm = (term && term.startDate) || this._lastSyncedTermStartDate || null;
+        const curBranch = matrixBranchFilter ? matrixBranchFilter.value : 'all';
+        const sched = (window.storageManager && window.storageManager.getBranchTermSchedule)
+          ? window.storageManager.getBranchTermSchedule(curBranch)
+          : null;
+        this._matrixManualDateForKey = `${curBranch}::${(sched && sched.startDate) || this._lastSyncedTermStartDate || ''}`;
         this.render11WeekMatrix();
       });
     }
@@ -1081,6 +1088,7 @@ class AttendanceApp {
 
     if (matrixBranchFilter) {
       matrixBranchFilter.addEventListener('change', () => {
+        this._matrixManualDateForKey = null;
         this.render11WeekMatrix();
       });
     }
@@ -1460,21 +1468,31 @@ class AttendanceApp {
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
-    // Always follow active Term Control start date (unless manually overridden for this exact term)
-    const termStartDate = (termData && termData.startDate) ? termData.startDate : '2026-08-01';
+    const dayFilter = dayFilterSelect ? dayFilterSelect.value : 'all';
+    const branchFilter = branchFilterSelect ? branchFilterSelect.value : 'all';
+
+    // Always follow the selected branch's Term Start Date (falls back to default Term Start Date)
+    const branchSchedule = window.storageManager.getBranchTermSchedule
+      ? window.storageManager.getBranchTermSchedule(branchFilter, termData)
+      : { startDate: (termData && termData.startDate) || '2026-08-01', endDate: (termData && termData.endDate) || '', currentWeek: (termData && termData.currentWeek) || 1, totalWeeks: (termData && termData.totalWeeks) || 11, isCustom: false };
+    const termStartDate = branchSchedule.startDate || '2026-08-01';
+    const syncKey = `${branchFilter}::${termStartDate}`;
+
     if (startDateInput) {
-      const termChanged = this._lastSyncedTermStartDate !== termStartDate;
-      const hasManualOverride = this._matrixManualDateForTerm && this._matrixManualDateForTerm === termStartDate;
-      if (!startDateInput.value || termChanged || !hasManualOverride) {
+      const scopeChanged = this._lastSyncedBranchTermKey !== syncKey;
+      const hasManualOverride = this._matrixManualDateForKey && this._matrixManualDateForKey === syncKey;
+      if (!startDateInput.value || scopeChanged || !hasManualOverride) {
         startDateInput.value = termStartDate;
+        this._lastSyncedBranchTermKey = syncKey;
         this._lastSyncedTermStartDate = termStartDate;
-        if (termChanged) this._matrixManualDateForTerm = null;
+        if (scopeChanged) this._matrixManualDateForKey = null;
       }
     }
     const startDate = (startDateInput && startDateInput.value) ? startDateInput.value : termStartDate;
-    const dayFilter = dayFilterSelect ? dayFilterSelect.value : 'all';
-    const branchFilter = branchFilterSelect ? branchFilterSelect.value : 'all';
-    const currentWeekNum = termData ? termData.currentWeek : window.storageManager.calculateCurrentWeek(startDate, 11);
+    const totalWeeks = (termData && termData.totalWeeks) || 11;
+    const currentWeekNum = (startDate === termStartDate)
+      ? branchSchedule.currentWeek
+      : window.storageManager.calculateCurrentWeek(startDate, totalWeeks);
     const remarksMap = window.storageManager.getMatrixRemarks ? window.storageManager.getMatrixRemarks() : {};
     const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
     const readonlyAttr = !this.isAdmin ? 'readonly' : '';
@@ -1745,7 +1763,9 @@ class AttendanceApp {
                 const isToday = s.date === todayStr || (sunS && sunS.date === todayStr);
                 const isCur = s.week === currentWeekNum;
                 const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-                const dateKey = `sessDate_all_${idx + 1}`;
+                const dateKey = (branchFilter && branchFilter !== 'all')
+                  ? `sessDate_${safeBranchKey}_all_${idx + 1}`
+                  : `sessDate_all_${idx + 1}`;
                 const pairDefault = sunS ? `${formatShortDayMonth(s.date)}/${formatShortDayMonth(sunS.date)}` : formatRollDate(s.date);
                 const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || pairDefault;
                 return `
@@ -1898,7 +1918,9 @@ class AttendanceApp {
             const isToday = s.date === todayStr;
             const isCur = s.week === currentWeekNum;
             const cls = isToday ? ' rs-th-today' : isCur ? ' rs-th-current' : '';
-            const dateKey = `sessDate_${dayKey}_${idx + 1}`;
+            const dateKey = (branchFilter && branchFilter !== 'all')
+              ? `sessDate_${safeBranchKey}_${dayKey}_${idx + 1}`
+              : `sessDate_${dayKey}_${idx + 1}`;
             const dateLabel = (rsCfg[dateKey] && rsCfg[dateKey].trim()) || formatRollDate(s.date);
             return `
               <th class="rs-date-head${cls}">
@@ -1983,6 +2005,61 @@ class AttendanceApp {
       });
     }
 
+    // Build compact Branch Term Schedule banner (non-printing) when branches have different term start dates
+    let branchTermBarHtml = '';
+    const allBranchesList = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const customBranchMap = (termData && termData.branchSchedules && typeof termData.branchSchedules === 'object') ? termData.branchSchedules : {};
+    const hasAnyCustomBranchDate = Object.values(customBranchMap).some(v => v && v.startDate && v.startDate !== termData.startDate);
+
+    if (branchFilter && branchFilter !== 'all') {
+      const safeBrJs = String(branchFilter).replace(/['\\]/g, '\\$&');
+      const isDateUnsaved = this.isAdmin && startDate && startDate !== termStartDate;
+      if (branchSchedule.isCustom || isDateUnsaved) {
+        branchTermBarHtml = `
+          <div class="rs-branch-term-bar no-print">
+            <div class="rs-btb-left">
+              <span class="rs-btb-badge">${this.escapeHtml(branchFilter)} Term Schedule</span>
+              <span class="rs-btb-info">
+                Start: <strong>${this.escapeHtml(formatRollDate(startDate))}</strong> • Week <strong>${currentWeekNum}/${totalWeeks}</strong>
+                ${branchSchedule.isCustom && !isDateUnsaved ? ' <span class="rs-btb-custom-tag">Custom Branch Date</span>' : ''}
+              </span>
+            </div>
+            <div class="rs-btb-actions">
+              ${isDateUnsaved ? `
+                <button type="button" class="rs-btb-btn primary" onclick="app.saveMatrixDateAsBranchStart('${safeBrJs}', '${this.escapeHtml(startDate)}')">
+                  Save as ${this.escapeHtml(branchFilter)} Start Date
+                </button>
+              ` : ''}
+              <button type="button" class="rs-btb-btn" onclick="app.switchTab('termcontrol')">Manage Branch Dates</button>
+            </div>
+          </div>
+        `;
+      }
+    } else if (hasAnyCustomBranchDate) {
+      const branchChipsHtml = allBranchesList.map(br => {
+        const sc = window.storageManager.getBranchTermSchedule(br, termData);
+        const safeBrJs = String(br).replace(/['\\]/g, '\\$&');
+        return `
+          <button type="button" class="rs-btb-chip${sc.isCustom ? ' custom' : ''}" onclick="app.openBranchAttendance('${safeBrJs}')"
+            title="Switch to ${this.escapeHtml(br)} Attendance (Starts ${this.escapeHtml(sc.startDate)}, Week ${sc.currentWeek}/${sc.totalWeeks})">
+            <span>${this.escapeHtml(br)}</span>
+            <span class="rs-btb-chip-date">${this.escapeHtml(formatShortDayMonth(sc.startDate))} · Wk ${sc.currentWeek}</span>
+          </button>
+        `;
+      }).join('');
+      branchTermBarHtml = `
+        <div class="rs-branch-term-bar no-print">
+          <div class="rs-btb-left">
+            <span class="rs-btb-badge">Branch Term Dates</span>
+            <div class="rs-btb-chips">${branchChipsHtml}</div>
+          </div>
+          <div class="rs-btb-actions">
+            <button type="button" class="rs-btb-btn" onclick="app.switchTab('termcontrol')">Edit in Terms</button>
+          </div>
+        </div>
+      `;
+    }
+
     const restoreHiddenHtml = (this.isAdmin && hiddenSet.size > 0) ? `
       <div class="rs-block-actions no-print" style="justify-content:center; padding-top:0.25rem;">
         <button type="button" class="rs-action-pill" onclick="app.restoreHiddenRollSheetSessions()">
@@ -1992,14 +2069,14 @@ class AttendanceApp {
     ` : '';
 
     if (sheetsHtml.length === 0) {
-      rollContainer.innerHTML = weekendTopBarHtml + `
+      rollContainer.innerHTML = branchTermBarHtml + weekendTopBarHtml + `
         <div class="rs-paper-sheet" style="text-align:center; padding:2.5rem 1rem; color:#64748b; font-weight:600;">
           No session lists shown for this branch and day filter.
         </div>
         ${restoreHiddenHtml}
       `;
     } else {
-      rollContainer.innerHTML = weekendTopBarHtml + sheetsHtml.join('') + restoreHiddenHtml;
+      rollContainer.innerHTML = branchTermBarHtml + weekendTopBarHtml + sheetsHtml.join('') + restoreHiddenHtml;
     }
 
     // Render live Attendance Summary card beneath matrix (shown cleanly on mobile)
@@ -4546,6 +4623,11 @@ class AttendanceApp {
       this.renderAnalyticsDashboard();
     } else if (type === 'matrix') {
       this.render11WeekMatrix();
+    } else if (type === 'termControl') {
+      this._lastSyncedBranchTermKey = null;
+      this.renderTermControlTab();
+      this.render11WeekMatrix();
+      this.renderExamControlTab();
     } else if (type === 'adminLogs') {
       this.renderAdminLogsTable();
       this.updateAdminLogsBadge();
@@ -7928,8 +8010,59 @@ class AttendanceApp {
     const termData = window.storageManager.getTermControl();
     const students = window.storageManager.getStudents();
     const logs = window.storageManager.getLogs();
+    const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const branchSchedules = (termData && termData.branchSchedules && typeof termData.branchSchedules === 'object') ? termData.branchSchedules : {};
+    const customBranchCount = Object.values(branchSchedules).filter(v => v && v.startDate && v.startDate !== termData.startDate).length;
 
     const progressPct = Math.min(100, Math.round((termData.currentWeek / termData.totalWeeks) * 100));
+
+    const branchRowsHtml = branches.map(br => {
+      const sched = window.storageManager.getBranchTermSchedule(br, termData);
+      const brStudentsCount = students.filter(s => String(s.branch || 'Funmall').trim().toLowerCase() === String(br).trim().toLowerCase()).length;
+      const safeBrJs = String(br).replace(/['\\]/g, '\\$&');
+      const weekPct = Math.min(100, Math.round((sched.currentWeek / sched.totalWeeks) * 100));
+      return `
+        <tr class="tc-br-row${sched.isCustom ? ' is-custom' : ''}">
+          <td>
+            <div class="tc-br-name-cell">
+              <span class="tc-br-name">${this.escapeHtml(br)}</span>
+              <span class="tc-br-count">${brStudentsCount} student${brStudentsCount === 1 ? '' : 's'}</span>
+            </div>
+          </td>
+          <td>
+            <input type="date" class="form-input tc-br-date-input" value="${this.escapeHtml(sched.startDate)}"
+              ${!this.isAdmin ? 'disabled' : ''}
+              aria-label="${this.escapeHtml(br)} Term Start Date"
+              onchange="app.handleBranchTermDateChange('${safeBrJs}', this.value)" />
+          </td>
+          <td class="tc-br-end-cell">${this.escapeHtml(sched.endDate || '—')}</td>
+          <td>
+            <div class="tc-br-week-wrap">
+              <span class="tc-br-week-pill">Week ${sched.currentWeek} / ${sched.totalWeeks}</span>
+              <div class="tc-br-mini-bar"><span style="width:${weekPct}%"></span></div>
+              ${sched.currentWeekRange ? `<span class="tc-br-week-range">${this.escapeHtml(sched.currentWeekRange.label)}</span>` : ''}
+            </div>
+          </td>
+          <td>
+            <span class="tc-br-status-pill ${sched.isCustom ? 'custom' : 'default'}">
+              ${sched.isCustom ? 'Custom Date' : 'Default Date'}
+            </span>
+          </td>
+          <td>
+            <div class="tc-br-actions">
+              <button type="button" class="tc-br-action-btn view" onclick="app.openBranchAttendance('${safeBrJs}')" title="Open Attendance for ${this.escapeHtml(br)}">
+                Attendance →
+              </button>
+              ${this.isAdmin && sched.isCustom ? `
+                <button type="button" class="tc-br-action-btn reset" onclick="app.resetBranchTermDate('${safeBrJs}')" title="Reset ${this.escapeHtml(br)} to default term start date">
+                  Reset
+                </button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
     container.innerHTML = `
       <!-- Active Term Status Banner -->
@@ -7938,11 +8071,14 @@ class AttendanceApp {
           <div class="tc-banner-main">
             <div class="tc-banner-meta" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
               <span class="badge-status present tc-active-pill" style="padding:0.25rem 0.65rem; font-size:0.75rem; text-transform:uppercase;">Active Term</span>
-              <span class="tc-banner-dates" style="font-size:0.8rem; color:#94a3b8; font-weight:600;">Started: ${termData.startDate} • Ends: ${termData.endDate}</span>
+              <span class="tc-banner-dates" style="font-size:0.8rem; color:#94a3b8; font-weight:600;">Default Start: ${termData.startDate} • Ends: ${termData.endDate}</span>
               <span class="tc-synced-pill" style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(56,189,248,0.15); color:#38bdf8; font-size:0.75rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
                 <span class="tc-sync-dot" style="display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%;"></span>
                 Real-Date Synced
               </span>
+              ${customBranchCount > 0 ? `
+                <span class="tc-custom-br-pill">${customBranchCount} Custom Branch Date${customBranchCount === 1 ? '' : 's'}</span>
+              ` : ''}
             </div>
             <h2 class="tc-banner-title" style="font-family:'Outfit', sans-serif; font-size:1.35rem; font-weight:800; color:#ffffff; margin:0.4rem 0 0.25rem 0;">${termData.currentTerm}</h2>
             <p class="tc-banner-sub" style="font-size:0.825rem; color:#cbd5e1; margin:0;">Saturday & Sunday Robotics Class Sessions • ${termData.totalWeeks}-Week Academic Curriculum</p>
@@ -8089,6 +8225,43 @@ class AttendanceApp {
           </div>
         </div>
 
+      </div>
+
+      <!-- Per-Branch Term Start Dates Schedule Card -->
+      <div class="tc-panel tc-branch-schedule-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem; margin-bottom:1.5rem;">
+        <div class="tc-br-card-head">
+          <div>
+            <h4 class="tc-panel-title" style="font-size:1rem; font-weight:700; color:var(--text-primary); margin:0;">
+              Branch Term Start Dates
+            </h4>
+            <p class="tc-br-card-sub">
+              Set a custom term start date for each branch (e.g., start on the 20th vs. 30th). Attendance 11-week dates and each branch's current week update automatically.
+            </p>
+          </div>
+          ${this.isAdmin && customBranchCount > 0 ? `
+            <button type="button" class="btn btn-secondary tc-br-reset-all-btn" onclick="app.resetAllBranchTermDates()">
+              Reset All to Default (${this.escapeHtml(termData.startDate)})
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="table-responsive">
+          <table class="custom-table tc-br-table">
+            <thead>
+              <tr>
+                <th>Branch</th>
+                <th>Term Start Date</th>
+                <th>Auto End Date</th>
+                <th>Current Week</th>
+                <th>Schedule Mode</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${branchRowsHtml}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Terms Roster Table -->
@@ -8240,6 +8413,7 @@ class AttendanceApp {
       endDate,
       gracePeriodMins: graceMins,
       status: 'active',
+      branchSchedules: {},
       termsList
     });
 
@@ -8250,7 +8424,8 @@ class AttendanceApp {
     this.selectedExamTerm = name;
     this.populateExamTermSelects(name);
 
-    this._matrixManualDateForTerm = null;
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
     const matrixDateInput = document.getElementById('matrixStartDatePicker');
     if (matrixDateInput && startDate) matrixDateInput.value = startDate;
     this._lastSyncedTermStartDate = startDate;
@@ -8285,7 +8460,8 @@ class AttendanceApp {
       gracePeriodMins: graceMins
     });
 
-    this._matrixManualDateForTerm = null;
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
     const matrixDateInput = document.getElementById('matrixStartDatePicker');
     if (matrixDateInput && startDate) matrixDateInput.value = startDate;
     this._lastSyncedTermStartDate = startDate;
@@ -8296,13 +8472,76 @@ class AttendanceApp {
     this.render11WeekMatrix();
   }
 
+  handleBranchTermDateChange(branchName, newStartDate) {
+    if (!this.checkAdminPermission('update branch term start dates')) return;
+    if (!window.storageManager || !branchName) return;
+    const cleanDate = String(newStartDate || '').trim();
+    if (!cleanDate) return;
+
+    window.storageManager.saveBranchTermStartDate(branchName, cleanDate);
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast('Branch Start Date Saved', `${branchName} now starts on ${cleanDate} (synced to Firebase).`, 'success');
+    this.renderTermControlTab();
+    this.render11WeekMatrix();
+  }
+
+  resetBranchTermDate(branchName) {
+    if (!this.checkAdminPermission('reset branch term start date')) return;
+    if (!window.storageManager || !branchName) return;
+    window.storageManager.saveBranchTermStartDate(branchName, '');
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
+    try { this.playSound('scan'); } catch (e) { }
+    this.showToast('Branch Date Reset', `${branchName} now follows the default term start date.`, 'info');
+    this.renderTermControlTab();
+    this.render11WeekMatrix();
+  }
+
+  resetAllBranchTermDates() {
+    if (!this.checkAdminPermission('reset all branch term start dates')) return;
+    if (!window.storageManager) return;
+    if (!confirm('Reset all branches back to the default term start date?')) return;
+    window.storageManager.resetAllBranchTermDates();
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
+    try { this.playSound('scan'); } catch (e) { }
+    this.showToast('All Branch Dates Reset', 'Every branch now follows the default term start date.', 'info');
+    this.renderTermControlTab();
+    this.render11WeekMatrix();
+  }
+
+  saveMatrixDateAsBranchStart(branchName, dateStr) {
+    if (!this.checkAdminPermission('save branch term start date')) return;
+    if (!window.storageManager || !branchName || !dateStr) return;
+    window.storageManager.saveBranchTermStartDate(branchName, dateStr);
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast('Branch Start Date Saved', `Saved ${dateStr} as ${branchName}'s official Term Start Date.`, 'success');
+    this.renderTermControlTab();
+    this.render11WeekMatrix();
+  }
+
+  openBranchAttendance(branchName) {
+    const branchSel = document.getElementById('matrixBranchFilter');
+    if (branchSel && branchName) {
+      branchSel.value = branchName;
+    }
+    this._matrixManualDateForKey = null;
+    this._lastSyncedBranchTermKey = null;
+    this.switchTab('matrix');
+  }
+
   setActiveTerm(termId) {
     if (!this.checkAdminPermission('activate academic term')) return;
     if (!window.storageManager) return;
 
     const res = window.storageManager.setActiveTerm(termId);
     if (res.success) {
-      this._matrixManualDateForTerm = null;
+      this._matrixManualDateForKey = null;
+      this._lastSyncedBranchTermKey = null;
       const matrixDateInput = document.getElementById('matrixStartDatePicker');
       const newStart = (res.term && res.term.startDate) || '';
       if (matrixDateInput && newStart) matrixDateInput.value = newStart;

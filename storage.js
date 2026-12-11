@@ -1512,6 +1512,27 @@ class StorageManager {
           }
         });
       }
+
+      // 9. Realtime Term Control & Per-Branch Term Start Dates Sync
+      if (window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('term_control').on('value', (snap) => {
+            const remoteTerm = snap && snap.val ? snap.val() : null;
+            if (remoteTerm && typeof remoteTerm === 'object' && remoteTerm.startDate) {
+              const curStr = localStorage.getItem(STORAGE_KEYS.TERM_CONTROL) || '';
+              const nextStr = JSON.stringify(remoteTerm);
+              if (curStr !== nextStr) {
+                try {
+                  localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, nextStr);
+                } catch (e) { }
+                if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                  window.app.onRealtimeSync('termControl', remoteTerm);
+                }
+              }
+            }
+          });
+        } catch (e) { }
+      }
     }, 300);
   }
 
@@ -3336,6 +3357,11 @@ class StorageManager {
         } catch (e) { }
       }
 
+      // Ensure branchSchedules object always exists
+      if (!data.branchSchedules || typeof data.branchSchedules !== 'object') {
+        data.branchSchedules = {};
+      }
+
       // Always calculate currentWeek dynamically from real calendar date
       if (data && data.startDate) {
         const baseWeek = this.calculateCurrentWeek(data.startDate, data.totalWeeks);
@@ -3354,6 +3380,7 @@ class StorageManager {
         endDate: '2026-10-18',
         gracePeriodMins: 15,
         status: 'active',
+        branchSchedules: {},
         termsList: []
       };
       if (fallback.startDate) {
@@ -3364,10 +3391,143 @@ class StorageManager {
     }
   }
 
+  // Compute Term End Date from Start Date and Total Weeks (e.g. 11 weeks = 77 days span)
+  calculateTermEndDate(startDateStr, totalWeeks = 11) {
+    if (!startDateStr) return '';
+    const parts = String(startDateStr).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    const weeks = Math.max(1, parseInt(totalWeeks, 10) || 11);
+    start.setDate(start.getDate() + (weeks * 7) - 1);
+    const pad = n => String(n).padStart(2, '0');
+    return `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+  }
+
+  // Resolve effective Term Start Date, End Date, and Current Week for a specific branch (or default if 'all')
+  getBranchTermSchedule(branchName = 'all', termData = null) {
+    const td = termData || this.getTermControl();
+    const totalWeeks = td.totalWeeks || 11;
+    const defaultStart = td.startDate || '2026-08-01';
+    const defaultEnd = td.endDate || this.calculateTermEndDate(defaultStart, totalWeeks);
+    const schedules = (td && td.branchSchedules && typeof td.branchSchedules === 'object') ? td.branchSchedules : {};
+
+    let customEntry = null;
+    let matchedKey = null;
+    if (branchName && String(branchName).toLowerCase() !== 'all') {
+      const targetLower = String(branchName).trim().toLowerCase();
+      for (const [k, v] of Object.entries(schedules)) {
+        if (String(k).trim().toLowerCase() === targetLower && v && v.startDate) {
+          customEntry = v;
+          matchedKey = k;
+          break;
+        }
+      }
+    }
+
+    const startDate = (customEntry && customEntry.startDate) ? customEntry.startDate : defaultStart;
+    const endDate = (customEntry && customEntry.endDate)
+      ? customEntry.endDate
+      : (customEntry ? this.calculateTermEndDate(startDate, totalWeeks) : defaultEnd);
+    const baseWeek = this.calculateCurrentWeek(startDate, totalWeeks);
+    const offset = (typeof td.manualWeekOffset === 'number') ? td.manualWeekOffset : 0;
+    const currentWeek = Math.min(Math.max(1, baseWeek + offset), totalWeeks);
+    const currentWeekRange = this.getWeekDateRange(startDate, currentWeek);
+
+    return {
+      branch: matchedKey || branchName || 'all',
+      startDate,
+      endDate,
+      totalWeeks,
+      currentWeek,
+      currentWeekRange,
+      isCustom: !!customEntry
+    };
+  }
+
+  // Save or clear a custom Term Start Date for a specific branch (synced to Firebase RTDB)
+  saveBranchTermStartDate(branchName, startDateStr, endDateStr = null) {
+    if (!branchName || String(branchName).toLowerCase() === 'all') return null;
+    const cleanBranch = String(branchName).trim();
+    const current = this.getTermControl();
+    const schedules = { ...(current.branchSchedules || {}) };
+
+    // Remove any case-variant key first
+    for (const k of Object.keys(schedules)) {
+      if (k.trim().toLowerCase() === cleanBranch.toLowerCase()) {
+        delete schedules[k];
+      }
+    }
+
+    const cleanStart = String(startDateStr || '').trim();
+    const totalWeeks = current.totalWeeks || 11;
+    if (cleanStart && cleanStart !== current.startDate) {
+      const computedEnd = (endDateStr && String(endDateStr).trim()) || this.calculateTermEndDate(cleanStart, totalWeeks);
+      schedules[cleanBranch] = {
+        startDate: cleanStart,
+        endDate: computedEnd
+      };
+    }
+
+    const updatedTermsList = Array.isArray(current.termsList)
+      ? current.termsList.map(t => {
+          if (t && (t.name === current.currentTerm || t.status === 'active')) {
+            return { ...t, branchSchedules: schedules };
+          }
+          return t;
+        })
+      : [];
+
+    return this.saveTermControl({
+      branchSchedules: schedules,
+      termsList: updatedTermsList
+    });
+  }
+
+  // Clear all custom branch start dates so every branch follows the default term start date
+  resetAllBranchTermDates() {
+    const current = this.getTermControl();
+    const updatedTermsList = Array.isArray(current.termsList)
+      ? current.termsList.map(t => {
+          if (t && (t.name === current.currentTerm || t.status === 'active')) {
+            return { ...t, branchSchedules: {} };
+          }
+          return t;
+        })
+      : [];
+    return this.saveTermControl({
+      branchSchedules: {},
+      termsList: updatedTermsList
+    });
+  }
+
   saveTermControl(termData) {
     const existing = this.getTermControl();
     const updated = { ...existing, ...termData };
+    if (!updated.branchSchedules || typeof updated.branchSchedules !== 'object') {
+      updated.branchSchedules = {};
+    }
+    // Keep active term in termsList synchronized with startDate, endDate, weeks, and branchSchedules
+    if (Array.isArray(updated.termsList)) {
+      updated.termsList = updated.termsList.map(t => {
+        if (t && (t.name === updated.currentTerm || t.status === 'active')) {
+          return {
+            ...t,
+            name: updated.currentTerm || t.name,
+            startDate: updated.startDate || t.startDate,
+            endDate: updated.endDate || t.endDate,
+            weeks: updated.totalWeeks || t.weeks || 11,
+            branchSchedules: updated.branchSchedules || t.branchSchedules || {}
+          };
+        }
+        return t;
+      });
+    }
     localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, JSON.stringify(updated));
+    if (window.firebaseClient && window.firebaseClient.db) {
+      try {
+        window.firebaseClient.db.ref('term_control').set(updated);
+      } catch (e) { }
+    }
     return updated;
   }
 
@@ -3401,6 +3561,9 @@ class StorageManager {
         current.manualWeekOffset = 0;
         current.currentWeek = this.calculateCurrentWeek(selected.startDate, selected.weeks || 11);
         current.status = 'active';
+        current.branchSchedules = (selected.branchSchedules && typeof selected.branchSchedules === 'object')
+          ? { ...selected.branchSchedules }
+          : {};
         current.termsList = current.termsList.map(t => ({
           ...t,
           status: (t.id === termId || t.name === termId) ? 'active' : 'completed'
