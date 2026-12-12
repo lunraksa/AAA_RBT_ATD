@@ -1595,6 +1595,34 @@ class StorageManager {
           });
         } catch (e) { }
       }
+
+      // 10. Realtime Examinations Sync via Cloud Firestore (keeps create/edit/delete in sync across devices)
+      if (window.firebaseClient.firestore) {
+        try {
+          window.firebaseClient.firestore.collection('exams').onSnapshot((snapshot) => {
+            const remoteExams = [];
+            snapshot.forEach(doc => {
+              const data = doc.data();
+              if (data && !data.deleted) {
+                remoteExams.push({ id: doc.id, ...data });
+              }
+            });
+            remoteExams.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            const curStr = localStorage.getItem(STORAGE_KEYS.EXAMS);
+            const nextStr = JSON.stringify(remoteExams);
+            if (curStr !== nextStr) {
+              try {
+                localStorage.setItem(STORAGE_KEYS.EXAMS, nextStr);
+              } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('exams', remoteExams);
+              }
+            }
+          }, (fErr) => {
+            console.warn('[Storage] Firestore exams listener notice:', fErr.message);
+          });
+        } catch (e) { }
+      }
     }, 300);
   }
 
@@ -3640,37 +3668,22 @@ class StorageManager {
   // Examinations & Assessments Management (Final Exam Only)
   getExams() {
     try {
-      const defaultExams = [
-        {
-          id: 'EXAM-002',
-          name: 'Final Robotics Hardware & Sensor Exam',
-          targetBranch: 'all',
-          targetClass: 'all',
-          date: '2026-10-10',
-          maxScore: 100,
-          type: 'Final Evaluation',
-          grades: {
-            'STU-001': { score: 95, grade: 'A+', remarks: 'Top performance in AI vision model training.' },
-            'STU-002': { score: 90, grade: 'A', remarks: 'Excellent robotic build.' },
-            'STU-003': { score: 85, grade: 'A', remarks: 'Good project presentation.' },
-            'STU-004': { score: 96, grade: 'A+', remarks: 'Outstanding Python code.' }
+      const raw = localStorage.getItem(STORAGE_KEYS.EXAMS);
+      if (raw !== null) {
+        const stored = JSON.parse(raw);
+        if (Array.isArray(stored)) {
+          // Exclude any legacy mid-term exam, and NEVER resurrect deleted exams when the list is empty []
+          const filtered = stored.filter(e => e && e.id !== 'EXAM-001' && !String(e.name || '').toLowerCase().includes('mid-term'));
+          if (filtered.length !== stored.length) {
+            localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(filtered));
+            if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
+              window.firebaseClient.deleteExam('EXAM-001');
+            }
           }
+          return filtered;
         }
-      ];
-
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXAMS));
-      if (stored && Array.isArray(stored)) {
-        // Exclude any mid-term exam so we have final exams only
-        const filtered = stored.filter(e => e.id !== 'EXAM-001' && !e.name.toLowerCase().includes('mid-term'));
-        if (filtered.length !== stored.length) {
-          localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(filtered));
-          if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
-            window.firebaseClient.deleteExam('EXAM-001');
-          }
-        }
-        return filtered.length > 0 ? filtered : defaultExams;
       }
-      return defaultExams;
+      return [];
     } catch (e) {
       return [];
     }
@@ -3678,7 +3691,7 @@ class StorageManager {
 
   saveExam(examData) {
     let exams = this.getExams();
-    const existingIdx = exams.findIndex(e => e.id === examData.id);
+    const existingIdx = exams.findIndex(e => String(e.id) === String(examData.id));
     if (existingIdx >= 0) {
       exams[existingIdx] = { ...exams[existingIdx], ...examData };
     } else {
@@ -3693,11 +3706,12 @@ class StorageManager {
 
   deleteExam(examId) {
     if (!examId) return false;
+    const targetId = String(examId).trim();
     let exams = this.getExams();
-    exams = exams.filter(e => e.id !== examId);
+    exams = exams.filter(e => String(e.id || '').trim() !== targetId);
     localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
     if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
-      window.firebaseClient.deleteExam(examId);
+      window.firebaseClient.deleteExam(targetId);
     }
     return true;
   }

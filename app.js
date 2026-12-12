@@ -4665,6 +4665,8 @@ class AttendanceApp {
       this.renderTermControlTab();
       this.render11WeekMatrix();
       this.renderExamControlTab();
+    } else if (type === 'exams') {
+      this.renderExamControlTab();
     } else if (type === 'adminLogs') {
       this.renderAdminLogsTable();
       this.updateAdminLogsBadge();
@@ -8725,8 +8727,8 @@ class AttendanceApp {
       });
     });
 
-    const passRateStr = totalGradesCount > 0 ? ((passedCount / totalGradesCount) * 100).toFixed(1) + '%' : '96.8%';
-    const highestScoreStr = totalGradesCount > 0 ? `${highestScore} / 100` : '95 / 100';
+    const passRateStr = totalGradesCount > 0 ? ((passedCount / totalGradesCount) * 100).toFixed(1) + '%' : '0%';
+    const highestScoreStr = totalGradesCount > 0 ? `${highestScore} / 100` : '0 / 100';
 
     // Academic Term <select> bar inside Exam Control (with + Create Term option)
     const termSelectBarHtml = `
