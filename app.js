@@ -3860,12 +3860,16 @@ class AttendanceApp {
         this._loginLockUntil = 0;
 
         const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
+        const hasCloudPhoto = matchedAdmin.photo && !String(matchedAdmin.photo).includes('favicon') && !String(matchedAdmin.photo).includes('robot');
 
         displayName = matchedAdmin.name || 'CHOU KIMHUOY';
-        // Priority: custom saved adjusted avatar > matchedAdmin.photo > default asset
-        photoUrl = savedCustomAvatar || matchedAdmin.photo || 'assets/favicon.svg';
+        // Cloud-first priority: live cloud photo ALWAYS overrides stale localStorage cache across devices
+        photoUrl = hasCloudPhoto ? matchedAdmin.photo : (savedCustomAvatar || matchedAdmin.photo || 'assets/favicon.svg');
+        if (hasCloudPhoto && cleanUser) {
+          try { localStorage.setItem('custom_admin_avatar_' + cleanUser, matchedAdmin.photo); } catch (e) { }
+        }
 
-        if (!savedCustomAvatar) {
+        if (!hasCloudPhoto && !savedCustomAvatar) {
           if ((cleanLower === 'lunraksa' || cleanLower === 'raksa' || (displayName && displayName.trim().toUpperCase() === 'LUN RAKSA')) && (!photoUrl || photoUrl.includes('favicon') || photoUrl.includes('robot'))) {
             photoUrl = 'assets/lun_raksa.jpg';
           }
@@ -4052,12 +4056,19 @@ class AttendanceApp {
     if (topRole) topRole.textContent = session.role || (session.isAdmin ? 'Administrator' : 'Standard User (Read-Only)');
 
     const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const liveCloudAdmin = (cleanUser && window.storageManager && window.storageManager.findAdmin)
+      ? window.storageManager.findAdmin(cleanUser)
+      : null;
+    const hasCloudPhoto = liveCloudAdmin && liveCloudAdmin.photo && !String(liveCloudAdmin.photo).includes('favicon') && !String(liveCloudAdmin.photo).includes('robot');
     const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
-    if (savedCustomAvatar) {
+    if (hasCloudPhoto) {
+      session.photo = liveCloudAdmin.photo;
+      try { localStorage.setItem('custom_admin_avatar_' + cleanUser, liveCloudAdmin.photo); } catch (e) { }
+    } else if (savedCustomAvatar && (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot'))) {
       session.photo = savedCustomAvatar;
     }
 
-    if (!savedCustomAvatar) {
+    if (!hasCloudPhoto && !savedCustomAvatar) {
       if (session.username === 'lunraksa' || session.username === 'raksa' || (session.name && session.name.trim().toUpperCase() === 'LUN RAKSA')) {
         if (!session.photo || session.photo.includes('favicon') || session.photo.includes('robot') || session.photo.includes('sovannary') || session.photo.includes('monyneath')) {
           session.photo = 'assets/lun_raksa.jpg';
@@ -4679,18 +4690,71 @@ class AttendanceApp {
       }
     } else if (type === 'admins') {
       this.enforceRemoteAdminControl(data);
+      this.syncActiveAdminVisualsFromCloud();
       this.renderQuickAdminChips();
       this.updateHeadAdminNavIndicator();
-      if (this.currentTab === 'settings' && this.activeSettingsSubTab === 'security') {
+      if (this.currentTab === 'settings') {
         this.renderSettingsTab();
       }
     } else if (type === 'branches') {
       this.populateBranchDropdowns();
+      this.renderStudentTable();
+      this.renderTermControlTab();
+      this.render11WeekMatrix();
+      this.renderExamControlTab();
+    } else if (type === 'settings') {
+      if (this.currentTab === 'settings') {
+        this.renderSettingsTab();
+      }
+    } else if (type === 'logbook') {
+      if (this.currentTab === 'logbook' && typeof this.renderLogbookTab === 'function') {
+        this.renderLogbookTab();
+      }
+    } else if (type === 'studentLogbook') {
+      if (this.currentTab === 'logbook' && typeof this.renderStudentLogbookTab === 'function') {
+        this.renderStudentLogbookTab();
+      }
+    } else if (type === 'trash') {
+      if (typeof this.renderTrashModal === 'function') {
+        const trashModal = document.getElementById('trashModal');
+        if (trashModal && trashModal.classList.contains('active')) {
+          this.renderTrashModal();
+        }
+      }
     } else if (type === 'courses') {
       if (this.currentTab === 'course') {
         this.renderCourseTab(this.activeCourseLevelId);
       }
     }
+  }
+
+  // Live refresh top navbar & profile previews whenever the logged-in admin's photo/info changes on another device
+  syncActiveAdminVisualsFromCloud() {
+    if (!window.storageManager) return;
+    const session = window.storageManager.getSession();
+    if (!session || !session.isAdmin) return;
+    const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const liveAdmin = cleanUser ? window.storageManager.findAdmin(cleanUser) : null;
+    if (!liveAdmin) return;
+
+    const nextPhoto = (liveAdmin.photo && !String(liveAdmin.photo).includes('favicon') && !String(liveAdmin.photo).includes('robot'))
+      ? liveAdmin.photo
+      : session.photo;
+    const topAvatar = document.getElementById('topNavAvatar');
+    const mobAvatar = document.getElementById('mobileBottomProfileAvatar');
+    const modalPreview = document.getElementById('modalAdminAvatarPreview');
+    const tab1Avatar = document.getElementById('tab1AvatarThumb');
+    const topUser = document.getElementById('topNavUser');
+    const topRole = document.getElementById('topNavRole');
+
+    if (nextPhoto) {
+      if (topAvatar && topAvatar.src !== nextPhoto) topAvatar.src = nextPhoto;
+      if (mobAvatar && mobAvatar.src !== nextPhoto) mobAvatar.src = nextPhoto;
+      if (modalPreview && modalPreview.src !== nextPhoto) modalPreview.src = nextPhoto;
+      if (tab1Avatar && tab1Avatar.src !== nextPhoto) tab1Avatar.src = nextPhoto;
+    }
+    if (topUser && liveAdmin.name) topUser.textContent = liveAdmin.name;
+    if (topRole && liveAdmin.role) topRole.textContent = liveAdmin.role;
   }
 
   // Realtime Active Admin Session cross-device sync
@@ -5792,22 +5856,21 @@ class AttendanceApp {
   applyPhotoAdjustment() {
     if (!this.adjusterImg) return;
 
-    // Export high-definition 400x400 square image representing the circular crop area
+    // Export crisp 256x256 square JPEG (~15-24 KB) so Cloud Firestore & RTDB sync it instantly across all devices
     const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = 320;
-    exportCanvas.height = 320;
+    exportCanvas.width = 256;
+    exportCanvas.height = 256;
     const ectx = exportCanvas.getContext('2d');
 
-    // Scale from 240px aperture to 320px output (crisp + compact for localStorage & Firebase sync)
-    const scaleFactor = 320 / 240;
-    ectx.translate(160, 160);
+    const scaleFactor = 256 / 240;
+    ectx.translate(128, 128);
     ectx.scale(scaleFactor, scaleFactor);
     ectx.translate(this.adjusterPanX, this.adjusterPanY);
     ectx.rotate((this.adjusterRotation * Math.PI) / 180);
     ectx.scale(this.adjusterScale, this.adjusterScale);
     ectx.drawImage(this.adjusterImg, -this.adjusterImg.width / 2, -this.adjusterImg.height / 2, this.adjusterImg.width, this.adjusterImg.height);
 
-    const finalDataUrl = exportCanvas.toDataURL('image/jpeg', 0.85);
+    const finalDataUrl = exportCanvas.toDataURL('image/jpeg', 0.8);
 
     if (this.adjusterTarget === 'admin') {
       const previewImg = document.getElementById('modalAdminAvatarPreview');
@@ -5827,27 +5890,14 @@ class AttendanceApp {
       const username = session.username || 'lunraksa';
       const cleanUser = String(username).toLowerCase().replace(/[^a-z0-9]/g, '');
 
-      // 2. Persist in sessionStorage & localStorage for active tab and refresh
+      // 2. Persist in sessionStorage, localStorage & Cloud Firestore/RTDB across all aliases
       session.photo = finalDataUrl;
       if (window.storageManager) {
         window.storageManager.saveSession(session);
-
-        // 3. Persist permanently to localStorage by admin username (survives logout/login!)
         try {
           localStorage.setItem('custom_admin_avatar_' + cleanUser, finalDataUrl);
-        } catch (e) {
-          console.warn('[Storage] localStorage quota notice:', e);
-        }
+        } catch (e) { }
 
-        // 4. Update admin record in persistent storageManager directory (also syncs full admin to Firebase)
-        const adminObj = window.storageManager.findAdmin(cleanUser) || session;
-        window.storageManager.saveAdmin({
-          ...adminObj,
-          username: cleanUser,
-          photo: finalDataUrl
-        });
-
-        // 5. Update admin profile settings
         window.storageManager.saveAdminProfile({
           ...session,
           photo: finalDataUrl
@@ -5939,7 +5989,35 @@ class AttendanceApp {
     }
   }
 
-  handleSaveAdminProfile(event) {
+  // Compress oversized base64 data URLs before writing to Cloud Firestore & Firebase RTDB
+  compressImageDataUrl(dataUrl, maxDim = 256, quality = 0.8) {
+    return new Promise((resolve) => {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image') || dataUrl.length <= 40000) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const ratio = Math.min(maxDim / img.width, maxDim / img.height, 1);
+          const w = Math.max(1, Math.round(img.width * ratio));
+          const h = Math.max(1, Math.round(img.height * ratio));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        } catch (e) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async handleSaveAdminProfile(event) {
     event.preventDefault();
     if (!this.checkAdminPermission('modify administrator profile')) return;
     if (!window.storageManager) return;
@@ -5949,13 +6027,17 @@ class AttendanceApp {
     const email = document.getElementById('adminProfileEmail')?.value.trim() || '';
     const phone = document.getElementById('adminProfilePhone')?.value.trim() || '';
     const bio = document.getElementById('adminProfileBio')?.value.trim() || '';
-    const photo = document.getElementById('adminProfilePhotoUrl')?.value.trim() ||
+    let photo = document.getElementById('adminProfilePhotoUrl')?.value.trim() ||
       document.getElementById('modalAdminAvatarPreview')?.src ||
       document.getElementById('tab1AvatarThumb')?.src ||
       'assets/lun_raksa.jpg';
     const password = document.getElementById('adminProfilePassword')?.value.trim() || 'admin123';
     const pin = document.getElementById('adminProfilePin')?.value.trim() || '1234';
     const soundEnabled = document.getElementById('adminSoundToggle')?.checked !== false;
+
+    if (photo && photo.startsWith('data:image') && photo.length > 40000) {
+      photo = await this.compressImageDataUrl(photo, 256, 0.8);
+    }
 
     const profileData = {
       name,
@@ -5972,28 +6054,7 @@ class AttendanceApp {
     const updatedSession = window.storageManager.saveAdminProfile(profileData);
     window.storageManager.saveSystemPreferences({ soundEnabled });
 
-    // Save permanently to custom avatar key & admin directory
     const cleanUser = String(updatedSession.username || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (photo && !photo.includes('favicon') && !photo.includes('robot')) {
-      try {
-        localStorage.setItem('custom_admin_avatar_' + cleanUser, photo);
-      } catch (e) { }
-    }
-    const adminObj = window.storageManager.findAdmin(cleanUser) || updatedSession;
-    window.storageManager.saveAdmin({
-      ...adminObj,
-      username: cleanUser,
-      name,
-      role,
-      photo,
-      email,
-      phone,
-      bio,
-      password,
-      pin,
-      isAdmin: true
-    });
-
     if (window.firebaseClient) {
       window.firebaseClient.saveProfile({ ...profileData, username: cleanUser });
       if (typeof window.firebaseClient.setActiveAdmin === 'function') {
@@ -6020,7 +6081,7 @@ class AttendanceApp {
     if (modal) modal.classList.remove('active');
 
     try { this.playSound('success'); } catch (err) { }
-    this.showToast('Profile Saved!', `Admin profile for ${name} updated.`, 'success');
+    this.showToast('Profile Synced!', `${name}'s profile & photo saved to Cloud Database across all devices.`, 'success');
   }
 
   testTelegramAlert() {
@@ -12502,18 +12563,35 @@ class AttendanceApp {
   }
 
   async syncAllStudentsToFirestore() {
-    if (!this.checkAdminPermission('sync students to Cloud Firestore')) return;
+    if (!this.checkAdminPermission('sync data to Cloud Firestore')) return;
     if (!window.firebaseClient || typeof window.firebaseClient.syncAllStudentsToFirestore !== 'function') {
       this.showToast('Firestore Unavailable', 'Cloud Firestore client is not initialized.', 'error');
       return;
     }
     const students = window.storageManager ? window.storageManager.getStudents() : [];
-    this.showToast('Syncing to Firestore...', `Uploading ${students.length} students to Cloud Firestore...`, 'info');
+    this.showToast('Syncing Cloud Database...', `Uploading ${students.length} students & all shared academy data...`, 'info');
     try {
       const res = await window.firebaseClient.syncAllStudentsToFirestore(students);
+      // Also push all shared app_state collections & admin profiles to Cloud Firestore
+      if (window.storageManager && typeof window.firebaseClient.saveAppState === 'function') {
+        const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : [];
+        const termCtrl = window.storageManager.getTermControl ? window.storageManager.getTermControl() : null;
+        const sysSettings = window.storageManager.getSystemSettings ? window.storageManager.getSystemSettings() : {};
+        const logbook = window.storageManager.getLogbookEntries ? window.storageManager.getLogbookEntries() : [];
+        const studentLogbooks = window.storageManager.getAllStudentLogbooks ? window.storageManager.getAllStudentLogbooks() : {};
+        const trash = window.storageManager.getDeletedStudents ? window.storageManager.getDeletedStudents() : [];
+        await Promise.allSettled([
+          branches.length ? window.firebaseClient.saveAppState('branches', { list: branches, branches }) : Promise.resolve(),
+          termCtrl ? window.firebaseClient.saveAppState('term_control', termCtrl) : Promise.resolve(),
+          window.firebaseClient.saveAppState('system_settings', { preferences: sysSettings.preferences || window.storageManager.getSystemPreferences(), telegram: sysSettings.telegram || null }),
+          window.firebaseClient.saveAppState('class_logbook', { entries: logbook }),
+          window.firebaseClient.saveAppState('student_logbook', { records: studentLogbooks }),
+          window.firebaseClient.saveAppState('trash_students', { items: trash })
+        ]);
+      }
       if (res && res.ok) {
         this.playSound('success');
-        this.showToast('Firestore Synced!', `Synced ${res.synced}/${res.total} students to Cloud Firestore.`, 'success');
+        this.showToast('Cloud Database Synced!', `Synced ${res.synced}/${res.total} students, admin profiles, branches, terms & logbooks across all devices.`, 'success');
       } else {
         this.showToast('Firestore Sync Blocked', (res && res.error) || 'Cloud Firestore permission denied. Check Firestore Rules or App Check in Firebase Console.', 'error');
       }

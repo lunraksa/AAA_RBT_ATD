@@ -415,9 +415,13 @@ class StorageManager {
         (cleanName && (n === cleanName || u === cleanName || n.includes(cleanName) || cleanName.includes(n)));
     }) || null;
 
-    let photo = savedCustomAvatar || session.photo || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
+    // Cloud-first resolution: live cloud admin directory (matchedAdmin) ALWAYS wins over stale localStorage caches
+    const cloudPhoto = (matchedAdmin && matchedAdmin.photo && !matchedAdmin.photo.includes('favicon') && !matchedAdmin.photo.includes('robot'))
+      ? matchedAdmin.photo
+      : '';
+    let photo = cloudPhoto || session.photo || savedCustomAvatar || (matchedAdmin && matchedAdmin.photo) || adminConfig.photo;
     if (typeof photo !== 'string') photo = (photo && typeof photo.url === 'string') ? photo.url : '';
-    if (!savedCustomAvatar) {
+    if (!cloudPhoto && !savedCustomAvatar) {
       if ((cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName === 'lun raksa' || cleanName === 'lunraksa' || (!cleanUser && !cleanName)) && (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath'))) {
         photo = 'assets/lun_raksa.jpg';
       }
@@ -470,13 +474,13 @@ class StorageManager {
 
     return {
       name: mappedName,
-      role: session.role || (matchedAdmin && matchedAdmin.role) || adminConfig.role || 'Head Administrator',
+      role: (matchedAdmin && matchedAdmin.role) || session.role || adminConfig.role || 'Head Administrator',
       photo: photo || (matchedAdmin && matchedAdmin.photo) || 'assets/lun_raksa.jpg',
-      email: session.email || (matchedAdmin && matchedAdmin.email) || adminConfig.email || 'raksa.lun@robotics.edu',
-      phone: session.phone || (matchedAdmin && matchedAdmin.phone) || adminConfig.phone || '+855 12 888 999',
-      bio: session.bio || (matchedAdmin && matchedAdmin.bio) || adminConfig.bio || 'Robotics & AI Department Head',
-      password: session.password || (matchedAdmin && matchedAdmin.password) || adminConfig.password || 'admin123',
-      pin: session.pin || (matchedAdmin && matchedAdmin.pin) || adminConfig.pin || '1234',
+      email: (matchedAdmin && matchedAdmin.email) || session.email || adminConfig.email || 'raksa.lun@robotics.edu',
+      phone: (matchedAdmin && matchedAdmin.phone) || session.phone || adminConfig.phone || '+855 12 888 999',
+      bio: (matchedAdmin && matchedAdmin.bio) || session.bio || adminConfig.bio || 'Robotics & AI Department Head',
+      password: (matchedAdmin && matchedAdmin.password) || session.password || adminConfig.password || 'admin123',
+      pin: (matchedAdmin && matchedAdmin.pin) || session.pin || adminConfig.pin || '1234',
       isAdmin: session.isAdmin !== undefined ? session.isAdmin : true
     };
   }
@@ -548,7 +552,7 @@ class StorageManager {
     settings.adminProfile = { ...profileData, photo: finalPhoto };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
 
-    // Also update this admin in the persistent administrators directory
+    // Also update this admin in the persistent administrators directory (synced across all aliases & cloud DB)
     if (cleanUser) {
       const adminObj = this.findAdmin(cleanUser) || updatedSession;
       this.saveAdmin({
@@ -563,7 +567,7 @@ class StorageManager {
         password: updatedSession.password,
         pin: updatedSession.pin,
         isAdmin: true
-      });
+      }, { isProfileUpdate: true });
     }
 
     return updatedSession;
@@ -623,6 +627,12 @@ class StorageManager {
     let settings = this.getSystemSettings();
     settings.preferences = { ...this.getSystemPreferences(), ...prefs };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('system_settings', {
+        preferences: settings.preferences,
+        telegram: settings.telegram || null
+      });
+    }
     return settings.preferences;
   }
 
@@ -761,7 +771,8 @@ class StorageManager {
             const defaultEntry = map.get(a.username) || {};
             const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
             const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
-            let photo = customPhoto || a.photo;
+            const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
+            let photo = hasCloudPhoto ? a.photo : (customPhoto || a.photo);
             if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
               photo = defaultEntry.photo;
             }
@@ -789,6 +800,7 @@ class StorageManager {
       const list = Array.from(map.values()).map(a => {
         const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
         const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
+        const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
         const isHead = this.isHeadAdmin(a);
         return {
           ...a,
@@ -797,7 +809,7 @@ class StorageManager {
           isHeadAdmin: isHead,
           disabled: isHead ? false : !!a.disabled,
           deleted: isHead ? false : !!a.deleted,
-          photo: customPhoto || a.photo || 'assets/favicon.svg'
+          photo: hasCloudPhoto ? a.photo : (customPhoto || a.photo || 'assets/favicon.svg')
         };
       });
       return includeDeleted ? list : list.filter(a => !a.deleted);
@@ -975,10 +987,9 @@ class StorageManager {
       const em = String(a.email || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (u === clean || n === clean || (em && (em === clean || clean.includes(em)))) {
         const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
-        if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
-          return { ...a, photo: customPhoto || a.photo, password: profile.password || a.password || 'admin123', pin: profile.pin || a.pin || '1234' };
-        }
-        return { ...a, photo: customPhoto || a.photo, password: a.password || 'admin123', pin: a.pin || '1234' };
+        const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
+        const resolvedPhoto = hasCloudPhoto ? a.photo : (customPhoto || a.photo);
+        return { ...a, photo: resolvedPhoto, password: a.password || 'admin123', pin: a.pin || '1234' };
       }
     }
 
@@ -1023,22 +1034,21 @@ class StorageManager {
     }
 
     if (found) {
-      const n = String(found.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const u = String(found.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
-      if (profile && profile.name && (profile.name.toLowerCase().replace(/[^a-z0-9]/g, '') === n || profile.username === u)) {
-        return { ...found, photo: customPhoto || found.photo, password: profile.password || found.password || 'admin123', pin: profile.pin || found.pin || '1234' };
-      }
-      return { ...found, photo: customPhoto || found.photo, password: found.password || 'admin123', pin: found.pin || '1234' };
+      const hasCloudPhoto = found.photo && !String(found.photo).includes('favicon') && !String(found.photo).includes('robot');
+      const resolvedPhoto = hasCloudPhoto ? found.photo : (customPhoto || found.photo);
+      return { ...found, photo: resolvedPhoto, password: found.password || 'admin123', pin: found.pin || '1234' };
     }
 
     return null;
   }
 
-  saveAdmin(adminData) {
+  saveAdmin(adminData, options = {}) {
     if (!adminData) return null;
     const cleanUsername = String(adminData.username || adminData.name).toLowerCase().replace(/[^a-z0-9]/g, '');
     const isHead = this.isHeadAdmin({ username: cleanUsername, name: adminData.name });
+    const nowTs = Date.now();
     const formatted = {
       username: cleanUsername,
       name: String(adminData.name || 'Administrator').toUpperCase(),
@@ -1055,21 +1065,34 @@ class StorageManager {
       deleted: false,
       forceLogoutAt: adminData.forceLogoutAt || 0,
       createdAt: adminData.createdAt || new Date().toISOString(),
-      updatedAt: Date.now()
+      updatedAt: nowTs
     };
 
     const admins = this.getAdmins({ includeDeleted: true });
-    const idx = admins.findIndex(a => a.username === cleanUsername);
-    if (idx >= 0) {
-      admins[idx] = { ...admins[idx], ...formatted };
-    } else {
-      admins.push(formatted);
-    }
-    localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(admins));
+    // Keep all alias keys (e.g. runsokheng + sokheng, leab + bleab) synced with the exact same photo & profile!
+    const aliases = this.getAdminAliasUsernames(cleanUsername);
+    const targetKeys = Array.from(new Set([cleanUsername, ...aliases]));
 
-    if (window.firebaseClient) {
-      window.firebaseClient.saveAdminAccount(formatted);
-    }
+    targetKeys.forEach((key, idx) => {
+      const entry = { ...formatted, username: key };
+      const existingIdx = admins.findIndex(a => String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key);
+      if (existingIdx >= 0) {
+        admins[existingIdx] = { ...admins[existingIdx], ...entry };
+      } else if (key === cleanUsername) {
+        admins.push(entry);
+      }
+      if (entry.photo && !entry.photo.includes('favicon') && !entry.photo.includes('robot')) {
+        try { localStorage.setItem('custom_admin_avatar_' + key, entry.photo); } catch (e) { }
+      }
+      if (window.firebaseClient && (existingIdx >= 0 || key === cleanUsername)) {
+        window.firebaseClient.saveAdminAccount(entry, {
+          ...options,
+          silentAudit: idx > 0 || !!options.silentAudit
+        });
+      }
+    });
+
+    this.persistAdminsCache(admins);
     return formatted;
   }
 
@@ -1454,10 +1477,14 @@ class StorageManager {
         }
       });
 
-      // 4. Realtime Admin Profile Preferences Sync
+      // 4. Realtime Admin Profile Preferences Sync (only apply if it matches the currently signed-in admin!)
       window.firebaseClient.onProfileChange(profile => {
-        if (profile) {
-          localStorage.setItem('admin_profile_preferences', JSON.stringify(profile));
+        if (!profile) return;
+        const curSession = this.getSession();
+        const curU = String((curSession && curSession.username) || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const profU = String(profile.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (curU && profU && curU === profU) {
+          try { localStorage.setItem('admin_profile_preferences', JSON.stringify(profile)); } catch (e) { }
           if (window.app && typeof window.app.loadAdminProfile === 'function') {
             window.app.loadAdminProfile();
           }
@@ -1555,7 +1582,45 @@ class StorageManager {
             ...a,
             name: KNOWN_ADMIN_NAMES[a.username] || (a.name ? a.name.toUpperCase() : 'ADMINISTRATOR')
           }));
+          // Refresh per-admin local avatar cache from authoritative cloud photo so stale old images are overwritten
+          mergedList.forEach(a => {
+            const cleanU = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cleanU && a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot')) {
+              try {
+                localStorage.setItem('custom_admin_avatar_' + cleanU, a.photo);
+              } catch (e) { }
+            }
+          });
           this.persistAdminsCache(mergedList);
+
+          // If the currently signed-in admin was updated on another device, sync their live session immediately!
+          const curSession = this.getSession();
+          if (curSession && curSession.isAdmin) {
+            const curU = String(curSession.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const curN = String(curSession.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const liveSelf = mergedList.find(a => {
+              const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+              const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+              return (curU && u === curU) || (curN && n === curN);
+            });
+            if (liveSelf && !liveSelf.deleted && !liveSelf.disabled) {
+              const nextPhoto = (liveSelf.photo && !liveSelf.photo.includes('favicon') && !liveSelf.photo.includes('robot'))
+                ? liveSelf.photo
+                : curSession.photo;
+              if (nextPhoto !== curSession.photo || liveSelf.name !== curSession.name || liveSelf.role !== curSession.role || liveSelf.email !== curSession.email || liveSelf.phone !== curSession.phone || liveSelf.bio !== curSession.bio) {
+                this.saveSession({
+                  ...curSession,
+                  name: liveSelf.name || curSession.name,
+                  role: liveSelf.role || curSession.role,
+                  photo: nextPhoto,
+                  email: liveSelf.email || curSession.email,
+                  phone: liveSelf.phone || curSession.phone,
+                  bio: liveSelf.bio || curSession.bio
+                });
+              }
+            }
+          }
+
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
             window.app.onRealtimeSync('admins', mergedList);
           }
@@ -1622,6 +1687,92 @@ class StorageManager {
             console.warn('[Storage] Firestore exams listener notice:', fErr.message);
           });
         } catch (e) { }
+      }
+
+      // 11. Unified Cloud Firestore app_state Realtime Sync (Branches, Term Control, Settings, Logbooks, Trash)
+      if (typeof window.firebaseClient.onAppStateChange === 'function') {
+        window.firebaseClient.onAppStateChange((stateMap) => {
+          if (!stateMap || typeof stateMap !== 'object') return;
+
+          // A. Branches
+          if (stateMap.branches && Array.isArray(stateMap.branches.list)) {
+            const mergedBranches = Array.from(new Set([...DEFAULT_BRANCHES, ...stateMap.branches.list]));
+            const cur = localStorage.getItem(STORAGE_KEYS.BRANCHES) || '';
+            const next = JSON.stringify(mergedBranches);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.BRANCHES, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('branches', mergedBranches);
+              }
+            }
+          }
+
+          // B. Term Control & Per-Branch Term Start Dates
+          if (stateMap.term_control && stateMap.term_control.startDate) {
+            const cur = localStorage.getItem(STORAGE_KEYS.TERM_CONTROL) || '';
+            const next = JSON.stringify(stateMap.term_control);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('termControl', stateMap.term_control);
+              }
+            }
+          }
+
+          // C. System Settings & Telegram Config
+          if (stateMap.system_settings && typeof stateMap.system_settings === 'object') {
+            const localSettings = this.getSystemSettings();
+            const nextSettings = {
+              ...localSettings,
+              ...(stateMap.system_settings.preferences ? { preferences: stateMap.system_settings.preferences } : {}),
+              ...(stateMap.system_settings.telegram ? { telegram: stateMap.system_settings.telegram } : {})
+            };
+            const cur = localStorage.getItem(STORAGE_KEYS.SETTINGS) || '';
+            const next = JSON.stringify(nextSettings);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.SETTINGS, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('settings', nextSettings);
+              }
+            }
+          }
+
+          // D. Class Logbook Entries
+          if (stateMap.class_logbook && Array.isArray(stateMap.class_logbook.entries)) {
+            const cur = localStorage.getItem(STORAGE_KEYS.LOGBOOK) || '';
+            const next = JSON.stringify(stateMap.class_logbook.entries);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.LOGBOOK, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('logbook', stateMap.class_logbook.entries);
+              }
+            }
+          }
+
+          // E. Individual Student Learning Logbooks
+          if (stateMap.student_logbook && stateMap.student_logbook.records && typeof stateMap.student_logbook.records === 'object') {
+            const cur = localStorage.getItem(STORAGE_KEYS.STUDENT_LOGBOOK) || '';
+            const next = JSON.stringify(stateMap.student_logbook.records);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('studentLogbook', stateMap.student_logbook.records);
+              }
+            }
+          }
+
+          // F. Deleted Students Trash Bin
+          if (stateMap.trash_students && Array.isArray(stateMap.trash_students.items)) {
+            const cur = localStorage.getItem(STORAGE_KEYS.TRASH) || '';
+            const next = JSON.stringify(stateMap.trash_students.items);
+            if (cur !== next) {
+              try { localStorage.setItem(STORAGE_KEYS.TRASH, next); } catch (e) { }
+              if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                window.app.onRealtimeSync('trash', stateMap.trash_students.items);
+              }
+            }
+          }
+        });
       }
     }, 300);
   }
@@ -1851,6 +2002,9 @@ class StorageManager {
       try {
         localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(filteredTrash));
       } catch (e) { }
+      if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+        window.firebaseClient.saveAppState('trash_students', { items: filteredTrash });
+      }
     }
 
     const students = allStudents.filter(s => String(s.id).trim().toUpperCase() !== cleanTargetId);
@@ -1877,6 +2031,9 @@ class StorageManager {
 
     const [restored] = trash.splice(targetIndex, 1);
     localStorage.setItem(STORAGE_KEYS.TRASH, JSON.stringify(trash));
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('trash_students', { items: trash });
+    }
 
     delete restored.deletedAt;
 
@@ -1918,6 +2075,9 @@ class StorageManager {
 
   clearTrash() {
     localStorage.removeItem(STORAGE_KEYS.TRASH);
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('trash_students', { items: [] });
+    }
   }
 
   // Get Attendance Logs
@@ -3295,6 +3455,12 @@ class StorageManager {
       }
       settings.telegram = telegramSettings;
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+      if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+        window.firebaseClient.saveAppState('system_settings', {
+          preferences: settings.preferences || this.getSystemPreferences(),
+          telegram: settings.telegram
+        });
+      }
       return { success: true };
     } catch (e) {
       console.error('Error saving Telegram settings:', e);
@@ -3613,6 +3779,9 @@ class StorageManager {
       });
     }
     localStorage.setItem(STORAGE_KEYS.TERM_CONTROL, JSON.stringify(updated));
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('term_control', updated);
+    }
     if (window.firebaseClient && window.firebaseClient.db) {
       try {
         window.firebaseClient.db.ref('term_control').set(updated);
@@ -3988,7 +4157,10 @@ class StorageManager {
       console.error('[Storage] Error saving logbook to localStorage:', e);
     }
 
-    // 1. Sync to Backend REST API
+    // 1. Sync to Cloud Firestore (primary persistent multi-device database) + REST API
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('class_logbook', { entries });
+    }
     fetch('/api/logbook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -4081,7 +4253,10 @@ class StorageManager {
       console.error('[Storage] Error saving student logbook to localStorage:', e);
     }
 
-    // Background REST API sync
+    // Sync to Cloud Firestore (primary persistent multi-device database) + REST API
+    if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
+      window.firebaseClient.saveAppState('student_logbook', { records: data });
+    }
     fetch('/api/student-logbook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

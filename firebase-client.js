@@ -17,9 +17,12 @@ class FirebaseClient {
       activeAdmin: [],
       adminPresence: [],
       admins: [],
-      courses: []
+      courses: [],
+      appState: []
     };
     this._lastData = {};
+    this._rtdbAdminsMap = {};
+    this._fsAdminsMap = {};
     this._presenceHeartbeat = null;
     this._activePresenceKey = null;
     this._activePresenceSession = null;
@@ -202,14 +205,75 @@ class FirebaseClient {
       this.notifyListeners('adminPresence', sessionsMap);
     }, (err) => console.warn('[FirebaseClient] Admin presence listener error:', err));
 
-    // 7. Registered Administrators Realtime Directory Listener
+    // 7. Registered Administrators Realtime Directory Listener (RTDB + Cloud Firestore merged by newest updatedAt)
+    const emitMergedAdmins = () => {
+      const merged = new Map();
+      const ingest = (mapObj) => {
+        if (!mapObj || typeof mapObj !== 'object') return;
+        Object.entries(mapObj).forEach(([k, v]) => {
+          if (!v || typeof v !== 'object') return;
+          const cleanU = String(v.username || k).toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!cleanU) return;
+          const prev = merged.get(cleanU);
+          const prevTs = Number((prev && prev.updatedAt) || 0);
+          const nextTs = Number(v.updatedAt || 0);
+          if (!prev || nextTs >= prevTs) {
+            merged.set(cleanU, { ...(prev || {}), ...v, username: cleanU });
+          }
+        });
+      };
+      ingest(this._rtdbAdminsMap);
+      ingest(this._fsAdminsMap);
+      const adminsList = Array.from(merged.values());
+      if (adminsList.length > 0) {
+        console.log(`[FirebaseClient] Unified Cloud Admins Sync: ${adminsList.length} admins.`);
+        this.notifyListeners('admins', adminsList);
+      }
+    };
+
     const adminsRef = this.db.ref('admins');
     adminsRef.on('value', (snapshot) => {
       const data = snapshot.val();
-      const adminsList = data ? Object.values(data) : [];
-      console.log(`[FirebaseClient] Realtime Admins Directory Sync: ${adminsList.length} admins.`);
-      this.notifyListeners('admins', adminsList);
+      this._rtdbAdminsMap = (data && typeof data === 'object') ? data : {};
+      emitMergedAdmins();
     }, (err) => console.warn('[FirebaseClient] Admins directory listener error:', err));
+
+    if (this.firestore) {
+      try {
+        this.firestore.collection('admins').onSnapshot((snapshot) => {
+          const fsMap = {};
+          snapshot.forEach(doc => {
+            const d = doc.data();
+            if (d && typeof d === 'object') {
+              fsMap[doc.id] = { username: doc.id, ...d };
+            }
+          });
+          this._fsAdminsMap = fsMap;
+          emitMergedAdmins();
+        }, (fErr) => {
+          console.warn('[FirebaseClient] Firestore admins onSnapshot notice:', fErr.message);
+        });
+      } catch (err) { }
+
+      // 7b. Unified Cloud App State Realtime Listener (branches, term_control, system_settings, logbooks, trash)
+      try {
+        this.firestore.collection('app_state').onSnapshot((snapshot) => {
+          const stateMap = {};
+          snapshot.forEach(doc => {
+            const d = doc.data();
+            if (d && typeof d === 'object') {
+              stateMap[doc.id] = d;
+            }
+          });
+          if (Object.keys(stateMap).length > 0) {
+            console.log(`[FirebaseClient] Cloud Firestore app_state Sync: ${Object.keys(stateMap).join(', ')}`);
+            this.notifyListeners('appState', stateMap);
+          }
+        }, (fErr) => {
+          console.warn('[FirebaseClient] Firestore app_state onSnapshot notice:', fErr.message);
+        });
+      } catch (err) { }
+    }
 
     // 8. Courses & Curriculum Multi-Device Realtime Listener
     // A. Realtime Listener on Cloud Firestore (Primary, unrestricted)
@@ -319,7 +383,41 @@ class FirebaseClient {
   }
 
   onCoursesChange(cb) {
-    if (typeof cb === 'function') this.listeners.courses.push(cb);
+    if (typeof cb === 'function') {
+      this.listeners.courses.push(cb);
+      if (this._lastData && this._lastData.courses) {
+        try { cb(this._lastData.courses); } catch (e) { }
+      }
+    }
+  }
+
+  onAppStateChange(cb) {
+    if (typeof cb === 'function') {
+      this.listeners.appState.push(cb);
+      if (this._lastData && this._lastData.appState) {
+        try { cb(this._lastData.appState); } catch (e) { }
+      }
+    }
+  }
+
+  // Save any shared application state document directly to Cloud Firestore (accessible on all devices)
+  async saveAppState(docId, dataObj) {
+    if (!docId || !dataObj || typeof dataObj !== 'object') return false;
+    const cleanId = String(docId).trim();
+    const payload = {
+      ...this.sanitizePayload(dataObj),
+      updatedAt: Date.now()
+    };
+    if (this.firestore) {
+      try {
+        await this.firestore.collection('app_state').doc(cleanId).set(payload, { merge: false });
+        console.log(`[FirebaseClient] Synced app_state/${cleanId} to Cloud Firestore.`);
+        return true;
+      } catch (fErr) {
+        console.warn(`[FirebaseClient] saveAppState(${cleanId}) error:`, fErr.message);
+      }
+    }
+    return false;
   }
 
   notifyListeners(type, data) {
@@ -1188,8 +1286,8 @@ class FirebaseClient {
     return true;
   }
 
-  // Save / Register a new administrator account (RTDB + Firestore)
-  async saveAdminAccount(adminData) {
+  // Save / Register or Update an administrator account (RTDB + Cloud Firestore)
+  async saveAdminAccount(adminData, options = {}) {
     if (!adminData) return false;
     try {
       const cleanKey = String(adminData.username || adminData.name).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1209,22 +1307,31 @@ class FirebaseClient {
       if (this.db) {
         try {
           await this.db.ref('admins/' + cleanKey).set(payload);
-          console.log(`[FirebaseClient] Admin account ${adminData.name} saved to Firebase RTDB.`);
-        } catch (err) { }
+          console.log(`[FirebaseClient] Admin account ${adminData.name} (${cleanKey}) saved to Firebase RTDB.`);
+        } catch (err) {
+          console.warn(`[FirebaseClient] RTDB saveAdminAccount(${cleanKey}) notice:`, err.message);
+        }
       }
 
       if (this.firestore) {
         try {
           await this.firestore.collection('admins').doc(cleanKey).set(payload, { merge: true });
-          console.log(`[FirebaseClient] Admin account ${adminData.name} synced to Cloud Firestore.`);
-        } catch (fErr) { }
+          console.log(`[FirebaseClient] Admin account ${adminData.name} (${cleanKey}) synced to Cloud Firestore.`);
+        } catch (fErr) {
+          console.warn(`[FirebaseClient] Firestore saveAdminAccount(${cleanKey}) notice:`, fErr.message);
+        }
       }
 
-      await this.logAdminActivity(
-        'ADMIN_CREATED',
-        `New administrator account created for "${adminData.name}" (${adminData.role || 'Administrator'}).`,
-        { adminName: adminData.name, adminRole: adminData.role }
-      );
+      if (!options.silentAudit) {
+        const isUpdate = !!options.isProfileUpdate;
+        await this.logAdminActivity(
+          isUpdate ? 'ADMIN_PROFILE_UPDATED' : 'ADMIN_CREATED',
+          isUpdate
+            ? `Administrator "${adminData.name}" updated their profile/photo (synced across all devices).`
+            : `New administrator account created for "${adminData.name}" (${adminData.role || 'Administrator'}).`,
+          { adminName: adminData.name, adminRole: adminData.role, username: cleanKey }
+        );
+      }
       return true;
     } catch (err) {
       console.error('[FirebaseClient] saveAdminAccount error:', err);
@@ -1232,26 +1339,27 @@ class FirebaseClient {
     }
   }
 
-  // Save Branch list (RTDB + Firestore)
+  // Save Branch list (Cloud Firestore app_state/branches + legacy paths)
   async saveBranches(branchesList) {
     if (!Array.isArray(branchesList)) return false;
     const payload = {
+      list: branchesList,
       branches: branchesList,
       updatedAt: Date.now()
     };
 
-    if (this.db) {
-      try {
-        await this.db.ref('branches').set(branchesList);
-        console.log('[FirebaseClient] Branches saved to Firebase RTDB.');
-      } catch (err) { }
-    }
-
     if (this.firestore) {
       try {
+        await this.firestore.collection('app_state').doc('branches').set(payload, { merge: false });
         await this.firestore.collection('branches').doc('list').set(payload, { merge: true });
         console.log('[FirebaseClient] Branches synced to Cloud Firestore.');
       } catch (fErr) { }
+    }
+
+    if (this.db) {
+      try {
+        await this.db.ref('branches').set(branchesList);
+      } catch (err) { }
     }
     return true;
   }
