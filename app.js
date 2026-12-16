@@ -4822,6 +4822,7 @@ class AttendanceApp {
       this.render11WeekMatrix();
       this.renderExamControlTab();
     } else if (type === 'settings') {
+      this.applySystemPreferences();
       if (this.currentTab === 'settings') {
         this.renderSettingsTab();
       }
@@ -11593,9 +11594,9 @@ class AttendanceApp {
       const weekendOnly = prefs.weekendOnlyCheckin !== false;
       if (prefs.enforceCheckinHours === true && window.storageManager.formatTime12h) {
         const rangeStr = `${window.storageManager.formatTime12h(prefs.checkinStartTime || '08:30')} – ${window.storageManager.formatTime12h(prefs.checkinEndTime || '17:00')}`;
-        hoursBadge.textContent = weekendOnly ? `Sat & Sun: ${rangeStr}` : `Check-in Hours: ${rangeStr}`;
+        hoursBadge.textContent = weekendOnly ? `Sat & Sun: ${rangeStr}` : `All Days (Mon–Sun): ${rangeStr}`;
       } else {
-        hoursBadge.textContent = weekendOnly ? 'Sat & Sun: Open 24 Hours' : 'Open 24 Hours (All Days)';
+        hoursBadge.textContent = weekendOnly ? 'Sat & Sun: Open 24 Hours' : 'All Days (Mon–Sun): Open 24h';
       }
     }
 
@@ -11761,21 +11762,28 @@ class AttendanceApp {
             </div>
 
             <div class="st-card-body" style="display:flex; flex-direction:column; gap:0.85rem;">
-              <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+              <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <span class="st-row-icon st-icon-alldays" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+                </span>
                 <div class="st-row-text">
-                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Weekend-Only Check-In (Sat &amp; Sun · 24h)</div>
-                  <div style="font-size:0.73rem; color:#64748b;">Check-in stays open 24 hours on Saturday &amp; Sunday (turn OFF for weekdays too)</div>
+                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Allow Check-In All Days (Mon – Sun)</div>
+                  <div style="font-size:0.73rem; color:#64748b;">${prefs.weekendOnlyCheckin === false ? 'ON: Students can check in every day (Monday – Sunday)' : 'OFF: Students can check in on Saturday & Sunday only'}</div>
                 </div>
-                <input type="checkbox" class="st-checkbox" id="settingsWeekendOnlyToggle" ${prefs.weekendOnlyCheckin !== false ? 'checked' : ''}
+                <input type="checkbox" class="st-switch-input" id="settingsAllDaysCheckinToggle" ${prefs.weekendOnlyCheckin === false ? 'checked' : ''}
+                  onchange="app.toggleAllDaysCheckin(this.checked)"
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
-              <label class="st-check-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+              <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
+                <span class="st-row-icon st-icon-campus" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                </span>
                 <div class="st-row-text">
-                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Restrict to Specific Hours (Disable for 24h)</div>
-                  <div style="font-size:0.73rem; color:#64748b;">OFF = 24-hour check-in all day. Turn ON only to lock check-in outside the time window below</div>
+                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Restrict to Specific Hours</div>
+                  <div style="font-size:0.73rem; color:#64748b;">OFF = 24-hour check-in. Turn ON to lock check-in outside the time window below</div>
                 </div>
-                <input type="checkbox" class="st-checkbox" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours === true ? 'checked' : ''}
+                <input type="checkbox" class="st-switch-input" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours === true ? 'checked' : ''}
                   style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
               </label>
 
@@ -12410,10 +12418,34 @@ class AttendanceApp {
     `;
   }
 
+  toggleAllDaysCheckin(isAllDaysOpen) {
+    if (!this.checkAdminPermission('change check-in days')) {
+      this.renderSettingsTab();
+      return;
+    }
+    if (!window.storageManager) return;
+    const allowAllDays = !!isAllDaysOpen;
+    window.storageManager.saveSystemPreferences({
+      weekendOnlyCheckin: !allowAllDays,
+      weekend24hMigrated: true
+    });
+    this.applySystemPreferences();
+    this.renderSettingsTab();
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast(
+      allowAllDays ? 'All-Days Check-In Opened' : 'Weekend-Only Check-In Active',
+      allowAllDays
+        ? 'Students can now check in every day (Monday – Sunday) across all devices.'
+        : 'Students can now check in on Saturday & Sunday only across all devices.',
+      'success'
+    );
+  }
+
   saveAttendanceSettings() {
     if (!this.checkAdminPermission('update attendance rules')) return;
     if (!window.storageManager) return;
-    const weekendOnly = document.getElementById('settingsWeekendOnlyToggle')?.checked !== false;
+    const allDaysToggle = document.getElementById('settingsAllDaysCheckinToggle');
+    const weekendOnly = allDaysToggle ? !allDaysToggle.checked : true;
     const enforceHours = document.getElementById('settingsEnforceHoursToggle')?.checked === true;
     const startTime = document.getElementById('settingsCheckinStart')?.value || '00:00';
     const endTime = document.getElementById('settingsCheckinEnd')?.value || '23:59';

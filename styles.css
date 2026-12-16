@@ -14924,3 +14924,8 @@ body {
 .rs-otn-item b {
   color: #b45309;
 }
+
+.st-icon-alldays {
+  background: #e0e7ff !important;
+  color: #3730a3 !important;
+}
