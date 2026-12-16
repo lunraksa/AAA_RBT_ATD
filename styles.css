@@ -14421,3 +14421,435 @@ body,
 .rs-btb-btn.primary:hover {
   filter: brightness(1.06);
 }
+
+/* ==========================================================================
+   FULL RESPONSIVE WEB APP POLISH (LAPTOP, TABLET & PHONE LIVE DEMO READY)
+   ========================================================================== */
+
+/* 1. Fluid Container Safety & Smooth Touch Scrolling Across All Devices */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: rgba(75, 94, 250, 0.12);
+}
+
+.app-layout,
+.app-shell,
+.main-content,
+.content-wrapper,
+.tab-pane {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-responsive,
+.rs-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Dynamic viewport height for modals so mobile browser bars & keyboards never clip Save buttons */
+.modal-overlay {
+  padding: max(0.65rem, env(safe-area-inset-top)) 0.65rem max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.modal-card,
+.stm-modal-card,
+.ssm-modal-card {
+  max-height: 92dvh !important;
+}
+
+/* 2. Laptop & Medium Desktop (1025px – 1366px): Crisp Fit Without Overflow */
+@media (max-width: 1366px) and (min-width: 1025px) {
+  .top-navbar {
+    gap: 0.6rem;
+  }
+
+  .tc-controls-grid {
+    gap: 1rem !important;
+  }
+}
+
+/* 3. Tablet & Small Laptop (<= 1024px) */
+@media (max-width: 1024px) {
+  .tc-controls-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .top-navbar {
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+  }
+
+  .rs-weekend-bar,
+  .rs-branch-term-bar {
+    padding: 0.6rem 0.8rem;
+  }
+}
+
+/* 4. Phone & Compact Tablet (<= 768px) */
+@media (max-width: 768px) {
+  /* Safe bottom clearance for bottom navigation bar + iPhone home indicator */
+  .main-content,
+  .content-wrapper {
+    padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Top Navbar: single clean row, zero overflow */
+  .top-navbar {
+    padding: 0.55rem 0.75rem !important;
+    gap: 0.45rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .top-navbar-left {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 0.5rem !important;
+  }
+
+  .top-navbar-left h1,
+  .top-navbar-left .page-title,
+  .top-navbar-title {
+    font-size: 0.98rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem !important;
+    flex-shrink: 0;
+  }
+
+  #openReportModalBtn {
+    padding: 0.38rem 0.62rem !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap;
+  }
+
+  .ha-nav-online-pill {
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.66rem !important;
+    white-space: nowrap;
+  }
+
+  /* Hide text beside avatar on phones so navbar never crowds; circular avatar remains tappable */
+  .user-meta-top {
+    display: none !important;
+  }
+
+  .user-profile-pill {
+    padding: 0.18rem !important;
+    gap: 0 !important;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form input focus during live phone demo */
+  .modal-card input[type="text"],
+  .modal-card input[type="password"],
+  .modal-card input[type="email"],
+  .modal-card input[type="url"],
+  .modal-card input[type="date"],
+  .modal-card input[type="time"],
+  .modal-card input[type="number"],
+  .modal-card select,
+  .modal-card textarea,
+  #loginOverlay input {
+    font-size: 16px !important;
+  }
+
+  /* Touch-friendly Login Card on phone */
+  #loginOverlay .login-card,
+  #loginOverlay .modal-card {
+    width: min(94vw, 420px) !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Attendance: Weekend Overview Bar & Branch Term Schedule Strip */
+  .rs-weekend-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .rs-weekend-bar-left {
+    justify-content: flex-start;
+  }
+
+  .rs-weekend-bar-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rs-wb-mode-btn {
+    text-align: center;
+    padding: 0.38rem 0.5rem;
+    font-size: 0.74rem;
+  }
+
+  .rs-branch-term-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .rs-btb-chips {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 0.15rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rs-btb-chip {
+    flex-shrink: 0;
+  }
+
+  .rs-btb-actions {
+    width: 100%;
+  }
+
+  .rs-btb-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 0.4rem 0.65rem;
+  }
+
+  .rs-block-actions {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .rs-action-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 36px;
+  }
+
+  /* Terms Tab: Banner, KPIs & Per-Branch Start Dates Table */
+  .tc-banner {
+    padding: 1rem !important;
+  }
+
+  .tc-banner-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .tc-banner-week-box {
+    text-align: left !important;
+    width: 100%;
+  }
+
+  .tc-banner-week-box > div:first-child {
+    justify-content: flex-start !important;
+  }
+
+  .tc-br-card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tc-br-reset-all-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .tc-br-table {
+    min-width: 660px;
+  }
+
+  .tc-br-date-input {
+    min-width: 142px;
+    font-size: 14px !important;
+  }
+
+  /* Exams Tab: Term filter & Exam cards */
+  .ec-term-bar {
+    padding: 0.7rem 0.8rem !important;
+  }
+
+  .ec-term-bar-left {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.45rem !important;
+  }
+
+  .ec-term-controls-row {
+    width: 100%;
+    flex-wrap: wrap !important;
+  }
+
+  .ec-term-select {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+
+  .ec-create-term-btn {
+    margin-left: 0 !important;
+    width: 100%;
+    text-align: center;
+  }
+
+  .ec-exam-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .ec-exam-actions {
+    width: 100%;
+  }
+
+  .ec-exam-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Check-In Tab: Quick tiles & Inline Editable Time Bar */
+  .checkin-time-editor-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .checkin-time-editor-controls {
+    width: 100%;
+  }
+
+  .checkin-time-inline {
+    flex: 1;
+    height: 38px;
+    font-size: 15px !important;
+  }
+
+  /* Register / Edit Student Modal (#studentModal) */
+  .stm-modal-card {
+    width: 96vw !important;
+    border-radius: 18px !important;
+  }
+
+  .stm-header {
+    padding: 0.9rem 1rem !important;
+  }
+
+  .stm-body {
+    padding: 0.85rem !important;
+    gap: 0.8rem !important;
+  }
+
+  .stm-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .stm-photo-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .stm-photo-controls {
+    width: 100%;
+    align-items: center;
+  }
+
+  .stm-photo-btn-row {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .stm-time-menu {
+    position: static !important;
+    margin-top: 0.45rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  .stm-time-add-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stm-time-add-btn {
+    width: 100%;
+    padding: 0.5rem 0.75rem !important;
+  }
+
+  .stm-dup-alert {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stm-dup-open-btn {
+    width: 100%;
+    text-align: center;
+    padding: 0.45rem 0.7rem;
+  }
+
+  .stm-footer {
+    padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  .stm-footer .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Student Session Evaluation Modal (#studentSessionModal) */
+  .ssm-modal-card {
+    width: 96vw !important;
+    border-radius: 18px !important;
+  }
+
+  .ssm-header {
+    padding: 0.9rem 1rem !important;
+  }
+
+  .ssm-body {
+    padding: 0.85rem !important;
+  }
+
+  .ssm-footer {
+    padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Bottom Mobile Navigation Bar safe-area padding */
+  .mobile-bottom-nav {
+    padding-bottom: max(0.35rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* 5. Small Phones (<= 430px — iPhone SE / Android compact screens) */
+@media (max-width: 430px) {
+  #openReportModalBtn {
+    padding: 0.34rem 0.5rem !important;
+    font-size: 0.68rem !important;
+  }
+
+  .ha-nav-online-pill {
+    padding: 0.22rem 0.42rem !important;
+    font-size: 0.62rem !important;
+  }
+
+  .tc-kpi-grid,
+  .ec-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+
+  .tc-kpi-card,
+  .ec-kpi-card {
+    padding: 0.75rem !important;
+  }
+
+  .tc-kpi-val,
+  .ec-kpi-val {
+    font-size: 1.2rem !important;
+  }
+}

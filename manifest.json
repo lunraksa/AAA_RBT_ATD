@@ -1,0 +1,25 @@
+{
+  "name": "AAA RBT - Student Attendance & Schedule System",
+  "short_name": "AAA RBT",
+  "description": "Real-time AI Face Check-In, Student Attendance, Term Control, Exams & Learning Logbook Platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eff1f7",
+  "theme_color": "#4b5efa",
+  "icons": [
+    {
+      "src": "assets/robot_badge.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/robot_badge.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
