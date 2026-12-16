@@ -2290,14 +2290,26 @@ class StorageManager {
     const matrixData = students.map(student => {
       const studentRecords = storedMatrix[student.id] || {};
 
+      const cleanStId = String(student.id || '').trim().toUpperCase();
+      const studentLogs = logs.filter(l =>
+        String(l.studentId || '').trim().toUpperCase() === cleanStId &&
+        String(l.status || '').toLowerCase() !== 'absent' &&
+        !(l.mode && String(l.mode).includes('Auto-Absent'))
+      );
+
       const sessionStatuses = sessions.map(sess => {
-        const cleanStId = String(student.id || '').trim().toUpperCase();
-        const matchLog = logs.find(l =>
-          String(l.studentId || '').trim().toUpperCase() === cleanStId &&
-          l.date === sess.date &&
-          String(l.status || '').toLowerCase() !== 'absent' &&
-          !(l.mode && String(l.mode).includes('Auto-Absent'))
-        );
+        // 1. Exact date match (standard Saturday/Sunday check-in)
+        let matchLog = studentLogs.find(l => l.date === sess.date);
+        // 2. Same-week fallback match (e.g. weekday check-in Mon-Fri mapped to that week's Sat/Sun column, or Sat/Sun swap)
+        if (!matchLog && sess.date) {
+          const sessMs = new Date(sess.date + 'T00:00:00').getTime();
+          matchLog = studentLogs.find(l => {
+            if (!l.date) return false;
+            const logMs = new Date(l.date + 'T00:00:00').getTime();
+            const diffDays = Math.round((logMs - sessMs) / (1000 * 60 * 60 * 24));
+            return diffDays >= -5 && diffDays <= 1;
+          });
+        }
         let status = studentRecords[sess.date];
         if (!status) {
           status = matchLog ? matchLog.status : 'absent';
@@ -2573,15 +2585,16 @@ class StorageManager {
 
     try {
       const checkDate = new Date(dateStr + 'T00:00:00');
-      const sessions = this.get11WeekSessions();
-      const student = this.getStudents().find(s => s.id === studentId);
-      const schedDay = (student && student.department === 'Sunday') ? 'Sunday' : 'Saturday';
+      const student = this.getStudents().find(s => String(s.id || '').trim().toUpperCase() === String(studentId || '').trim().toUpperCase());
+      const branchSched = this.getBranchTermSchedule ? this.getBranchTermSchedule((student && student.branch) || 'all') : null;
+      const sessions = this.get11WeekSessions(branchSched && branchSched.startDate ? branchSched.startDate : null);
+      const schedDay = (student && String(student.department || '').trim().toLowerCase() === 'sunday') ? 'Sunday' : 'Saturday';
 
-      // Match closest session in 11-week schedule matching student's weekend day
-      const matchedSession = sessions.find(sess => {
+      // Match exact session first, otherwise the same-week weekend session (Mon-Fri -> upcoming Sat/Sun, or ±1 day)
+      const matchedSession = sessions.find(sess => sess.date === dateStr) || sessions.find(sess => {
         const sessDate = new Date(sess.date + 'T00:00:00');
-        const diffDays = Math.abs((checkDate - sessDate) / (1000 * 60 * 60 * 24));
-        return sess.dayName === schedDay && diffDays <= 6;
+        const diffDays = Math.round((checkDate - sessDate) / (1000 * 60 * 60 * 24));
+        return sess.dayName === schedDay && diffDays >= -5 && diffDays <= 1;
       });
 
       if (matchedSession) {
