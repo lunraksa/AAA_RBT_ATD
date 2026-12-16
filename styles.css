@@ -14888,6 +14888,134 @@ body {
   white-space: nowrap;
 }
 
+.rs-offtime-tag.editable {
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.rs-offtime-tag.editable:hover {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #92400e;
+  transform: scale(1.06);
+}
+
+.rs-otn-item.editable {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #fde68a;
+  border-radius: 7px;
+  padding: 0.15rem 0.5rem;
+  color: #78350f;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rs-otn-item.editable:hover {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.rs-otn-edit-ico {
+  font-size: 0.68rem;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+
+/* Edit Off-Time Check-In Modal */
+.rs-edit-time-modal {
+  max-width: 400px !important;
+  width: min(400px, 94vw) !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.rs-etm-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #312e81 100%) !important;
+  color: #ffffff;
+  padding: 0.95rem 1.2rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rs-etm-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.rs-etm-sub {
+  margin: 0.18rem 0 0;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.rs-etm-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rs-etm-body {
+  padding: 1.1rem 1.2rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.rs-etm-info {
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.rs-etm-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.rs-etm-time-input {
+  height: 44px;
+  font-size: 1rem !important;
+  font-weight: 700;
+}
+
+.rs-etm-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.rs-etm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.rs-etm-ontime-btn {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #a7f3d0 !important;
+}
+
 .rs-offtime-notes-box {
   margin-top: 0.4rem;
   padding: 0.45rem 0.75rem;

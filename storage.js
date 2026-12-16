@@ -2306,7 +2306,8 @@ class StorageManager {
           sessionDate: sess.date,
           dayLabel: sess.dayLabel,
           status: status,
-          checkinTimestamp: (matchLog && matchLog.timestamp) ? matchLog.timestamp : null
+          checkinTimestamp: (matchLog && matchLog.timestamp) ? matchLog.timestamp : null,
+          checkinLogId: (matchLog && matchLog.id) ? matchLog.id : null
         };
       });
 
