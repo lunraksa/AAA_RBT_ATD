@@ -2291,15 +2291,22 @@ class StorageManager {
       const studentRecords = storedMatrix[student.id] || {};
 
       const sessionStatuses = sessions.map(sess => {
+        const cleanStId = String(student.id || '').trim().toUpperCase();
+        const matchLog = logs.find(l =>
+          String(l.studentId || '').trim().toUpperCase() === cleanStId &&
+          l.date === sess.date &&
+          String(l.status || '').toLowerCase() !== 'absent' &&
+          !(l.mode && String(l.mode).includes('Auto-Absent'))
+        );
         let status = studentRecords[sess.date];
         if (!status) {
-          const matchLog = logs.find(l => l.studentId === student.id && l.date === sess.date);
           status = matchLog ? matchLog.status : 'absent';
         }
         return {
           sessionDate: sess.date,
           dayLabel: sess.dayLabel,
-          status: status
+          status: status,
+          checkinTimestamp: (matchLog && matchLog.timestamp) ? matchLog.timestamp : null
         };
       });
 

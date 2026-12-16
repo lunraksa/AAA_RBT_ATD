@@ -1341,7 +1341,16 @@ class AttendanceApp {
 
     if (res.success) {
       this.playSound('success');
-      this.showToast('Attendance Marked!', `${matchedStudent.name} marked ${status.toUpperCase()} at ${branchToRecord} (${matchedStudent.id})`, 'success');
+      const offInfo = this.evaluateOffScheduleCheckin(matchedStudent.session, (res.log || logEntry).timestamp);
+      if (offInfo && offInfo.isOffSchedule) {
+        this.showToast(
+          'Checked In (Different Study Time)',
+          `${matchedStudent.name} came at ${offInfo.displayTime} (Scheduled: ${offInfo.scheduledLabel}). Kept in real study time with check-in time noted.`,
+          'info'
+        );
+      } else {
+        this.showToast('Attendance Marked!', `${matchedStudent.name} marked ${status.toUpperCase()} at ${branchToRecord} (${matchedStudent.id})`, 'success');
+      }
       this.updateLiveMatchCard(matchedStudent, 1.0, `ID Check-in • ${branchToRecord}`, res.log || logEntry);
       this.renderRecentFeed();
       this.renderStats();
@@ -1599,7 +1608,7 @@ class AttendanceApp {
     const allDaysMode = this._matrixAllDaysMode === 'separate' ? 'separate' : 'combined';
     let weekendTopBarHtml = '';
 
-    const buildRowHtml = (row, idx, showDayBadge = false) => {
+    const buildRowHtml = (row, idx, showDayBadge = false, slotDisplayTitle = '', offTimeNotes = null) => {
       const st = row.student;
       const rowDay = String(row._dayKey || st.department || 'saturday').trim().toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
       const normLevel = window.storageManager.normalizeStudentLevel
@@ -1624,11 +1633,30 @@ class AttendanceApp {
               ? '<span class="rs-mark-makeup">M</span>'
               : '';
         const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
+        const offInfo = (sess.status !== 'absent' && sess.checkinTimestamp)
+          ? this.evaluateOffScheduleCheckin(st.session, sess.checkinTimestamp, slotDisplayTitle)
+          : null;
+        const isOffTime = !!(offInfo && offInfo.isOffSchedule);
+        if (isOffTime && Array.isArray(offTimeNotes)) {
+          offTimeNotes.push({
+            studentName: st.name || st.id,
+            studentId: st.id || '',
+            dateLabel: formatShortDayMonth(sess.sessionDate),
+            displayTime: offInfo.displayTime,
+            scheduledLabel: offInfo.scheduledLabel
+          });
+        }
+        const cellInner = isOffTime
+          ? `<div class="rs-cell-stack">${mark}<span class="rs-offtime-tag">${this.escapeHtml(offInfo.shortTime)}</span></div>`
+          : mark;
+        const tooltipText = isOffTime
+          ? `${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel} • Came at ${offInfo.displayTime} — Scheduled: ${offInfo.scheduledLabel})`
+          : `${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})`;
         return `
-          <td class="rs-att-cell rs-st-${sess.status}">
+          <td class="rs-att-cell rs-st-${sess.status}${isOffTime ? ' rs-offtime-cell' : ''}">
             <button type="button" class="rs-cell-btn" ${disabledAttr}
-              title="${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})"
-              onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${mark}</button>
+              title="${this.escapeHtml(tooltipText)}"
+              onclick="app.toggleMatrixCell('${safeId}', '${sess.sessionDate}', '${sess.status}')">${cellInner}</button>
           </td>
         `;
       }).join('');
@@ -1777,7 +1805,18 @@ class AttendanceApp {
                 `;
               }).join('');
 
-              const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, true)).join('');
+              const offTimeNotes = [];
+              const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, true, displayTitle, offTimeNotes)).join('');
+              const offTimeNotesHtml = offTimeNotes.length > 0 ? `
+                <div class="rs-offtime-notes-box">
+                  <span class="rs-otn-title">Different-Time Check-In Note:</span>
+                  <div class="rs-otn-list">
+                    ${offTimeNotes.map(n => `
+                      <span class="rs-otn-item"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b></span>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : '';
               const sessColsHtml = satSessions.map(() => `<col class="rs-cg-sess" />`).join('');
               const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
               const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -1830,6 +1869,7 @@ class AttendanceApp {
                       </tbody>
                     </table>
                   </div>
+                  ${offTimeNotesHtml}
                   ${adminActionsHtml}
                 </div>
               `;
@@ -1931,7 +1971,18 @@ class AttendanceApp {
             `;
           }).join('');
 
-          const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, false)).join('');
+          const offTimeNotes = [];
+          const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, false, displayTitle, offTimeNotes)).join('');
+          const offTimeNotesHtml = offTimeNotes.length > 0 ? `
+            <div class="rs-offtime-notes-box">
+              <span class="rs-otn-title">Different-Time Check-In Note:</span>
+              <div class="rs-otn-list">
+                ${offTimeNotes.map(n => `
+                  <span class="rs-otn-item"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b></span>
+                `).join('')}
+              </div>
+            </div>
+          ` : '';
           const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
           const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -1984,6 +2035,7 @@ class AttendanceApp {
                   </tbody>
                 </table>
               </div>
+              ${offTimeNotesHtml}
               ${adminActionsHtml}
             </div>
           `;
@@ -2167,6 +2219,56 @@ class AttendanceApp {
     }
 
     return { startMin, endMin };
+  }
+
+  // Check if a student's actual check-in clock time falls outside their scheduled Study Time slot
+  evaluateOffScheduleCheckin(sessionKey, timestampIso, resolvedSlotTitle = '') {
+    if (!timestampIso) return null;
+    const dt = new Date(timestampIso);
+    if (isNaN(dt.getTime())) return null;
+
+    let label = String(resolvedSlotTitle || '').trim();
+    if (!label) {
+      const clean = String(sessionKey || 'Session 1').trim();
+      const rsCfg = (window.storageManager && window.storageManager.getRollSheetConfig) ? window.storageManager.getRollSheetConfig() : {};
+      const safeSessKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
+      const numMatch = clean.match(/^session\s*(\d+)$/i);
+      const num = numMatch ? parseInt(numMatch[1], 10) : 0;
+      const defaults = {
+        1: '8:30AM - 10:00AM',
+        2: '10:00AM - 11:30AM',
+        3: '1:30PM - 3:00PM',
+        4: '3:00PM - 4:30PM'
+      };
+      label = (rsCfg[`time_${safeSessKey}`] && rsCfg[`time_${safeSessKey}`].trim())
+        || defaults[num]
+        || clean;
+    }
+
+    const range = this.parseStudyTimeRangeMinutes(label);
+    const hours = dt.getHours();
+    const mins = dt.getMinutes();
+    const checkinMin = hours * 60 + mins;
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const h12 = hours % 12 || 12;
+    const mm = String(mins).padStart(2, '0');
+    const shortTime = `${h12}:${mm}${ampm}`;
+    const displayTime = `${h12}:${mm} ${ampm}`;
+
+    if (!range) {
+      return { isOffSchedule: false, checkinMin, shortTime, displayTime, scheduledLabel: label };
+    }
+
+    // Allow arriving up to 25 minutes before class starts, up until the slot ends (e.g. 9:00-10:30 => 8:35AM-10:29AM is normal)
+    const earlyWindowStart = range.startMin - 25;
+    const isOffSchedule = checkinMin < earlyWindowStart || checkinMin >= range.endMin;
+    return {
+      isOffSchedule,
+      checkinMin,
+      shortTime,
+      displayTime,
+      scheduledLabel: label
+    };
   }
 
   updateRollSheetField(fieldKey, value) {
@@ -2573,7 +2675,15 @@ class AttendanceApp {
         .rs-day-tag.sun { background: #fce7f3 !important; color: #be185d !important; }
         .rs-col-level { font-weight: 600; font-size: 7.6pt; color: #111827; background: #d5dfea !important; white-space: nowrap; }
         .rs-att-cell { height: 26px; padding: 0 !important; background: #f8fafc !important; }
+        .rs-att-cell.rs-offtime-cell { background: #fffbeb !important; }
         .rs-cell-btn { width: 100%; height: 100%; border: none; background: transparent; display: flex; align-items: center; justify-content: center; font-size: 14pt; font-weight: 700; color: #1e293b; }
+        .rs-cell-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; gap: 1px; padding: 1px 0; }
+        .rs-offtime-cell .rs-check { font-size: 10.5pt; }
+        .rs-offtime-tag { font-size: 5.4pt; font-weight: 700; color: #b45309; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.05; }
+        .rs-offtime-notes-box { margin-top: 3px; padding: 3px 7px; border: 0.6pt solid #fcd34d; background: #fffbeb !important; border-radius: 3px; font-size: 7.2pt; color: #78350f; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+        .rs-otn-title { font-weight: 700; color: #92400e; white-space: nowrap; }
+        .rs-otn-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+        .rs-otn-item { white-space: nowrap; }
         .rs-check { font-size: 14pt; font-weight: 800; color: #166534; line-height: 1; }
         .rs-mark-late { font-size: 9pt; color: #b45309; font-weight: 800; }
         .rs-mark-makeup { font-size: 9pt; color: #1d4ed8; font-weight: 800; }
@@ -2665,7 +2775,16 @@ class AttendanceApp {
 
     if (res.success) {
       this.playSound('success');
-      this.showToast('Attendance Marked!', `${student.name} marked Present at ${branchToRecord} (${Math.round(confidence * 100)}% match)`, 'success');
+      const offInfo = this.evaluateOffScheduleCheckin(student.session, (res.log || logEntry).timestamp);
+      if (offInfo && offInfo.isOffSchedule) {
+        this.showToast(
+          'Checked In (Different Study Time)',
+          `${student.name} came at ${offInfo.displayTime} (Scheduled: ${offInfo.scheduledLabel}). Kept in real study time with check-in time noted.`,
+          'info'
+        );
+      } else {
+        this.showToast('Attendance Marked!', `${student.name} marked Present at ${branchToRecord} (${Math.round(confidence * 100)}% match)`, 'success');
+      }
       this.updateLiveMatchCard(student, confidence, `AI Face Scan • ${branchToRecord}`, res.log || logEntry);
       this.renderRecentFeed();
       this.renderStats();
