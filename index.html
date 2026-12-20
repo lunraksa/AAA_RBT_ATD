@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261220_classic_blue">
+  <link rel="stylesheet" href="styles.css?v=20261220_logbook_practical_box">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -2547,28 +2547,6 @@
                   <option value="makeup">Makeup Class</option>
                 </select>
               </div>
-
-              <!-- Interactive 5-Star Rating Control + Hidden Select -->
-              <div class="ssm-field" style="margin-top:0.9rem;">
-                <div class="ssm-label-row">
-                  <label>Skill &amp; Performance Rating <span class="ssm-req">*</span></label>
-                  <span id="ssmRatingLabel" class="ssm-rating-pill">Excellent (5/5)</span>
-                </div>
-                <div class="ssm-star-row" id="ssmStarGroup" role="radiogroup" aria-label="Skill Rating">
-                  <button type="button" class="ssm-star-btn active" data-rating="1" onclick="app.setStudentLogRating(1)" title="1/5 Unsatisfactory">★</button>
-                  <button type="button" class="ssm-star-btn active" data-rating="2" onclick="app.setStudentLogRating(2)" title="2/5 Needs Improvement">★</button>
-                  <button type="button" class="ssm-star-btn active" data-rating="3" onclick="app.setStudentLogRating(3)" title="3/5 Good">★</button>
-                  <button type="button" class="ssm-star-btn active" data-rating="4" onclick="app.setStudentLogRating(4)" title="4/5 Very Good">★</button>
-                  <button type="button" class="ssm-star-btn active" data-rating="5" onclick="app.setStudentLogRating(5)" title="5/5 Excellent">★</button>
-                </div>
-                <select id="studentLogRating" class="ssm-sr-select" required>
-                  <option value="5">Excellent (5/5)</option>
-                  <option value="4">Very Good (4/5)</option>
-                  <option value="3">Good / Satisfactory (3/5)</option>
-                  <option value="2">Needs Improvement (2/5)</option>
-                  <option value="1">Unsatisfactory (1/5)</option>
-                </select>
-              </div>
             </div>
 
             <!-- Section 2: Lesson & Practical Project -->
@@ -2585,9 +2563,15 @@
               </div>
 
               <div class="ssm-field" style="margin-top:0.85rem;">
-                <label for="studentLogProject">Practical Robot / Circuit Built by Student</label>
-                <input type="text" id="studentLogProject" class="ssm-input"
-                  placeholder="e.g. Built autonomous obstacle avoidance car, wired HC-SR04" />
+                <div class="ssm-label-row">
+                  <label for="studentLogProject">Practical Robot / Circuit Built by Student</label>
+                  <div class="ssm-size-controls" aria-label="Resize practical text box">
+                    <button type="button" class="ssm-size-btn" onclick="app.adjustStudentProjectBoxSize(-44)" title="Make box smaller">− Smaller</button>
+                    <button type="button" class="ssm-size-btn" onclick="app.adjustStudentProjectBoxSize(44)" title="Make box bigger">+ Bigger</button>
+                  </div>
+                </div>
+                <textarea id="studentLogProject" class="ssm-input ssm-textarea" rows="3"
+                  placeholder="e.g. Built autonomous obstacle avoidance car, wired HC-SR04&#10;Press Enter for a new line or drag bottom-right corner to resize"></textarea>
               </div>
 
               <div class="ssm-grid-2" style="margin-top:0.85rem;">
@@ -2905,11 +2889,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261220_classic_blue"></script>
+  <script src="firebase-client.js?v=20261220_logbook_practical_box"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261220_classic_blue"></script>
-  <script src="app.js?v=20261220_classic_blue"></script>
+  <script src="storage.js?v=20261220_logbook_practical_box"></script>
+  <script src="app.js?v=20261220_logbook_practical_box"></script>
 </body>
 
 </html>

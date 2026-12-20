@@ -10907,11 +10907,6 @@ class AttendanceApp {
     const presentCount = studentSessions.filter(s => s.attendanceStatus === 'present' || s.attendanceStatus === 'makeup').length;
     const attendanceRate = recordedCount > 0 ? Math.round((presentCount / recordedCount) * 100) : 100;
 
-    const ratedSessions = studentSessions.filter(s => s.rating && s.rating > 0);
-    const avgRating = ratedSessions.length > 0
-      ? (ratedSessions.reduce((acc, s) => acc + Number(s.rating), 0) / ratedSessions.length).toFixed(1)
-      : '5.0';
-
     const projectsBuilt = studentSessions.filter(s => s.projectBuilt && s.projectBuilt.trim().length > 0).length;
     const progressPercent = Math.min(100, Math.round((recordedCount / 11) * 100));
 
@@ -10946,11 +10941,6 @@ class AttendanceApp {
           <span class="student-log-stat-sub">${presentCount} Present / Makeup</span>
         </div>
         <div class="student-log-stat-box">
-          <span class="student-log-stat-label">Average Skill</span>
-          <span class="student-log-stat-val" style="color:#f59e0b;">${avgRating}</span>
-          <span class="student-log-stat-sub">Out of 5.0</span>
-        </div>
-        <div class="student-log-stat-box">
           <span class="student-log-stat-label">Robots Built</span>
           <span class="student-log-stat-val" style="color:#8b5cf6;">${projectsBuilt}</span>
           <span class="student-log-stat-sub">Practical Projects</span>
@@ -10982,8 +10972,6 @@ class AttendanceApp {
         : `Robotics Curriculum Unit ${sessionNum}`;
 
       if (entry) {
-        const starsCount = Math.max(1, Math.min(5, Number(entry.rating) || 5));
-
         let statusClass = 'green';
         let statusLabel = 'Present';
         if (entry.attendanceStatus === 'late') { statusClass = 'amber'; statusLabel = 'Late Arrival'; }
@@ -11000,15 +10988,10 @@ class AttendanceApp {
 
             <div class="student-session-topic">${this.escapeHtml(entry.lessonTopic || syllabusTopic)}</div>
 
-            <div class="student-session-rating-row">
-              <span style="font-weight:700; color:var(--text-secondary);">Skill Evaluation:</span>
-              <span class="rating-stars" title="${starsCount} out of 5"><b>${starsCount} / 5 Rating</b></span>
-            </div>
-
             ${entry.projectBuilt ? `
               <div class="student-project-badge">
                 <span>Project:</span>
-                <span>${this.escapeHtml(entry.projectBuilt)}</span>
+                <span class="student-project-text">${this.escapeHtml(entry.projectBuilt)}</span>
               </div>
             ` : ''}
 
@@ -11131,10 +11114,12 @@ class AttendanceApp {
     if (existing) {
       if (modalTitle) modalTitle.textContent = `Edit Session ${prefillSessionNum} Evaluation`;
       if (dateInput) dateInput.value = existing.date || new Date().toISOString().split('T')[0];
-      if (attSelect) attSelect.value = existing.attendanceStatus || 'present';
-      if (ratingSelect) ratingSelect.value = String(existing.rating || 5);
+      this.setStudentLogAttendance(existing.attendanceStatus || 'present');
       if (topicInput) topicInput.value = existing.lessonTopic || '';
-      if (projectInput) projectInput.value = existing.projectBuilt || '';
+      if (projectInput) {
+        projectInput.value = existing.projectBuilt || '';
+        projectInput.style.height = '';
+      }
       if (hwSelect) hwSelect.value = existing.homeworkStatus || 'completed';
       if (teacherSelect && existing.teacher) {
         if (!Array.from(teacherSelect.options).some(o => o.value === existing.teacher)) {
@@ -11146,13 +11131,15 @@ class AttendanceApp {
         teacherSelect.value = existing.teacher;
       }
       if (remarksInput) remarksInput.value = existing.remarks || '';
-      if (deleteBtn) deleteBtn.style.display = 'block';
+      if (deleteBtn) deleteBtn.style.display = 'inline-flex';
     } else {
       if (modalTitle) modalTitle.textContent = `Record Session ${prefillSessionNum} Evaluation`;
       if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
-      if (attSelect) attSelect.value = 'present';
-      if (ratingSelect) ratingSelect.value = '5';
-      if (projectInput) projectInput.value = '';
+      this.setStudentLogAttendance('present');
+      if (projectInput) {
+        projectInput.value = '';
+        projectInput.style.height = '';
+      }
       if (hwSelect) hwSelect.value = 'completed';
       if (remarksInput) remarksInput.value = '';
       if (deleteBtn) deleteBtn.style.display = 'none';
@@ -11203,9 +11190,11 @@ class AttendanceApp {
       if (modalTitle) modalTitle.textContent = `Edit Session ${sessionNum} Evaluation`;
       if (dateInput) dateInput.value = existing.date || new Date().toISOString().split('T')[0];
       this.setStudentLogAttendance(existing.attendanceStatus || 'present');
-      this.setStudentLogRating(existing.rating || 5);
       if (topicInput) topicInput.value = existing.lessonTopic || '';
-      if (projectInput) projectInput.value = existing.projectBuilt || '';
+      if (projectInput) {
+        projectInput.value = existing.projectBuilt || '';
+        projectInput.style.height = '';
+      }
       if (hwSelect) hwSelect.value = existing.homeworkStatus || 'completed';
       if (teacherSelect && existing.teacher) {
         if (!Array.from(teacherSelect.options).some(o => o.value === existing.teacher)) {
@@ -11222,8 +11211,10 @@ class AttendanceApp {
       if (deleteBtn) deleteBtn.style.display = 'none';
       if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
       this.setStudentLogAttendance('present');
-      this.setStudentLogRating(5);
-      if (projectInput) projectInput.value = '';
+      if (projectInput) {
+        projectInput.value = '';
+        projectInput.style.height = '';
+      }
       if (hwSelect) hwSelect.value = 'completed';
       if (remarksInput) remarksInput.value = '';
       if (teacherSelect) {
@@ -11237,6 +11228,15 @@ class AttendanceApp {
       }
       this.autoFillStudentTopic();
     }
+  }
+
+  adjustStudentProjectBoxSize(deltaPx) {
+    const ta = document.getElementById('studentLogProject');
+    if (!ta) return;
+    const currentH = ta.getBoundingClientRect().height || 86;
+    const nextH = Math.max(54, Math.min(380, Math.round(currentH + Number(deltaPx || 0))));
+    ta.style.height = `${nextH}px`;
+    ta.focus();
   }
 
   setStudentLogAttendance(status) {
@@ -11318,7 +11318,6 @@ class AttendanceApp {
     const sessNum = parseInt(document.getElementById('studentLogSessionNum')?.value || '1');
     const date = document.getElementById('studentLogDate')?.value;
     const attendanceStatus = document.getElementById('studentLogAttendance')?.value || 'present';
-    const rating = parseInt(document.getElementById('studentLogRating')?.value || '5');
     const lessonTopic = (document.getElementById('studentLogTopic')?.value || '').trim();
     const projectBuilt = (document.getElementById('studentLogProject')?.value || '').trim();
     const homeworkStatus = document.getElementById('studentLogHomework')?.value || 'completed';
@@ -11334,7 +11333,6 @@ class AttendanceApp {
       sessionNumber: sessNum,
       date: date || new Date().toISOString().split('T')[0],
       attendanceStatus,
-      rating,
       lessonTopic,
       projectBuilt,
       homeworkStatus,
@@ -11426,10 +11424,6 @@ class AttendanceApp {
             <div style="font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase;">Attendance Rate</div>
             <div style="font-size:0.9rem; font-weight:800; color:#10b981;">${attendanceRate}% (${presentCount}/${recordedCount || 11} Sessions)</div>
           </div>
-          <div>
-            <div style="font-size:0.7rem; font-weight:700; color:#64748b; text-transform:uppercase;">Skill Rating Average</div>
-            <div style="font-size:0.9rem; font-weight:800; color:#d97706;">${avgRating} / 5.0</div>
-          </div>
         </div>
 
         <table class="student-print-table">
@@ -11439,10 +11433,9 @@ class AttendanceApp {
               <th style="width:85px;">Date</th>
               <th style="width:75px;">Status</th>
               <th>Curriculum Lesson Topic</th>
-              <th>Robot Built</th>
-              <th style="width:65px;">Rating</th>
+              <th>Robot / Circuit Built</th>
               <th style="width:75px;">Homework</th>
-              <th>Teacher Remarks</th>
+              <th>Evaluator</th>
             </tr>
           </thead>
           <tbody>
@@ -11453,17 +11446,15 @@ class AttendanceApp {
         : `Session ${sessionNum}`;
 
       if (entry) {
-        const starsCount = Math.max(1, Math.min(5, Number(entry.rating) || 5));
         return `
                   <tr>
                     <td style="font-weight:700;">Session ${sessionNum}</td>
                     <td>${entry.date || '-'}</td>
                     <td style="text-transform:capitalize; font-weight:600;">${entry.attendanceStatus || 'Present'}</td>
                     <td style="font-weight:600;">${this.escapeHtml(entry.lessonTopic || syllabusTopic)}</td>
-                    <td>${this.escapeHtml(entry.projectBuilt || '-')}</td>
-                    <td style="font-weight:700; color:#d97706;">${starsCount}/5</td>
+                    <td style="white-space:pre-wrap; word-break:break-word;">${this.escapeHtml(entry.projectBuilt || '-')}</td>
                     <td style="text-transform:capitalize;">${entry.homeworkStatus || 'Done'}</td>
-                    <td style="font-size:0.775rem;">${this.escapeHtml(entry.remarks || '-')} <br><span style="color:#64748b;">(By: ${this.escapeHtml(entry.teacher || 'Teacher')})</span></td>
+                    <td style="font-size:0.775rem; color:#475569;">${this.escapeHtml(entry.teacher || 'Teacher')}</td>
                   </tr>
                 `;
       } else {
@@ -11475,8 +11466,7 @@ class AttendanceApp {
                     <td>${this.escapeHtml(syllabusTopic)}</td>
                     <td>-</td>
                     <td>-</td>
-                    <td>-</td>
-                    <td style="font-style:italic; color:#94a3b8;">Pending evaluation</td>
+                    <td style="font-style:italic; color:#94a3b8;">Pending</td>
                   </tr>
                 `;
       }
