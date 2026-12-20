@@ -8853,37 +8853,69 @@ class AttendanceApp {
       });
     });
 
-    // Also capture visiting cross-day makeup students who belong to the OTHER day (e.g. Saturday students who checked in on Sunday!)
+    // Also include visiting cross-day Makeup students directly into THIS day's Roster Table!
+    // (e.g. a Saturday student who came for a Makeup Class on Sunday appears right inside Sunday's table as Makeup — no need to re-save Saturday's PDF)
     const visitingMakeupEntries = [];
     if (studyDay === 'Saturday' || studyDay === 'Sunday') {
       const reportActualDayIso = studyDay === 'Sunday' ? sunDateIso : satDateIso;
+      const reportShortDay = studyDay === 'Sunday' ? 'Sun' : 'Sat';
+      const existingRowIds = new Set(allRollEntries.map(e => String(e.id || '').trim().toUpperCase()));
       const otherDayStudents = branchStudents.filter(s => (s.department || 'Saturday').toLowerCase() !== studyDay.toLowerCase());
+
       otherDayStudents.forEach(s => {
         const cleanId = String(s.id || '').trim().toUpperCase();
+        if (existingRowIds.has(cleanId)) return;
+
         const visitLog = allLogs.find(l =>
           String(l.studentId || '').trim().toUpperCase() === cleanId &&
           l.date === reportActualDayIso &&
           String(l.status || '').toLowerCase() !== 'absent' &&
           !(l.mode && String(l.mode).includes('Auto-Absent'))
         );
-        if (visitLog) {
-          const tsDate = new Date(visitLog.timestamp);
-          const timeStr = isNaN(tsDate.getTime())
-            ? '—'
-            : tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+
+        const stuMatrix = storedMatrix[s.id] || storedMatrix[cleanId] || {};
+        const visitMatrixStatus = stuMatrix[reportActualDayIso] ? String(stuMatrix[reportActualDayIso]).toLowerCase() : null;
+        const hasMatrixVisit = Boolean(visitMatrixStatus && visitMatrixStatus !== 'absent');
+
+        if (visitLog || hasMatrixVisit) {
+          const tsDate = visitLog ? new Date(visitLog.timestamp) : null;
+          const timeStr = (tsDate && !isNaN(tsDate.getTime()))
+            ? tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true })
+            : 'Makeup';
+          const regularDay = String(s.department || 'Saturday').trim().toLowerCase() === 'sunday' ? 'Sunday' : 'Saturday';
+          const studyTime = resolveStudyTimeLabel(s.session);
+
           visitingMakeupEntries.push({
             id: s.id,
             name: s.name,
             class: s.class || 'Level 1',
             branch: s.branch || 'Funmall',
-            regularDay: s.department || 'Saturday',
-            studyTime: resolveStudyTimeLabel(s.session),
+            regularDay,
+            studyTime,
             checkinTime: timeStr
+          });
+
+          allRollEntries.push({
+            id: s.id,
+            name: s.name,
+            class: s.class || 'Level 1',
+            branch: s.branch || 'Funmall',
+            department: regularDay,
+            studyTime,
+            timestamp: visitLog ? `${reportShortDay} ${timeStr}` : 'Makeup',
+            checkinSubTag: visitLog ? formatDayDateShort(reportActualDayIso) : 'Manual Mark',
+            isOffSchedule: true,
+            isCrossDay: true,
+            isVisitingMakeup: true,
+            regularDayLabel: regularDay,
+            status: 'makeup'
           });
         }
       });
     }
 
+    const regularEnrolledCount = students.length;
+    const visitingMakeupCount = visitingMakeupEntries.length;
     const totalStudents = allRollEntries.length;
     const presentCount = allRollEntries.filter(e => e.status === 'present').length;
     const lateCount = allRollEntries.filter(e => e.status === 'late').length;
@@ -8892,7 +8924,11 @@ class AttendanceApp {
     const checkedInTotal = presentCount + lateCount + makeupCount;
     const rate = totalStudents > 0 ? Math.round((((presentCount + makeupCount) + (lateCount * 0.5)) / totalStudents) * 100) : 0;
 
+    // Sort regular students by Student ID, with visiting cross-day Makeup students grouped cleanly at the bottom (also sorted by ID)
     allRollEntries.sort((a, b) => {
+      const aVis = a.isVisitingMakeup ? 1 : 0;
+      const bVis = b.isVisitingMakeup ? 1 : 0;
+      if (aVis !== bVis) return aVis - bVis;
       const numA = parseInt(String(a.id || '').replace(/^stu-?/i, ''), 10) || 0;
       const numB = parseInt(String(b.id || '').replace(/^stu-?/i, ''), 10) || 0;
       return numA - numB;
@@ -8910,6 +8946,13 @@ class AttendanceApp {
             : { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', dot: '#ef4444', label: 'Absent' };
 
       const rowBg = item.isCrossDay ? '#faf5ff' : (idx % 2 === 1 ? '#f8fafc' : '#ffffff');
+      const nameCellHtml = item.isVisitingMakeup
+        ? `<div style="display:flex; flex-direction:column; gap:2px;">
+             <span>${this.escapeHtml(item.name)}</span>
+             <span style="display:inline-block; align-self:flex-start; padding:1px 6px; border-radius:999px; background:#f3e8ff; color:#6d28d9; border:1px solid #d8b4fe; font-size:8.5px; font-weight:700;">From ${this.escapeHtml(item.regularDayLabel || 'Saturday')} (Makeup)</span>
+           </div>`
+        : this.escapeHtml(item.name);
+
       const checkinHtml = item.isOffSchedule
         ? `<div style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:2px;">
              <span style="display:inline-block; padding:1.5px 6px; border-radius:6px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-size:9.5px; font-weight:800; white-space:nowrap;">${this.escapeHtml(item.timestamp)}</span>
@@ -8921,7 +8964,7 @@ class AttendanceApp {
         <tr style="background:${rowBg}; border-bottom:1px solid #e2e8f0; page-break-inside:avoid; break-inside:avoid;">
           <td style="padding:7px 5px; font-weight:700; color:#64748b; text-align:center; font-size:10.5px;">${idx + 1}</td>
           <td style="padding:7px 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#3446ea; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
-          <td style="padding:7px 7px; font-weight:700; color:#0f172a; font-size:10.5px; line-height:1.3; word-break:break-word;">${this.escapeHtml(item.name)}</td>
+          <td style="padding:7px 7px; font-weight:700; color:#0f172a; font-size:10.5px; line-height:1.3; word-break:break-word;">${nameCellHtml}</td>
           <td style="padding:7px 6px; color:#334155; font-weight:600; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.class)}</td>
           <td style="padding:7px 5px; white-space:nowrap;">
             <span style="display:inline-block; padding:2px 6px; border-radius:999px; font-size:9px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #dce4ff;">${this.escapeHtml(item.branch)}</span>
@@ -9007,9 +9050,9 @@ class AttendanceApp {
             <table style="width:100%; border-collapse:separate; border-spacing:6px 0; margin:0; table-layout:fixed;">
               <tr>
                 <td style="width:20%; background:#f8fafc; border:1px solid #e2e8f0; border-top:3px solid #334155; border-radius:9px; padding:8px 6px; text-align:center;">
-                  <div style="font-size:8px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Total Enrolled</div>
+                  <div style="font-size:8px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Total Roster</div>
                   <div style="font-size:18px; font-weight:800; color:#0f172a; margin:3px 0 1px; line-height:1.1;">${totalStudents}</div>
-                  <div style="font-size:8.5px; color:#64748b; font-weight:600;">${this.escapeHtml(studyDayTitle)}</div>
+                  <div style="font-size:8.5px; color:#64748b; font-weight:600;">${visitingMakeupCount > 0 ? `${regularEnrolledCount} Regular + ${visitingMakeupCount} Makeup` : this.escapeHtml(studyDayTitle)}</div>
                 </td>
                 <td style="width:20%; background:#f0fdf4; border:1px solid #bbf7d0; border-top:3px solid #10b981; border-radius:9px; padding:8px 6px; text-align:center;">
                   <div style="font-size:8px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.04em;">Present</div>
