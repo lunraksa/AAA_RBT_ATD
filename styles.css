@@ -15101,6 +15101,355 @@ body {
   background: #fee2e2;
 }
 
+/* Searchable Quick-Add Student Picker Modal (#quickAddRollStudentModal) */
+.qa-modal-card {
+  max-width: 520px !important;
+  width: min(520px, 95vw) !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.qa-modal-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #312e81 100%) !important;
+  padding: 0.95rem 1.2rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.qa-modal-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.qa-modal-sub {
+  margin: 0.16rem 0 0;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.qa-modal-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.qa-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1rem 1.15rem !important;
+  overflow-y: auto;
+  max-height: calc(90dvh - 130px);
+}
+
+.qa-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.qa-picker-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qa-section-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.qa-match-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #4f46e5;
+  background: #eef2ff;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+}
+
+.qa-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.qa-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.qa-search-input {
+  width: 100%;
+  padding: 0.58rem 2.1rem 0.58rem 2.25rem !important;
+  border-radius: 11px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  font-size: 0.86rem !important;
+  font-weight: 600;
+}
+
+.qa-search-input:focus {
+  border-color: #4b5efa !important;
+  box-shadow: 0 0 0 3px rgba(75, 94, 250, 0.14) !important;
+}
+
+.qa-search-clear {
+  position: absolute;
+  right: 0.55rem;
+  border: none;
+  background: #e2e8f0;
+  color: #475569;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.qa-branch-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.qa-br-pill {
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid #dbe2ee;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.qa-br-pill.active {
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.qa-selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+}
+
+.qa-sel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: #4338ca;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.qa-sel-chip-x {
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+}
+
+.qa-student-results {
+  max-height: 215px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qa-student-row {
+  width: 100%;
+  border: 1px solid transparent;
+  background: #f8fafc;
+  border-radius: 9px;
+  padding: 0.48rem 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.qa-student-row:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.qa-student-row.selected {
+  background: #eef2ff;
+  border-color: #4b5efa;
+}
+
+.qa-st-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.qa-st-name-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.qa-st-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qa-hl {
+  background: #fef08a;
+  color: #0f172a;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.qa-st-id {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.qa-st-here {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #047857;
+  background: #d1fae5;
+  padding: 0.06rem 0.38rem;
+  border-radius: 999px;
+}
+
+.qa-st-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+.qa-st-pill {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.08rem 0.42rem;
+  border-radius: 6px;
+}
+
+.qa-st-pill.branch {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.qa-st-pill.level {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.qa-st-pill.time {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.qa-st-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.qa-student-row.selected .qa-st-check {
+  background: #4b5efa;
+  color: #ffffff;
+}
+
+.qa-empty-search,
+.qa-more-hint {
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.qa-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.qa-divider::before,
+.qa-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.qa-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.8rem 1.15rem !important;
+  border-top: 1px solid #e2e8f0;
+}
+
 .rs-offtime-notes-box {
   margin-top: 0.4rem;
   padding: 0.45rem 0.75rem;

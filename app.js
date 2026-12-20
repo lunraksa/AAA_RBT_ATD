@@ -2780,6 +2780,11 @@ class AttendanceApp {
       branchSel.value = branches.includes(activeBranch) ? activeBranch : (branches[0] || 'Funmall');
     }
 
+    this._qaSelectedStudentIds = [];
+    this._qaPickerBranch = branches.includes(activeBranch) ? activeBranch : 'all';
+    this._qaTargetSessionKey = sessionKey;
+    this._qaTargetDay = dayKey === 'sunday' ? 'Sunday' : 'Saturday';
+
     if (existingSel) {
       const allStudents = window.storageManager.getStudents() || [];
       existingSel.innerHTML = `<option value="">-- Select an existing student (optional) --</option>` +
@@ -2787,15 +2792,184 @@ class AttendanceApp {
       existingSel.value = '';
     }
 
+    const searchInp = document.getElementById('qaStudentSearchInput');
+    if (searchInp) searchInp.value = '';
+
+    this.renderQuickAddBranchPills();
+    this.renderQuickAddSelectedChips();
+    this.renderQuickAddStudentList();
+
     modal.classList.add('active');
-    if (nameInp) setTimeout(() => nameInp.focus(), 60);
+    if (searchInp) setTimeout(() => searchInp.focus(), 60);
+  }
+
+  setQuickAddBranchFilter(branchVal) {
+    this._qaPickerBranch = branchVal || 'all';
+    this.renderQuickAddBranchPills();
+    this.renderQuickAddStudentList();
+  }
+
+  renderQuickAddBranchPills() {
+    const pillsEl = document.getElementById('qaBranchFilterPills');
+    if (!pillsEl || !window.storageManager) return;
+    const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
+    const cur = this._qaPickerBranch || 'all';
+    const items = ['all', ...branches];
+    pillsEl.innerHTML = items.map(b => {
+      const isAct = String(cur).toLowerCase() === String(b).toLowerCase();
+      const label = b === 'all' ? 'All Branches' : b;
+      const safeJs = String(b).replace(/['\\]/g, '\\$&');
+      return `<button type="button" class="qa-br-pill${isAct ? ' active' : ''}" onclick="app.setQuickAddBranchFilter('${safeJs}')">${this.escapeHtml(label)}</button>`;
+    }).join('');
+  }
+
+  toggleQuickAddSelectStudent(studentId) {
+    if (!studentId) return;
+    if (!Array.isArray(this._qaSelectedStudentIds)) this._qaSelectedStudentIds = [];
+    const cleanId = String(studentId).trim();
+    const idx = this._qaSelectedStudentIds.findIndex(id => id.toLowerCase() === cleanId.toLowerCase());
+    if (idx >= 0) {
+      this._qaSelectedStudentIds.splice(idx, 1);
+    } else {
+      this._qaSelectedStudentIds.push(cleanId);
+    }
+    const existingSel = document.getElementById('qaExistingStudentSelect');
+    if (existingSel) {
+      existingSel.value = this._qaSelectedStudentIds[0] || '';
+    }
+    this.renderQuickAddSelectedChips();
+    this.renderQuickAddStudentList();
+  }
+
+  renderQuickAddSelectedChips() {
+    const chipsEl = document.getElementById('qaSelectedStudentsChips');
+    const submitBtn = document.getElementById('qaRollSubmitBtn');
+    const selected = Array.isArray(this._qaSelectedStudentIds) ? this._qaSelectedStudentIds : [];
+    const allStudents = (window.storageManager && window.storageManager.getStudents) ? window.storageManager.getStudents() : [];
+
+    if (chipsEl) {
+      if (selected.length === 0) {
+        chipsEl.style.display = 'none';
+        chipsEl.innerHTML = '';
+      } else {
+        chipsEl.style.display = 'flex';
+        chipsEl.innerHTML = selected.map(id => {
+          const st = allStudents.find(s => String(s.id).toLowerCase() === String(id).toLowerCase());
+          const label = st ? `${st.name} (${st.id})` : id;
+          const safeIdJs = String(id).replace(/['\\]/g, '\\$&');
+          return `
+            <span class="qa-sel-chip">
+              <span>${this.escapeHtml(label)}</span>
+              <button type="button" class="qa-sel-chip-x" onclick="app.toggleQuickAddSelectStudent('${safeIdJs}')" title="Remove selection">✕</button>
+            </span>
+          `;
+        }).join('');
+      }
+    }
+
+    if (submitBtn) {
+      submitBtn.textContent = selected.length > 1
+        ? `Move ${selected.length} Students to List`
+        : selected.length === 1
+          ? 'Move Student to List'
+          : 'Add to List';
+    }
+  }
+
+  renderQuickAddStudentList() {
+    const listEl = document.getElementById('qaStudentResultsList');
+    const countEl = document.getElementById('qaStudentMatchCount');
+    const searchInp = document.getElementById('qaStudentSearchInput');
+    const clearBtn = document.getElementById('qaSearchClearBtn');
+    if (!listEl || !window.storageManager) return;
+
+    const rawQ = (searchInp ? searchInp.value : '').trim();
+    const q = rawQ.toLowerCase();
+    if (clearBtn) clearBtn.style.display = rawQ ? 'inline-flex' : 'none';
+
+    const branchFilter = this._qaPickerBranch || 'all';
+    const selectedSet = new Set((this._qaSelectedStudentIds || []).map(id => String(id).toLowerCase()));
+    const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
+
+    const resolveTimeText = (sessKey) => {
+      const clean = String(sessKey || 'Session 1').trim();
+      const safeKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
+      if (rsCfg[`time_${safeKey}`]) return rsCfg[`time_${safeKey}`];
+      const defaults = { 'session 1': '8:30AM - 10:00AM', 'session 2': '10:00AM - 11:30AM', 'session 3': '1:30PM - 3:00PM', 'session 4': '3:00PM - 4:30PM' };
+      return defaults[clean.toLowerCase()] || clean;
+    };
+
+    const allStudents = window.storageManager.getStudents() || [];
+    const filtered = allStudents
+      .filter(s => {
+        if (!s) return false;
+        if (branchFilter !== 'all' && String(s.branch || 'Funmall').toLowerCase() !== String(branchFilter).toLowerCase()) {
+          return false;
+        }
+        if (!q) return true;
+        const hay = `${s.name || ''} ${s.id || ''} ${s.branch || ''} ${s.class || ''} ${s.department || ''} ${resolveTimeText(s.session)}`.toLowerCase();
+        return q.split(/\s+/).every(tok => hay.includes(tok));
+      })
+      .sort((a, b) => {
+        const aSel = selectedSet.has(String(a.id).toLowerCase()) ? 0 : 1;
+        const bSel = selectedSet.has(String(b.id).toLowerCase()) ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+
+    if (countEl) {
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'student' : 'students'}`;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="qa-empty-search">No matching student found for "<strong>${this.escapeHtml(rawQ)}</strong>". You can create them under Option 2 below.</div>`;
+      return;
+    }
+
+    const highlightName = (text) => {
+      const escaped = this.escapeHtml(text || '');
+      if (!rawQ) return escaped;
+      const safePat = rawQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try {
+        return escaped.replace(new RegExp(`(${safePat})`, 'ig'), '<mark class="qa-hl">$1</mark>');
+      } catch (e) {
+        return escaped;
+      }
+    };
+
+    listEl.innerHTML = filtered.slice(0, 60).map(s => {
+      const isSelected = selectedSet.has(String(s.id).toLowerCase());
+      const safeIdJs = String(s.id || '').replace(/['\\]/g, '\\$&');
+      const dayLabel = String(s.department || 'Saturday').trim().toLowerCase() === 'sunday' ? 'Sun' : 'Sat';
+      const timeTxt = resolveTimeText(s.session);
+      const isAlreadyHere = String(s.session || '').trim().toLowerCase() === String(this._qaTargetSessionKey || '').trim().toLowerCase()
+        && String(s.department || 'Saturday').trim().toLowerCase() === String(this._qaTargetDay || 'Saturday').trim().toLowerCase();
+      return `
+        <button type="button" class="qa-student-row${isSelected ? ' selected' : ''}${isAlreadyHere ? ' in-list' : ''}"
+          role="option" aria-selected="${isSelected ? 'true' : 'false'}"
+          onclick="app.toggleQuickAddSelectStudent('${safeIdJs}')">
+          <div class="qa-st-main">
+            <div class="qa-st-name-line">
+              <span class="qa-st-name">${highlightName(s.name)}</span>
+              <span class="qa-st-id">${this.escapeHtml(s.id)}</span>
+              ${isAlreadyHere ? '<span class="qa-st-here">Already here</span>' : ''}
+            </div>
+            <div class="qa-st-meta">
+              <span class="qa-st-pill branch">${this.escapeHtml(s.branch || 'Funmall')}</span>
+              <span class="qa-st-pill level">${this.escapeHtml(s.class || 'Level 1')}</span>
+              <span class="qa-st-pill time">${dayLabel} · ${this.escapeHtml(timeTxt)}</span>
+            </div>
+          </div>
+          <span class="qa-st-check" aria-hidden="true">${isSelected ? '✓' : '+'}</span>
+        </button>
+      `;
+    }).join('') + (filtered.length > 60 ? `<div class="qa-more-hint">Showing first 60 of ${filtered.length} students — type a name to narrow results.</div>` : '');
   }
 
   checkQuickAddDuplicateName() {
     const nameInp = document.getElementById('qaNewStudentName');
     const alertEl = document.getElementById('qaDuplicateAlert');
     const submitBtn = document.getElementById('qaRollSubmitBtn');
-    const existingSel = document.getElementById('qaExistingStudentSelect');
     if (!nameInp || !alertEl || !window.storageManager || !window.storageManager.findDuplicateStudent) return null;
 
     const rawName = (nameInp.value || '').trim();
@@ -2811,7 +2985,7 @@ class AttendanceApp {
             <strong>${this.escapeHtml(dup.name)}</strong> (${this.escapeHtml(dup.id)} • ${this.escapeHtml(dup.branch || 'Funmall')} • ${this.escapeHtml(dup.department || 'Saturday')}) cannot be registered again. Select them under Option 1 above to move them into this list.
           </div>
         </div>
-        <button type="button" class="stm-dup-open-btn" onclick="const sel=document.getElementById('qaExistingStudentSelect'); if(sel){sel.value='${safeDupId}';} const inp=document.getElementById('qaNewStudentName'); if(inp){inp.value='';} app.checkQuickAddDuplicateName();">Select Existing</button>
+        <button type="button" class="stm-dup-open-btn" onclick="if(!Array.isArray(app._qaSelectedStudentIds)||!app._qaSelectedStudentIds.includes('${safeDupId}')){app.toggleQuickAddSelectStudent('${safeDupId}');} const inp=document.getElementById('qaNewStudentName'); if(inp){inp.value='';} app.checkQuickAddDuplicateName();">Select Existing</button>
       `;
       alertEl.style.display = 'flex';
       if (submitBtn) submitBtn.disabled = true;
@@ -2831,13 +3005,15 @@ class AttendanceApp {
 
     const sessionKey = document.getElementById('qaRollSessionKey')?.value || 'Session 1';
     const deptDay = document.getElementById('qaRollDay')?.value || 'Saturday';
-    const existingId = document.getElementById('qaExistingStudentSelect')?.value || '';
+    const selectedIds = Array.isArray(this._qaSelectedStudentIds) && this._qaSelectedStudentIds.length > 0
+      ? [...this._qaSelectedStudentIds]
+      : (document.getElementById('qaExistingStudentSelect')?.value ? [document.getElementById('qaExistingStudentSelect').value] : []);
     const newName = (document.getElementById('qaNewStudentName')?.value || '').trim().replace(/\s+/g, ' ').toUpperCase();
     const newLevel = document.getElementById('qaNewStudentLevel')?.value || 'Level 01';
     const newBranch = document.getElementById('qaNewStudentBranch')?.value || 'Funmall';
 
-    if (!existingId && !newName) {
-      this.showToast('Student Required', 'Select an existing student OR type a new student name.', 'warning');
+    if (selectedIds.length === 0 && !newName) {
+      this.showToast('Student Required', 'Search and select an existing student OR type a new student name.', 'warning');
       return;
     }
 
@@ -2856,13 +3032,21 @@ class AttendanceApp {
       }
     }
 
-    if (existingId) {
-      const res = window.storageManager.updateStudentProfile(existingId, {
-        session: sessionKey,
-        department: deptDay
+    if (selectedIds.length > 0) {
+      const movedNames = [];
+      selectedIds.forEach(sid => {
+        const res = window.storageManager.updateStudentProfile(sid, {
+          session: sessionKey,
+          department: deptDay
+        });
+        if (res && res.success && res.student) {
+          movedNames.push(res.student.name);
+        }
       });
-      if (res && res.success) {
-        this.showToast('Student Assigned!', `Moved ${res.student.name} to ${sessionKey} (${deptDay}).`, 'success');
+      if (movedNames.length === 1) {
+        this.showToast('Student Assigned!', `Moved ${movedNames[0]} to ${sessionKey} (${deptDay}).`, 'success');
+      } else if (movedNames.length > 1) {
+        this.showToast('Students Assigned!', `Moved ${movedNames.length} students to ${sessionKey} (${deptDay}).`, 'success');
       }
     }
 
