@@ -15664,35 +15664,118 @@ body {
   border: 1px dashed #cbd5e1;
 }
 
-/* Remove / Delete Student from Attendance List Modal */
+/* Remove / Delete Student from Attendance List Modal (Executive SaaS Style) */
 .rs-del-modal-card {
-  max-width: 440px !important;
-  width: min(440px, 94vw) !important;
-  border-radius: 18px !important;
+  max-width: 470px !important;
+  width: min(470px, 94vw) !important;
+  border-radius: 20px !important;
   overflow: hidden !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28), 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  background: #ffffff !important;
 }
 
 .rs-del-modal-header {
-  background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 60%, #b91c1c 100%) !important;
-  padding: 0.95rem 1.15rem !important;
+  background: #ffffff !important;
+  padding: 1.15rem 1.25rem 1rem !important;
+  border-bottom: 1px solid #f1f5f9;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
+.rs-del-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.rs-del-head-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rs-del-modal-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.rs-del-modal-sub {
+  margin: 0.16rem 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.rs-del-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+
+.rs-del-modal-close:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
 .rs-del-modal-body {
-  padding: 1rem 1.15rem !important;
+  padding: 1rem 1.25rem 1.15rem !important;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
 }
 
 .rs-del-student-card {
-  padding: 0.7rem 0.85rem;
-  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
+}
+
+.rs-del-stu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rs-del-stu-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.rs-del-stu-info {
+  min-width: 0;
+  flex: 1;
 }
 
 .rs-del-stu-name {
@@ -15703,14 +15786,17 @@ body {
   align-items: center;
   gap: 0.45rem;
   flex-wrap: wrap;
+  line-height: 1.25;
 }
 
 .rs-del-stu-id {
-  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: #4f46e5;
+  color: #3446ea;
   background: #eef2ff;
-  padding: 0.08rem 0.42rem;
+  border: 1px solid #dce4ff;
+  padding: 0.08rem 0.44rem;
   border-radius: 6px;
 }
 
@@ -15719,97 +15805,186 @@ body {
   align-items: center;
   gap: 0.35rem;
   flex-wrap: wrap;
-  margin-top: 0.35rem;
+  margin-top: 0.38rem;
+}
+
+.rs-del-meta-chip {
+  font-size: 0.67rem;
+  font-weight: 600;
+  padding: 0.12rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+.rs-del-meta-chip.branch {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+.rs-del-meta-chip.level {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.rs-del-meta-chip.slot {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.rs-del-section-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: -0.35rem;
 }
 
 .rs-del-actions-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
 .rs-del-option-btn {
   width: 100%;
   display: flex;
-  align-items: flex-start;
-  gap: 0.7rem;
-  padding: 0.72rem 0.85rem;
-  border-radius: 12px;
-  border: 1.5px solid #e2e8f0;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.14s ease;
 }
 
 .rs-del-opt-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
   flex-shrink: 0;
+  transition: transform 0.15s ease;
 }
 
 .rs-del-opt-text {
   display: flex;
   flex-direction: column;
-  gap: 0.16rem;
+  gap: 0.22rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.rs-del-opt-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 
 .rs-del-opt-text strong {
-  font-size: 0.83rem;
-  font-weight: 800;
+  font-size: 0.85rem;
+  font-weight: 700;
   color: #0f172a;
 }
 
-.rs-del-opt-text small {
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: #64748b;
+.rs-del-opt-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
 }
 
-.rs-del-option-btn.unassign {
-  border-color: #fde68a;
-  background: #fffbeb;
+.rs-del-opt-tag.safe {
+  background: #eef2ff;
+  color: #3446ea;
 }
 
-.rs-del-option-btn.unassign .rs-del-opt-icon {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.rs-del-option-btn.unassign:hover {
-  border-color: #f59e0b;
-  background: #fef3c7;
-}
-
-.rs-del-option-btn.danger {
-  border-color: #fecaca;
+.rs-del-opt-tag.danger {
   background: #fef2f2;
-}
-
-.rs-del-option-btn.danger .rs-del-opt-icon {
-  background: #fee2e2;
   color: #dc2626;
 }
 
-.rs-del-option-btn.danger .rs-del-opt-text strong {
-  color: #991b1b;
+.rs-del-opt-text small {
+  font-size: 0.73rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.rs-del-opt-arrow {
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.rs-del-option-btn.unassign .rs-del-opt-icon {
+  background: #eef2ff;
+  color: #3446ea;
+}
+
+.rs-del-option-btn.unassign:hover {
+  border-color: #4b5efa;
+  background: #fafbff;
+  box-shadow: 0 6px 20px -6px rgba(52, 70, 234, 0.22);
+  transform: translateY(-1px);
+}
+
+.rs-del-option-btn.unassign:hover .rs-del-opt-arrow {
+  color: #3446ea;
+  transform: translateX(2px);
+}
+
+.rs-del-option-btn.danger .rs-del-opt-icon {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .rs-del-option-btn.danger:hover {
   border-color: #ef4444;
-  background: #fee2e2;
+  background: #fffafa;
+  box-shadow: 0 6px 20px -6px rgba(220, 38, 38, 0.2);
+  transform: translateY(-1px);
+}
+
+.rs-del-option-btn.danger:hover .rs-del-opt-text strong {
+  color: #b91c1c;
+}
+
+.rs-del-option-btn.danger:hover .rs-del-opt-arrow {
+  color: #dc2626;
+  transform: translateX(2px);
 }
 
 .rs-del-modal-footer {
   display: flex;
-  justify-content: flex-end;
-  padding: 0.75rem 1.15rem !important;
-  border-top: 1px solid #e2e8f0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem !important;
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+
+.rs-del-footer-note {
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.rs-del-cancel-btn {
+  padding: 0.45rem 1rem !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  border-radius: 10px !important;
 }
 
 /* Resizable Multiline Practical Robot / Circuit Textarea in Student Logbook */

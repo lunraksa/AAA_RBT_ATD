@@ -3160,12 +3160,21 @@ class AttendanceApp {
     if (nameEl) nameEl.value = displayName;
     if (slotEl) slotEl.value = slotLabel;
     if (summaryEl) {
+      const avatarSrc = (student && student.photo) ? student.photo : 'assets/default_robot_avatar.svg';
       summaryEl.innerHTML = `
-        <div class="rs-del-stu-name">${this.escapeHtml(displayName)} <span class="rs-del-stu-id">${this.escapeHtml(studentId)}</span></div>
-        <div class="rs-del-stu-meta">
-          <span class="qa-st-pill branch">${this.escapeHtml(branch)}</span>
-          <span class="qa-st-pill level">${this.escapeHtml(level)}</span>
-          <span class="qa-st-pill time">${this.escapeHtml(slotLabel)}</span>
+        <div class="rs-del-stu-row">
+          <img class="rs-del-stu-avatar" src="${this.escapeHtml(avatarSrc)}" alt="${this.escapeHtml(displayName)}" onerror="this.src='assets/default_robot_avatar.svg'" />
+          <div class="rs-del-stu-info">
+            <div class="rs-del-stu-name">
+              <span>${this.escapeHtml(displayName)}</span>
+              <span class="rs-del-stu-id">${this.escapeHtml(studentId)}</span>
+            </div>
+            <div class="rs-del-stu-meta">
+              <span class="rs-del-meta-chip branch">${this.escapeHtml(branch)}</span>
+              <span class="rs-del-meta-chip level">${this.escapeHtml(level)}</span>
+              <span class="rs-del-meta-chip slot">${this.escapeHtml(slotLabel)}</span>
+            </div>
+          </div>
         </div>
       `;
     }
