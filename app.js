@@ -9152,11 +9152,14 @@ class AttendanceApp {
             <tbody>
               ${(termData.termsList || []).map(t => {
       const isActive = t.name === termData.currentTerm || t.status === 'active';
+      const canRemove = (termData.termsList || []).length > 1;
+      const safeIdJs = String(t.id || t.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeNameJs = String(t.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       return `
                   <tr>
-                    <td><b>${t.name}</b></td>
-                    <td>${t.startDate}</td>
-                    <td>${t.endDate}</td>
+                    <td><b>${this.escapeHtml(t.name)}</b></td>
+                    <td>${this.escapeHtml(t.startDate)}</td>
+                    <td>${this.escapeHtml(t.endDate)}</td>
                     <td>${t.weeks || 11} Weeks</td>
                     <td>
                       <span class="badge-status ${isActive ? 'present' : 'makeup'}" style="font-size:0.725rem;">
@@ -9164,15 +9167,23 @@ class AttendanceApp {
                       </span>
                     </td>
                     <td>
-                      ${isActive ? '<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Current Term</span>' : `
-                        ${this.isAdmin ? `
-                          <button class="btn btn-primary" style="padding:0.25rem 0.6rem; font-size:0.725rem;" onclick="app.setActiveTerm('${t.id}')">
-                            Activate Term
-                          </button>
-                        ` : `
-                          <span style="font-size:0.725rem; color:var(--text-muted); font-style:italic;">Read Only</span>
+                      <div class="tc-term-actions-cell">
+                        ${isActive ? '<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Current Term</span>' : `
+                          ${this.isAdmin ? `
+                            <button type="button" class="btn btn-primary" style="padding:0.25rem 0.6rem; font-size:0.725rem;" onclick="app.setActiveTerm('${safeIdJs}')">
+                              Activate Term
+                            </button>
+                          ` : `
+                            <span style="font-size:0.725rem; color:var(--text-muted); font-style:italic;">Read Only</span>
+                          `}
                         `}
-                      `}
+                        ${(this.isAdmin && canRemove) ? `
+                          <button type="button" class="tc-term-remove-btn" title="Remove ${this.escapeHtml(t.name)}"
+                            onclick="app.removeTerm('${safeIdJs}', '${safeNameJs}', ${isActive ? 'true' : 'false'})">
+                            Remove
+                          </button>
+                        ` : ''}
+                      </div>
                     </td>
                   </tr>
                 `;
@@ -9219,18 +9230,126 @@ class AttendanceApp {
     this._newTermSource = source || null;
     const modal = document.getElementById('newTermModal');
     if (modal) {
-      const today = new Date();
-      const todayStr = today.toISOString().split('T')[0];
-      const endDate = new Date(today.getTime() + 77 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      const nameInput = document.getElementById('termNameInput');
-      if (nameInput) nameInput.value = '';
-      if (document.getElementById('termStartDateInput')) document.getElementById('termStartDateInput').value = todayStr;
-      if (document.getElementById('termEndDateInput') && !document.getElementById('termEndDateInput').value) {
-        document.getElementById('termEndDateInput').value = endDate;
+      const termData = window.storageManager ? window.storageManager.getTermControl() : null;
+      const defaultWeeks = (termData && termData.totalWeeks) ? Number(termData.totalWeeks) : 11;
+      const defaultGrace = (termData && typeof termData.gracePeriodMins === 'number') ? termData.gracePeriodMins : 15;
+
+      // Determine the present/active term's End Date so the new term starts the day right after it
+      let baseEndDateStr = '';
+      let baseTermName = '';
+      if (termData) {
+        const activeFromList = Array.isArray(termData.termsList)
+          ? termData.termsList.find(t => t && (t.name === termData.currentTerm || t.status === 'active'))
+          : null;
+        baseTermName = (activeFromList && activeFromList.name) || termData.currentTerm || '';
+        baseEndDateStr = (activeFromList && activeFromList.endDate)
+          || termData.endDate
+          || (termData.startDate && window.storageManager.calculateTermEndDate
+            ? window.storageManager.calculateTermEndDate(termData.startDate, defaultWeeks)
+            : '');
       }
+
+      const pad = n => String(n).padStart(2, '0');
+      const toLocalIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+      let startDateObj = new Date();
+      let autoScheduledFromPresent = false;
+      if (baseEndDateStr && /^\d{4}-\d{2}-\d{2}$/.test(baseEndDateStr)) {
+        const [y, m, d] = baseEndDateStr.split('-').map(Number);
+        startDateObj = new Date(y, m - 1, d, 0, 0, 0, 0);
+        startDateObj.setDate(startDateObj.getDate() + 1); // Exact day after present term ends
+        autoScheduledFromPresent = true;
+      }
+
+      const startStr = toLocalIso(startDateObj);
+      const endStr = (window.storageManager && window.storageManager.calculateTermEndDate)
+        ? window.storageManager.calculateTermEndDate(startStr, defaultWeeks)
+        : (() => {
+            const e = new Date(startDateObj.getTime());
+            e.setDate(e.getDate() + (defaultWeeks * 7) - 1);
+            return toLocalIso(e);
+          })();
+
+      // Auto-suggest next Term Name (e.g. "Term 5 (2026)" -> "Term 6 (2027)")
+      let suggestedName = '';
+      const termNumMatch = String(baseTermName || '').match(/Term\s*(\d+)/i);
+      if (termNumMatch) {
+        const nextNum = parseInt(termNumMatch[1], 10) + 1;
+        suggestedName = `Term ${nextNum} (${startDateObj.getFullYear()})`;
+      }
+
+      const nameInput = document.getElementById('termNameInput');
+      const startInput = document.getElementById('termStartDateInput');
+      const endInput = document.getElementById('termEndDateInput');
+      const weeksInput = document.getElementById('termTotalWeeksInput');
+      const graceInput = document.getElementById('termGraceMinsInput');
+      const hintEl = document.getElementById('newTermScheduleHint');
+
+      if (nameInput) nameInput.value = suggestedName;
+      if (weeksInput) weeksInput.value = String(defaultWeeks);
+      if (graceInput) graceInput.value = String(defaultGrace);
+      if (startInput) startInput.value = startStr;
+      if (endInput) endInput.value = endStr;
+      if (hintEl) {
+        if (autoScheduledFromPresent && baseTermName) {
+          hintEl.innerHTML = `Auto-scheduled to start <strong>${this.escapeHtml(startStr)}</strong> — the day after <strong>${this.escapeHtml(baseTermName)}</strong> ends (${this.escapeHtml(baseEndDateStr)}).`;
+          hintEl.style.display = 'block';
+        } else {
+          hintEl.style.display = 'none';
+        }
+      }
+
       modal.classList.add('active');
-      if (nameInput) setTimeout(() => nameInput.focus(), 60);
+      if (nameInput) setTimeout(() => { nameInput.focus(); nameInput.select(); }, 60);
     }
+  }
+
+  updateNewTermAutoEndDate() {
+    const startVal = document.getElementById('termStartDateInput')?.value;
+    const weeksVal = parseInt(document.getElementById('termTotalWeeksInput')?.value, 10) || 11;
+    const endInput = document.getElementById('termEndDateInput');
+    if (!startVal || !endInput || !window.storageManager || !window.storageManager.calculateTermEndDate) return;
+    const computedEnd = window.storageManager.calculateTermEndDate(startVal, weeksVal);
+    if (computedEnd) endInput.value = computedEnd;
+  }
+
+  removeTerm(termId, termName, isActive = false) {
+    if (!this.checkAdminPermission('remove academic terms')) return;
+    if (!window.storageManager || !window.storageManager.deleteTerm) return;
+
+    const msg = isActive
+      ? `Remove active term "${termName}"?\n\nThe next remaining term will automatically become your Active Term.`
+      : `Remove "${termName}" from Academic Terms History?`;
+    if (!confirm(msg)) return;
+
+    const res = window.storageManager.deleteTerm(termId);
+    if (!res || !res.success) {
+      this.showToast('Cannot Remove Term', (res && res.reason) || 'Unable to remove this term.', 'warning');
+      return;
+    }
+
+    const updatedTerm = window.storageManager.getTermControl();
+    if (res.wasActive && updatedTerm) {
+      this.selectedExamTerm = updatedTerm.currentTerm;
+      this._matrixManualDateForKey = null;
+      this._lastSyncedBranchTermKey = null;
+      const matrixDateInput = document.getElementById('matrixStartDatePicker');
+      if (matrixDateInput && updatedTerm.startDate) matrixDateInput.value = updatedTerm.startDate;
+      this._lastSyncedTermStartDate = updatedTerm.startDate;
+    }
+
+    this.populateExamTermSelects(updatedTerm ? updatedTerm.currentTerm : null);
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast(
+      'Term Removed',
+      res.wasActive && res.nextActive
+        ? `Removed "${termName}". Active term switched to ${res.nextActive.name}.`
+        : `Removed "${termName}" from Academic Terms History.`,
+      'success'
+    );
+    this.renderTermControlTab();
+    this.renderExamControlTab();
+    this.render11WeekMatrix();
   }
 
   handleCreateNewTerm(e) {

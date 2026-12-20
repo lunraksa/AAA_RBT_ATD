@@ -16033,3 +16033,40 @@ body {
   word-break: break-word !important;
   text-align: left !important;
 }
+
+/* Term History Remove Action & Auto-Start Schedule Hint */
+.tc-term-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.tc-term-remove-btn {
+  padding: 0.24rem 0.6rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.tc-term-remove-btn:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+.tc-autostart-hint {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.72rem;
+  border-radius: 10px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}

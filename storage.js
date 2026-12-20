@@ -3868,6 +3868,45 @@ class StorageManager {
     return { success: false, reason: 'Term not found.' };
   }
 
+  deleteTerm(termId) {
+    const current = this.getTermControl();
+    const list = Array.isArray(current.termsList) ? [...current.termsList] : [];
+    const idx = list.findIndex(t => t && (t.id === termId || t.name === termId));
+    if (idx < 0) {
+      return { success: false, reason: 'Term not found.' };
+    }
+    if (list.length <= 1) {
+      return { success: false, reason: 'At least one academic term must remain in the system.' };
+    }
+
+    const removed = list[idx];
+    const wasActive = removed.name === current.currentTerm || removed.status === 'active';
+    list.splice(idx, 1);
+
+    if (wasActive && list.length > 0) {
+      const nextActive = list[0];
+      current.currentTerm = nextActive.name;
+      current.startDate = nextActive.startDate;
+      current.endDate = nextActive.endDate;
+      current.totalWeeks = nextActive.weeks || 11;
+      current.manualWeekOffset = 0;
+      current.currentWeek = this.calculateCurrentWeek(nextActive.startDate, nextActive.weeks || 11);
+      current.status = 'active';
+      current.branchSchedules = (nextActive.branchSchedules && typeof nextActive.branchSchedules === 'object')
+        ? { ...nextActive.branchSchedules }
+        : {};
+      current.termsList = list.map((t, i) => ({
+        ...t,
+        status: i === 0 ? 'active' : 'completed'
+      }));
+    } else {
+      current.termsList = list;
+    }
+
+    this.saveTermControl(current);
+    return { success: true, removed, wasActive, nextActive: wasActive ? current.termsList[0] : null };
+  }
+
   // Examinations & Assessments Management (Final Exam Only)
   getExams() {
     try {
