@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261220_pro_remove_modal">
+  <link rel="stylesheet" href="styles.css?v=20261220_clean_logbook_form">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -2552,26 +2552,15 @@
             <!-- Section 2: Lesson & Practical Project -->
             <div class="ssm-section-card">
               <div class="ssm-field">
-                <div class="ssm-label-row">
-                  <label for="studentLogTopic">Curriculum Lesson Topic <span class="ssm-req">*</span></label>
-                  <button type="button" class="ssm-autofill-btn" onclick="app.autoFillStudentTopic()">
-                    ⚡ Auto-Fill from Syllabus
-                  </button>
-                </div>
+                <label for="studentLogTopic">Curriculum Lesson Topic <span class="ssm-req">*</span></label>
                 <input type="text" id="studentLogTopic" class="ssm-input"
                   placeholder="e.g. Ultrasonic &amp; Infrared Sensor Integration" required />
               </div>
 
               <div class="ssm-field" style="margin-top:0.85rem;">
-                <div class="ssm-label-row">
-                  <label for="studentLogProject">Practical Robot / Circuit Built by Student</label>
-                  <div class="ssm-size-controls" aria-label="Resize practical text box">
-                    <button type="button" class="ssm-size-btn" onclick="app.adjustStudentProjectBoxSize(-44)" title="Make box smaller">− Smaller</button>
-                    <button type="button" class="ssm-size-btn" onclick="app.adjustStudentProjectBoxSize(44)" title="Make box bigger">+ Bigger</button>
-                  </div>
-                </div>
+                <label for="studentLogProject">Practical Robot / Circuit Built by Student</label>
                 <textarea id="studentLogProject" class="ssm-input ssm-textarea" rows="3"
-                  placeholder="e.g. Built autonomous obstacle avoidance car, wired HC-SR04&#10;Press Enter for a new line or drag bottom-right corner to resize"></textarea>
+                  placeholder="e.g. Built autonomous obstacle avoidance car, wired HC-SR04"></textarea>
               </div>
 
               <div class="ssm-grid-2" style="margin-top:0.85rem;">
@@ -2914,11 +2903,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261220_pro_remove_modal"></script>
+  <script src="firebase-client.js?v=20261220_clean_logbook_form"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261220_pro_remove_modal"></script>
-  <script src="app.js?v=20261220_pro_remove_modal"></script>
+  <script src="storage.js?v=20261220_clean_logbook_form"></script>
+  <script src="app.js?v=20261220_clean_logbook_form"></script>
 </body>
 
 </html>
