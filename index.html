@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="theme-color" content="#9d1b1b">
+  <meta name="theme-color" content="#d2302c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261220_crimson_theme">
+  <link rel="stylesheet" href="styles.css?v=20261220_logo_red_theme">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -73,14 +73,14 @@
       position: absolute;
       inset: 0;
       border-radius: 30px;
-      border: 2px solid rgba(157, 27, 27, 0.24);
+      border: 2px solid rgba(210, 48, 44, 0.24);
       animation: bootRingPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     .boot-ring.ring-2 {
       inset: -10px;
       border-radius: 36px;
-      border-color: rgba(157, 27, 27, 0.12);
+      border-color: rgba(210, 48, 44, 0.12);
       animation-delay: 0.45s;
     }
 
@@ -92,7 +92,7 @@
       border-radius: 22px;
       background: #ffffff;
       padding: 6px;
-      box-shadow: 0 18px 40px rgba(127, 21, 21, 0.2), 0 4px 12px rgba(220, 38, 38, 0.14);
+      box-shadow: 0 18px 40px rgba(180, 36, 32, 0.2), 0 4px 12px rgba(220, 38, 38, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -120,7 +120,7 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       font-size: 0.84rem;
       font-weight: 700;
-      color: #7f1515;
+      color: #b42420;
       letter-spacing: 0.03em;
       margin: 0.28rem 0 1.2rem 0;
       animation: bootFadeUp 0.55s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -130,7 +130,7 @@
       width: 168px;
       height: 4.5px;
       border-radius: 999px;
-      background: rgba(127, 21, 21, 0.14);
+      background: rgba(180, 36, 32, 0.14);
       overflow: hidden;
       animation: bootFadeUp 0.55s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -139,7 +139,7 @@
       width: 46%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #9d1b1b 0%, #7f1515 60%, #cf4444 100%);
+      background: linear-gradient(90deg, #d2302c 0%, #b42420 60%, #eb6a66 100%);
       animation: bootSlideBar 1.25s ease-in-out infinite;
     }
 
@@ -737,7 +737,7 @@
               Click any field (<strong>Time, Name, Level, Session, Dates, Remark</strong>) to edit inline, or click a
               cell to toggle: <span style="color:#15803d; font-weight:700;">✓ = Present</span> • <span
                 style="color:#b45309; font-weight:700;">L = Late</span> • <span
-                style="color:#9d1b1b; font-weight:700;">M = Makeup</span> • <span
+                style="color:#d2302c; font-weight:700;">M = Makeup</span> • <span
                 style="color:#64748b; font-weight:700;">Blank = Absent</span>
             </p>
 
@@ -1011,7 +1011,7 @@
                   <span>Level Count &amp; Sheet</span>
                 </button>
                 <button id="dashExportReportBtn" class="btn btn-primary an-export-pdf-btn"
-                  style="font-size:0.825rem; padding:0.45rem 1rem; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:700; box-shadow:0 4px 12px rgba(157, 27, 27,0.25);">
+                  style="font-size:0.825rem; padding:0.45rem 1rem; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:700; box-shadow:0 4px 12px rgba(210, 48, 44,0.25);">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1394,7 +1394,7 @@
     <!-- TELEGRAM BOT ALERT CONFIGURATION MODAL -->
     <div id="telegramModal" class="modal-overlay">
       <div class="modal-card" style="max-width:520px;">
-        <div class="modal-header" style="background:#9d1b1b;">
+        <div class="modal-header" style="background:#d2302c;">
           <h3 style="font-size:1.1rem; color:#ffffff; display:flex; align-items:center; gap:0.5rem;">
             Telegram Alert Settings
           </h3>
@@ -1406,7 +1406,7 @@
           <div class="modal-body">
 
             <div
-              style="background:#f8fafc; border:1px solid var(--border-color); border-left:4px solid #9d1b1b; padding:0.85rem 1rem; border-radius:var(--radius-md); margin-bottom:1.25rem; font-size:0.825rem; color:var(--text-secondary);">
+              style="background:#f8fafc; border:1px solid var(--border-color); border-left:4px solid #d2302c; padding:0.85rem 1rem; border-radius:var(--radius-md); margin-bottom:1.25rem; font-size:0.825rem; color:var(--text-secondary);">
               <strong>How to connect Telegram Bot:</strong>
               <ol style="margin-top:0.4rem; padding-left:1.2rem; display:flex; flex-direction:column; gap:0.25rem;">
                 <li>Search for <strong>@BotFather</strong> on Telegram and send <code>/newbot</code> to get your
@@ -1449,7 +1449,7 @@
             </div>
             <div style="display:flex; gap:0.75rem;">
               <button type="button" id="cancelTelegramModalBtn" class="btn btn-secondary">Cancel</button>
-              <button type="submit" class="btn btn-primary" style="background:#9d1b1b; border-color:#9d1b1b;">Save
+              <button type="submit" class="btn btn-primary" style="background:#d2302c; border-color:#d2302c;">Save
                 Telegram Settings</button>
             </div>
           </div>
@@ -1513,7 +1513,7 @@
           <div style="display:flex; gap:0.75rem;">
             <button type="button" id="cancelReportModalBtn" class="btn btn-secondary">Close</button>
             <button type="button" id="downloadReportPdfBtn" class="btn btn-primary"
-              style="background:linear-gradient(135deg, #9d1b1b, #7f1515); font-size:0.875rem; display:flex; align-items:center; gap:0.45rem;">
+              style="background:linear-gradient(135deg, #d2302c, #b42420); font-size:0.875rem; display:flex; align-items:center; gap:0.45rem;">
               <svg style="width:16px; height:16px; fill:currentColor;" viewBox="0 0 24 24">
                 <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
               </svg>
@@ -1576,7 +1576,7 @@
           </div>
 
           <button type="submit" id="loginSubmitBtn" class="btn btn-primary"
-            style="width:100%; padding:0.75rem; font-size:0.95rem; font-weight:700; border-radius:10px; background:linear-gradient(135deg, #9d1b1b, #7f1515);">
+            style="width:100%; padding:0.75rem; font-size:0.95rem; font-weight:700; border-radius:10px; background:linear-gradient(135deg, #d2302c, #b42420);">
             Sign In
           </button>
         </form>
@@ -1941,7 +1941,7 @@
                 style="display:flex; align-items:center; gap:1.15rem; padding:0.9rem 1.15rem; background:linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border:1px solid #e2e8f0; border-radius:12px; margin-bottom:1.1rem;">
                 <div style="position:relative; width:58px; height:58px; flex-shrink:0;">
                   <img id="tab1AvatarThumb" src="assets/lun_raksa.jpg" alt="Profile Picture"
-                    style="width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid var(--accent-blue); box-shadow:0 2px 8px rgba(157, 27, 27,0.25); cursor:pointer;"
+                    style="width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid var(--accent-blue); box-shadow:0 2px 8px rgba(210, 48, 44,0.25); cursor:pointer;"
                     onclick="document.getElementById('modalAdminAvatarInput').click();" title="Click to change photo"
                     onerror="this.src='assets/favicon.svg'" />
                 </div>
@@ -1957,7 +1957,7 @@
                       Upload Image
                     </button>
                     <button type="button" class="btn btn-secondary"
-                      style="padding:0.3rem 0.65rem; font-size:0.75rem; display:flex; align-items:center; gap:0.3rem; background:#fdf2f2; color:#7f1515; border-color:#f3c6c6;"
+                      style="padding:0.3rem 0.65rem; font-size:0.75rem; display:flex; align-items:center; gap:0.3rem; background:#fdf2f2; color:#b42420; border-color:#f3c6c6;"
                       onclick="app.openPhotoAdjuster('admin');">
                       Adjust Photo
                     </button>
@@ -2157,14 +2157,14 @@
                   <div class="theme-swatch-card active" data-theme="default"
                     onclick="app.applyThemeAccent('default', this)">
                     <div class="theme-preview-dots">
-                      <span class="theme-dot" style="background:#9d1b1b;"></span>
+                      <span class="theme-dot" style="background:#d2302c;"></span>
                       <span class="theme-dot" style="background:#1e293b;"></span>
                     </div>
                     <span style="font-size:0.75rem; font-weight:600;">Robotics Blue</span>
                   </div>
                   <div class="theme-swatch-card" data-theme="cyber" onclick="app.applyThemeAccent('cyber', this)">
                     <div class="theme-preview-dots">
-                      <span class="theme-dot" style="background:#9d1b1b;"></span>
+                      <span class="theme-dot" style="background:#d2302c;"></span>
                       <span class="theme-dot" style="background:#0f172a;"></span>
                     </div>
                     <span style="font-size:0.75rem; font-weight:600;">Cyber Cyan</span>
@@ -2704,7 +2704,7 @@
           <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-secondary" onclick="app.closeStudentLevelCountModal()">Close</button>
             <button type="button" id="levelCountSendTelegramBtn" class="btn btn-primary"
-              style="background:linear-gradient(135deg, #9d1b1b, #9d1b1b); border:none; font-weight:700; box-shadow:0 4px 12px rgba(157, 27, 27,0.24);"
+              style="background:linear-gradient(135deg, #d2302c, #d2302c); border:none; font-weight:700; box-shadow:0 4px 12px rgba(210, 48, 44,0.24);"
               onclick="app.sendStudentLevelCountTelegram()"
               title="Send this student level count summary as a text message to Telegram">
               Send to Telegram
@@ -2905,11 +2905,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261220_crimson_theme"></script>
+  <script src="firebase-client.js?v=20261220_logo_red_theme"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261220_crimson_theme"></script>
-  <script src="app.js?v=20261220_crimson_theme"></script>
+  <script src="storage.js?v=20261220_logo_red_theme"></script>
+  <script src="app.js?v=20261220_logo_red_theme"></script>
 </body>
 
 </html>
