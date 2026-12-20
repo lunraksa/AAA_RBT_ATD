@@ -1686,16 +1686,27 @@ class AttendanceApp {
         `;
       }).join('');
 
-      const nameCellInner = showDayBadge
-        ? `<div class="rs-name-with-day">
+      const safeNameJsRow = String(st.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeSlotJsRow = String(slotDisplayTitle || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeDayJsRow = String(scheduledDayName || 'Saturday').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const deleteRowBtnHtml = this.isAdmin
+        ? `<button type="button" class="rs-row-del-btn no-print" title="Remove or delete ${safeName} from this list" aria-label="Remove ${safeName} from list"
+             onclick="event.stopPropagation(); app.openRemoveRollStudentModal('${safeId}', '${safeNameJsRow}', '${safeSlotJsRow}', '${safeDayJsRow}')">
+             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+           </button>`
+        : '';
+
+      const dayBadgeHtml = showDayBadge
+        ? `<span class="rs-day-tag ${rowDay === 'sunday' ? 'sun' : 'sat'}" title="Schedule Day: ${rowDay === 'sunday' ? 'Sunday' : 'Saturday'}">${rowDay === 'sunday' ? 'SUN' : 'SAT'}</span>`
+        : '';
+
+      const nameCellInner = `<div class="rs-name-with-day">
              <input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
                aria-label="Student name ${safeName}"
                onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />
-             <span class="rs-day-tag ${rowDay === 'sunday' ? 'sun' : 'sat'}" title="Schedule Day: ${rowDay === 'sunday' ? 'Sunday' : 'Saturday'}">${rowDay === 'sunday' ? 'SUN' : 'SAT'}</span>
-           </div>`
-        : `<input type="text" class="rs-inline-input rs-name-input" value="${safeName}" ${readonlyAttr}
-             aria-label="Student name ${safeName}"
-             onchange="app.updateRollSheetStudentField('${safeId}', 'name', this.value)" />`;
+             ${dayBadgeHtml}
+             ${deleteRowBtnHtml}
+           </div>`;
 
       return `
         <tr>
@@ -2981,6 +2992,7 @@ class AttendanceApp {
 
     const resolveTimeText = (sessKey) => {
       const clean = String(sessKey || 'Session 1').trim();
+      if (clean.toUpperCase() === '__UNASSIGNED__') return 'Unassigned';
       const safeKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
       if (rsCfg[`time_${safeKey}`]) return rsCfg[`time_${safeKey}`];
       const defaults = { 'session 1': '8:30AM - 10:00AM', 'session 2': '10:00AM - 11:30AM', 'session 3': '1:30PM - 3:00PM', 'session 4': '3:00PM - 4:30PM' };
@@ -3060,6 +3072,7 @@ class AttendanceApp {
       const dayLabel = String(s.department || 'Saturday').trim().toLowerCase() === 'sunday' ? 'Sun' : 'Sat';
       const timeTxt = resolveTimeText(s.session);
       const isAlreadyHere = isStudentInTargetSlot(s);
+      const isUnassigned = String(s.session || '').trim().toUpperCase() === '__UNASSIGNED__';
       return `
         <button type="button" class="qa-student-row${isSelected ? ' selected' : ''}${isAlreadyHere ? ' in-list' : ''}"
           role="option" aria-selected="${isSelected ? 'true' : 'false'}"
@@ -3073,7 +3086,7 @@ class AttendanceApp {
             <div class="qa-st-meta">
               <span class="qa-st-pill branch">${this.escapeHtml(s.branch || 'Funmall')}</span>
               <span class="qa-st-pill level">${this.escapeHtml(s.class || 'Level 1')}</span>
-              <span class="qa-st-pill time">${dayLabel} · ${this.escapeHtml(timeTxt)}</span>
+              <span class="qa-st-pill ${isUnassigned ? 'unassigned' : 'time'}">${isUnassigned ? 'Unassigned' : `${dayLabel} · ${this.escapeHtml(timeTxt)}`}</span>
             </div>
           </div>
           <span class="qa-st-check" aria-hidden="true">${isSelected ? '✓' : '+'}</span>
@@ -3123,6 +3136,97 @@ class AttendanceApp {
     this.renderQuickStudentTiles();
     this.renderStats();
     this.renderAnalyticsDashboard();
+  }
+
+  openRemoveRollStudentModal(studentId, studentName, slotTitle, dayName) {
+    if (!this.checkAdminPermission('remove or delete students from an attendance list')) return;
+    const modal = document.getElementById('removeRollStudentModal');
+    if (!modal || !window.storageManager) return;
+
+    const student = (window.storageManager.getStudents() || []).find(
+      s => String(s.id || '').trim().toUpperCase() === String(studentId || '').trim().toUpperCase()
+    );
+    const displayName = (student && student.name) || studentName || studentId;
+    const branch = (student && student.branch) || 'Funmall';
+    const level = (student && student.class) || 'Level 01';
+    const slotLabel = `${slotTitle || (student && student.session) || 'Session'} (${dayName || (student && student.department) || 'Saturday'})`;
+
+    const idEl = document.getElementById('rsDelStudentId');
+    const nameEl = document.getElementById('rsDelStudentName');
+    const slotEl = document.getElementById('rsDelSlotLabel');
+    const summaryEl = document.getElementById('rsDelStudentSummary');
+
+    if (idEl) idEl.value = studentId;
+    if (nameEl) nameEl.value = displayName;
+    if (slotEl) slotEl.value = slotLabel;
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="rs-del-stu-name">${this.escapeHtml(displayName)} <span class="rs-del-stu-id">${this.escapeHtml(studentId)}</span></div>
+        <div class="rs-del-stu-meta">
+          <span class="qa-st-pill branch">${this.escapeHtml(branch)}</span>
+          <span class="qa-st-pill level">${this.escapeHtml(level)}</span>
+          <span class="qa-st-pill time">${this.escapeHtml(slotLabel)}</span>
+        </div>
+      `;
+    }
+    modal.classList.add('active');
+  }
+
+  confirmRemoveStudentFromRollList() {
+    if (!this.checkAdminPermission('remove a student from an attendance list')) return;
+    if (!window.storageManager) return;
+
+    const studentId = document.getElementById('rsDelStudentId')?.value;
+    const studentName = document.getElementById('rsDelStudentName')?.value || studentId;
+    const slotLabel = document.getElementById('rsDelSlotLabel')?.value || 'this list';
+    if (!studentId) return;
+
+    const res = window.storageManager.updateStudentProfile(studentId, { session: '__UNASSIGNED__' });
+    document.getElementById('removeRollStudentModal')?.classList.remove('active');
+
+    if (res && res.success) {
+      this.playSound('success');
+      this.showToast(
+        'Removed from List',
+        `${studentName} was removed from ${slotLabel}. Their profile remains saved in Student Management.`,
+        'success'
+      );
+      this.render11WeekMatrix();
+      this.renderStudentTable();
+      this.renderQuickStudentTiles();
+      this.renderStats();
+      this.renderAnalyticsDashboard();
+    } else {
+      this.showToast('Action Failed', 'Could not update student list assignment.', 'error');
+    }
+  }
+
+  confirmDeleteStudentFromRollList() {
+    if (!this.checkAdminPermission('delete students from the system')) return;
+    if (!window.storageManager) return;
+
+    const studentId = document.getElementById('rsDelStudentId')?.value;
+    const studentName = document.getElementById('rsDelStudentName')?.value || studentId;
+    if (!studentId) return;
+
+    const res = window.storageManager.deleteStudent(studentId);
+    document.getElementById('removeRollStudentModal')?.classList.remove('active');
+
+    if (res && res.success) {
+      this.playSound('success');
+      this.showToast(
+        'Student Deleted',
+        `${studentName} (${studentId}) was removed and moved to Trash Bin.`,
+        'success'
+      );
+      this.render11WeekMatrix();
+      this.renderStudentTable();
+      this.renderQuickStudentTiles();
+      this.renderStats();
+      this.renderAnalyticsDashboard();
+    } else {
+      this.showToast('Delete Failed', 'Could not delete student.', 'error');
+    }
   }
 
   printRollSheet() {
@@ -3851,7 +3955,7 @@ class AttendanceApp {
                       cls === 'Level 5' ? 'background:#fae8ff; color:#86198f;' :
                         'background:#f1f5f9; color:#475569;';
       const dayColor = s.department === 'Sunday' ? 'color:#ec4899;' : 'color:#2563eb;';
-      const currentSession = s.session || 'Session 1';
+      const currentSession = (String(s.session || '').trim().toUpperCase() === '__UNASSIGNED__') ? 'Unassigned' : (s.session || 'Session 1');
 
       const safeId = this.escapeHtml(s.id || '');
       const safeName = this.escapeHtml(s.name || '');

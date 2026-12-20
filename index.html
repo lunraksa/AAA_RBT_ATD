@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261220_qa_picker_clean">
+  <link rel="stylesheet" href="styles.css?v=20261220_delete_student_in_list">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -2849,6 +2849,47 @@
       </div>
     </div>
 
+    <!-- REMOVE / DELETE STUDENT FROM ATTENDANCE SESSION LIST MODAL -->
+    <div id="removeRollStudentModal" class="modal-overlay">
+      <div class="modal-card rs-del-modal-card">
+        <div class="modal-header rs-del-modal-header">
+          <div>
+            <h3 class="qa-modal-title">Remove Student from List</h3>
+            <p class="qa-modal-sub">Choose whether to remove from this list only or delete completely</p>
+          </div>
+          <button type="button" class="qa-modal-close"
+            onclick="document.getElementById('removeRollStudentModal').classList.remove('active');" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body rs-del-modal-body">
+          <input type="hidden" id="rsDelStudentId" value="" />
+          <input type="hidden" id="rsDelStudentName" value="" />
+          <input type="hidden" id="rsDelSlotLabel" value="" />
+          <div id="rsDelStudentSummary" class="rs-del-student-card"></div>
+
+          <div class="rs-del-actions-stack">
+            <button type="button" class="rs-del-option-btn unassign" onclick="app.confirmRemoveStudentFromRollList()">
+              <span class="rs-del-opt-icon" aria-hidden="true">↩</span>
+              <span class="rs-del-opt-text">
+                <strong>Remove from This List Only</strong>
+                <small>Takes student out of this attendance list. Profile &amp; history stay saved in Student Management.</small>
+              </span>
+            </button>
+            <button type="button" class="rs-del-option-btn danger" onclick="app.confirmDeleteStudentFromRollList()">
+              <span class="rs-del-opt-icon" aria-hidden="true">🗑</span>
+              <span class="rs-del-opt-text">
+                <strong>Delete Student Completely (Move to Trash)</strong>
+                <small>Removes student from the system across all devices. Can be restored from Trash Bin.</small>
+              </span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer rs-del-modal-footer">
+          <button type="button" class="btn btn-secondary"
+            onclick="document.getElementById('removeRollStudentModal').classList.remove('active');">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Layer -->
     <div id="toastContainer" class="toast-container"></div>
 
@@ -2864,11 +2905,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261220_qa_picker_clean"></script>
+  <script src="firebase-client.js?v=20261220_delete_student_in_list"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261220_qa_picker_clean"></script>
-  <script src="app.js?v=20261220_qa_picker_clean"></script>
+  <script src="storage.js?v=20261220_delete_student_in_list"></script>
+  <script src="app.js?v=20261220_delete_student_in_list"></script>
 </body>
 
 </html>

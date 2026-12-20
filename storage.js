@@ -2284,6 +2284,9 @@ class StorageManager {
       students = students.filter(s => (s.branch || 'Funmall').toLowerCase() === branchFilter.toLowerCase());
     }
 
+    // Exclude students explicitly removed from session lists (kept safely in Student Management as Unassigned)
+    students = students.filter(s => String(s.session || '').trim().toUpperCase() !== '__UNASSIGNED__');
+
     const logs = this.getLogs();
     const storedMatrix = JSON.parse(localStorage.getItem('face_attendance_11week')) || {};
 

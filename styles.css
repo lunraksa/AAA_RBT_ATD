@@ -15608,3 +15608,198 @@ body {
   background: #e0e7ff !important;
   color: #3730a3 !important;
 }
+
+/* Delete / Remove Student Row Button inside Attendance Lists */
+.rs-row-del-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #dc2626;
+  opacity: 0.42;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.rs-table tbody tr:hover .rs-row-del-btn,
+.rs-row-del-btn:focus-visible {
+  opacity: 1;
+}
+
+.rs-row-del-btn:hover {
+  opacity: 1;
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+  transform: scale(1.06);
+}
+
+@media (hover: none), (max-width: 768px) {
+  .rs-row-del-btn {
+    opacity: 0.85;
+    width: 22px;
+    height: 22px;
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+}
+
+.qa-st-pill.unassigned {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+}
+
+/* Remove / Delete Student from Attendance List Modal */
+.rs-del-modal-card {
+  max-width: 440px !important;
+  width: min(440px, 94vw) !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+}
+
+.rs-del-modal-header {
+  background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 60%, #b91c1c 100%) !important;
+  padding: 0.95rem 1.15rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rs-del-modal-body {
+  padding: 1rem 1.15rem !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.rs-del-student-card {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.rs-del-stu-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.rs-del-stu-id {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4f46e5;
+  background: #eef2ff;
+  padding: 0.08rem 0.42rem;
+  border-radius: 6px;
+}
+
+.rs-del-stu-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.rs-del-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rs-del-option-btn {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rs-del-opt-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.rs-del-opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.rs-del-opt-text strong {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rs-del-opt-text small {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+.rs-del-option-btn.unassign {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.rs-del-option-btn.unassign .rs-del-opt-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.rs-del-option-btn.unassign:hover {
+  border-color: #f59e0b;
+  background: #fef3c7;
+}
+
+.rs-del-option-btn.danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.rs-del-option-btn.danger .rs-del-opt-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.rs-del-option-btn.danger .rs-del-opt-text strong {
+  color: #991b1b;
+}
+
+.rs-del-option-btn.danger:hover {
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+
+.rs-del-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 1.15rem !important;
+  border-top: 1px solid #e2e8f0;
+}
