@@ -16533,6 +16533,46 @@ body {
   }
 }
 
+/* Unread Notification Bell Ring & Pulse Animation (stops once clicked/viewed) */
+@keyframes notifBellRing {
+  0%, 52%, 100% { transform: rotate(0deg); }
+  5% { transform: rotate(17deg); }
+  11% { transform: rotate(-15deg); }
+  17% { transform: rotate(12deg); }
+  23% { transform: rotate(-10deg); }
+  29% { transform: rotate(7deg); }
+  35% { transform: rotate(-4deg); }
+  41% { transform: rotate(0deg); }
+}
+
+@keyframes notifBellAura {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.34); }
+  65% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+@keyframes notifDotPop {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.18); }
+  40% { transform: scale(1); }
+}
+
+.mobile-bell-btn.has-unread {
+  background: #fff5f5 !important;
+  border-color: #fca5a5 !important;
+  color: #dc2626 !important;
+  animation: notifBellAura 2.4s ease-out infinite;
+}
+
+.mobile-bell-btn.has-unread svg {
+  transform-origin: 50% 16%;
+  animation: notifBellRing 2.6s ease-in-out infinite;
+}
+
+.mobile-bell-btn.has-unread .mobile-bell-dot {
+  animation: notifDotPop 2.6s ease-in-out infinite;
+}
+
 /* Respect Reduced Motion & Keep A4 Printing Instant */
 @media (prefers-reduced-motion: reduce), print {
   *,

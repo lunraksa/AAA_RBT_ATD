@@ -5843,10 +5843,15 @@ class AttendanceApp {
   }
 
   updateLoginNotificationBell() {
+    const bell = document.getElementById('mobileBellBtn');
     const dot = document.getElementById('mobileBellDot');
     const seenTs = Number(localStorage.getItem('aaa_rbt_login_notif_seen_ts') || 0);
     const logs = this.getLoginNotificationLogs('all');
     const unreadCount = logs.filter(l => new Date(l.timestamp || 0).getTime() > seenTs).length;
+
+    if (bell) {
+      bell.classList.toggle('has-unread', unreadCount > 0);
+    }
 
     if (dot) {
       if (unreadCount > 0) {
@@ -5918,6 +5923,8 @@ class AttendanceApp {
     try {
       localStorage.setItem('aaa_rbt_login_notif_seen_ts', String(Date.now()));
     } catch (e) { }
+    const bell = document.getElementById('mobileBellBtn');
+    if (bell) bell.classList.remove('has-unread');
     const dot = document.getElementById('mobileBellDot');
     if (dot) {
       dot.style.display = 'none';
