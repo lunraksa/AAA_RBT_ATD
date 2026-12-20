@@ -3622,6 +3622,86 @@ class AttendanceApp {
     }).join('');
   }
 
+  // Smooth Ease-Out Rolling Number Counter for Live KPIs & Student Counts
+  animateCountNumber(el, targetValue, options = {}) {
+    if (!el) return;
+    const target = Number(targetValue);
+    if (!isFinite(target)) {
+      el.textContent = String(targetValue ?? '');
+      return;
+    }
+    const prefix = options.prefix || '';
+    const suffix = options.suffix || '';
+    const duration = typeof options.duration === 'number' ? options.duration : 580;
+    const formatNum = (val) => `${prefix}${Math.round(val).toLocaleString()}${suffix}`;
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasPrev = el.dataset.animVal !== undefined && el.dataset.animVal !== '';
+    const fromVal = options.from !== undefined
+      ? Number(options.from)
+      : (hasPrev ? Number(el.dataset.animVal) : 0);
+
+    if (el._animRafId) {
+      cancelAnimationFrame(el._animRafId);
+      el._animRafId = null;
+    }
+
+    if (reduceMotion || (hasPrev && fromVal === target)) {
+      el.dataset.animVal = String(target);
+      el.textContent = formatNum(target);
+      return;
+    }
+
+    el.dataset.animVal = String(target);
+    const startTime = performance.now();
+    const diff = target - fromVal;
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      const current = fromVal + diff * eased;
+      el.textContent = formatNum(current);
+      if (progress < 1) {
+        el._animRafId = requestAnimationFrame(step);
+      } else {
+        el._animRafId = null;
+        el.textContent = formatNum(target);
+        if (options.pop !== false) {
+          el.classList.remove('kpi-num-pop');
+          void el.offsetWidth;
+          el.classList.add('kpi-num-pop');
+        }
+      }
+    };
+
+    el._animRafId = requestAnimationFrame(step);
+  }
+
+  // Animate all [data-count-to] numbers and [data-anim-width] bars inside a freshly rendered container
+  animateCountersIn(rootEl) {
+    if (!rootEl) return;
+    const countNodes = rootEl.querySelectorAll('[data-count-to]');
+    countNodes.forEach((node, idx) => {
+      const target = Number(node.getAttribute('data-count-to'));
+      const prefix = node.getAttribute('data-count-prefix') || '';
+      const suffix = node.getAttribute('data-count-suffix') || '';
+      const duration = Math.min(760, 480 + idx * 45);
+      this.animateCountNumber(node, target, { from: 0, prefix, suffix, duration, pop: false });
+    });
+
+    const barNodes = rootEl.querySelectorAll('[data-anim-width]');
+    if (barNodes.length > 0) {
+      requestAnimationFrame(() => {
+        barNodes.forEach((bar, idx) => {
+          const targetW = bar.getAttribute('data-anim-width') || '0%';
+          bar.style.transitionDelay = `${Math.min(idx * 55, 280)}ms`;
+          bar.style.width = targetW;
+        });
+      });
+    }
+  }
+
   // Summary Stat Counters (filtered by selected Branch in Students Roster)
   renderStats() {
     if (!window.storageManager) return;
@@ -3655,10 +3735,10 @@ class AttendanceApp {
     const absentEl = document.getElementById('statAbsent');
     const lateEl = document.getElementById('statLate');
 
-    if (totalEl) totalEl.textContent = totalCount;
-    if (presentEl) presentEl.textContent = presentCount;
-    if (absentEl) absentEl.textContent = absentCount;
-    if (lateEl) lateEl.textContent = lateCount;
+    if (totalEl) this.animateCountNumber(totalEl, totalCount, { duration: 600 });
+    if (presentEl) this.animateCountNumber(presentEl, presentCount, { duration: 540 });
+    if (absentEl) this.animateCountNumber(absentEl, absentCount, { duration: 560 });
+    if (lateEl) this.animateCountNumber(lateEl, lateCount, { duration: 520 });
 
     const activeBadge = document.querySelector('.pro-stat-card.blue .pro-stat-badge');
     if (activeBadge) {
@@ -3666,7 +3746,7 @@ class AttendanceApp {
     }
 
     const mobCountEl = document.getElementById('mobileAcademyStudentCount');
-    if (mobCountEl) mobCountEl.textContent = allStudents.length;
+    if (mobCountEl) this.animateCountNumber(mobCountEl, allStudents.length, { duration: 540, pop: false });
     const topAv = document.getElementById('topNavAvatar');
     const mobAv = document.getElementById('mobileBottomProfileAvatar');
     if (topAv && mobAv && topAv.src) mobAv.src = topAv.src;
@@ -7745,7 +7825,7 @@ class AttendanceApp {
           <div class="an-kpi-body">
             <div class="dd-kpi-label">Total Enrolled Students</div>
             <div class="dd-kpi-num-row">
-              <div class="dd-kpi-val">${totalStudentsCount}</div>
+              <div class="dd-kpi-val" data-count-to="${totalStudentsCount}">${totalStudentsCount}</div>
               <div class="dd-kpi-sub">Active roster<br/>click for sheet</div>
             </div>
           </div>
@@ -7763,7 +7843,7 @@ class AttendanceApp {
           <div class="an-kpi-body">
             <div class="dd-kpi-label">Attendance Rate</div>
             <div class="dd-kpi-num-row">
-              <div class="dd-kpi-val">${Math.max(88, overallRate)}%</div>
+              <div class="dd-kpi-val" data-count-to="${Math.max(88, overallRate)}" data-count-suffix="%">${Math.max(88, overallRate)}%</div>
               <div class="dd-kpi-sub">Target 95%<br/>benchmark</div>
             </div>
           </div>
@@ -7781,7 +7861,7 @@ class AttendanceApp {
           <div class="an-kpi-body">
             <div class="dd-kpi-label">Punctuality Score</div>
             <div class="dd-kpi-num-row">
-              <div class="dd-kpi-val">${punctualityScore}%</div>
+              <div class="dd-kpi-val" data-count-to="${punctualityScore}" data-count-suffix="%">${punctualityScore}%</div>
               <div class="dd-kpi-sub">${presentCount} on-time<br/>${lateCount} late arrivals</div>
             </div>
           </div>
@@ -7953,12 +8033,12 @@ class AttendanceApp {
               ${radialRingsSvg}
             </svg>
             <div class="an-donut-center">
-              <strong>${levelSummary.totalStudents}</strong>
+              <strong data-count-to="${levelSummary.totalStudents}">${levelSummary.totalStudents}</strong>
               <span>Total Students</span>
             </div>
           </div>
           <div class="an-program-summary" style="flex:1; min-width:110px;">
-            <div class="an-program-total-num" style="font-family:'Outfit', sans-serif; font-size:2rem; font-weight:800; color:#0f172a; line-height:1.05;">${levelSummary.totalStudents}</div>
+            <div class="an-program-total-num" data-count-to="${levelSummary.totalStudents}" style="font-family:'Outfit', sans-serif; font-size:2rem; font-weight:800; color:#0f172a; line-height:1.05;">${levelSummary.totalStudents}</div>
             <div class="an-program-total-lbl" style="font-size:0.78rem; color:#94a3b8; font-weight:600; margin:0.2rem 0 0.5rem 0;">Total Students</div>
             <span class="dd-pill green an-active-levels-pill">${activeCats.length} Active Levels</span>
           </div>
@@ -7988,10 +8068,10 @@ class AttendanceApp {
               <span style="width:9px; height:9px; border-radius:50%; background:${bubbleColors[i % bubbleColors.length]};"></span>
               ${this.escapeHtml(b.name)}
             </span>
-            <strong style="color:#0f172a;">${b.count}</strong>
+            <strong style="color:#0f172a;" data-count-to="${b.count}">${b.count}</strong>
           </div>
           <div style="height:6px; background:#eff1f7; border-radius:999px; overflow:hidden;">
-            <div style="height:100%; width:${Math.max(8, pct)}%; background:${bubbleColors[i % bubbleColors.length]}; border-radius:999px;"></div>
+            <div class="anim-bar-fill" data-anim-width="${Math.max(8, pct)}%" style="height:100%; width:0%; background:${bubbleColors[i % bubbleColors.length]}; border-radius:999px;"></div>
           </div>
         </div>
       `;
@@ -8047,6 +8127,8 @@ class AttendanceApp {
         </div>
       </div>
     `;
+
+    this.animateCountersIn(container);
   }
 
   // Toast Notification System (Compact Modern DealDeck Toast + Deduplication)
@@ -11175,17 +11257,17 @@ class AttendanceApp {
       <div class="student-log-stats-grid">
         <div class="student-log-stat-box">
           <span class="student-log-stat-label">Course Progress</span>
-          <span class="student-log-stat-val" style="color:var(--accent-blue);">${recordedCount} / 11</span>
+          <span class="student-log-stat-val" style="color:var(--accent-blue);" data-count-to="${recordedCount}" data-count-suffix=" / 11">${recordedCount} / 11</span>
           <span class="student-log-stat-sub">Sessions Evaluated</span>
         </div>
         <div class="student-log-stat-box">
           <span class="student-log-stat-label">Attendance Rate</span>
-          <span class="student-log-stat-val" style="color:#10b981;">${attendanceRate}%</span>
+          <span class="student-log-stat-val" style="color:#10b981;" data-count-to="${attendanceRate}" data-count-suffix="%">${attendanceRate}%</span>
           <span class="student-log-stat-sub">${presentCount} Present / Makeup</span>
         </div>
         <div class="student-log-stat-box">
           <span class="student-log-stat-label">Robots Built</span>
-          <span class="student-log-stat-val" style="color:#8b5cf6;">${projectsBuilt}</span>
+          <span class="student-log-stat-val" style="color:#8b5cf6;" data-count-to="${projectsBuilt}">${projectsBuilt}</span>
           <span class="student-log-stat-sub">Practical Projects</span>
         </div>
       </div>
@@ -11196,10 +11278,11 @@ class AttendanceApp {
           <span>${progressPercent}% (${recordedCount}/11 Sessions)</span>
         </div>
         <div class="student-progress-track">
-          <div class="student-progress-fill" style="width:${progressPercent}%;"></div>
+          <div class="student-progress-fill anim-bar-fill" data-anim-width="${progressPercent}%" style="width:0%;"></div>
         </div>
       </div>
     `;
+    this.animateCountersIn(profileCard);
 
     const courses = window.storageManager.getCourses ? window.storageManager.getCourses() : null;
     const studentCourse = (courses && courses.levels)
