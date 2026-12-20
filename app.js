@@ -8695,30 +8695,39 @@ class AttendanceApp {
     this.render11WeekMatrix();
 
     const parsedDate = new Date(dateStr + 'T12:00:00');
-    const dateFormatted = parsedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const toLocalIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const addDays = (d, delta) => {
+      const nd = new Date(d.getTime());
+      nd.setDate(nd.getDate() + delta);
+      return nd;
+    };
+
+    // Resolve the Saturday, Sunday, and Monday-start of the selected week so Saturday <-> Sunday makeup check-ins always match cleanly
+    const dow = parsedDate.getDay(); // 0=Sun, 6=Sat, 1..5=Mon..Fri
+    const satDateObj = dow === 6 ? parsedDate : (dow === 0 ? addDays(parsedDate, -1) : addDays(parsedDate, 6 - dow));
+    const sunDateObj = addDays(satDateObj, 1);
+    const weekStartObj = addDays(satDateObj, -5); // Monday of that week
+    const satDateIso = toLocalIso(satDateObj);
+    const sunDateIso = toLocalIso(sunDateObj);
+    const weekStartIso = toLocalIso(weekStartObj);
+
+    const displayDateObj = studyDay === 'Saturday' ? satDateObj : (studyDay === 'Sunday' ? sunDateObj : parsedDate);
+    const dateFormatted = displayDateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
 
     const allStudents = window.storageManager.getStudents();
+    let branchStudents = (branch !== 'all')
+      ? allStudents.filter(s => (s.branch || 'Funmall').toLowerCase() === branch.toLowerCase())
+      : allStudents;
+
     let students = (studyDay === 'all')
-      ? allStudents
-      : allStudents.filter(s => (s.department || 'Saturday').toLowerCase() === studyDay.toLowerCase());
+      ? branchStudents
+      : branchStudents.filter(s => (s.department || 'Saturday').toLowerCase() === studyDay.toLowerCase());
 
-    if (branch !== 'all') {
-      students = students.filter(s => (s.branch || 'Funmall').toLowerCase() === branch.toLowerCase());
-    }
-
-    const studentIds = new Set(students.map(s => s.id));
-    const logs = window.storageManager.getLogs().filter(l => l.date === dateStr && studentIds.has(l.studentId));
-
-    const totalStudents = students.length;
-    const presentLogs = logs.filter(l => l.status === 'present');
-    const lateLogs = logs.filter(l => l.status === 'late');
-    const makeupLogs = logs.filter(l => l.status === 'makeup');
-
-    const checkedInIds = new Set(logs.map(l => l.studentId));
-    const absentStudents = students.filter(s => !checkedInIds.has(s.id));
-
-    const totalPresentCount = presentLogs.length + makeupLogs.length;
-    const rate = totalStudents > 0 ? Math.round(((totalPresentCount + (lateLogs.length * 0.5)) / totalStudents) * 100) : 0;
+    const allLogs = window.storageManager.getLogs() || [];
+    const storedMatrix = (() => {
+      try { return JSON.parse(localStorage.getItem('face_attendance_11week')) || {}; } catch (e) { return {}; }
+    })();
 
     const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
     const resolveStudyTimeLabel = (sessKey) => {
@@ -8735,40 +8744,153 @@ class AttendanceApp {
       return defaults[clean.toLowerCase()] || clean;
     };
 
+    const shortDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const formatDayDateShort = (isoStr) => {
+      if (!isoStr) return '';
+      const d = new Date(isoStr + 'T12:00:00');
+      if (isNaN(d.getTime())) return isoStr;
+      return `${shortDayNames[d.getDay()]}, ${d.getDate()}-${shortMonths[d.getMonth()]}`;
+    };
+
     const allRollEntries = [];
+    const makeupAndOffTimeNotes = [];
 
-    logs.forEach(l => {
-      const studentObj = students.find(s => s.id === l.studentId) || {};
-      const tsDate = new Date(l.timestamp);
-      const formattedCheckin = isNaN(tsDate.getTime())
-        ? '—'
-        : tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
-      allRollEntries.push({
-        id: l.studentId,
-        name: l.studentName,
-        class: l.class || studentObj.class || 'Level 1',
-        branch: studentObj.branch || l.branch || 'Funmall',
-        department: studentObj.department || 'Saturday',
-        studyTime: resolveStudyTimeLabel(studentObj.session),
-        timestamp: formattedCheckin,
-        mode: l.mode || 'Terminal Check-in',
-        status: l.status
-      });
-    });
+    students.forEach(s => {
+      const cleanId = String(s.id || '').trim().toUpperCase();
+      const scheduledDay = String(s.department || 'Saturday').trim().toLowerCase() === 'sunday' ? 'Sunday' : 'Saturday';
+      const targetDayIso = scheduledDay === 'Sunday' ? sunDateIso : satDateIso;
+      const studyTime = resolveStudyTimeLabel(s.session);
 
-    absentStudents.forEach(s => {
+      // Valid non-absent check-in logs for this student
+      const stuLogs = allLogs.filter(l =>
+        String(l.studentId || '').trim().toUpperCase() === cleanId &&
+        String(l.status || '').toLowerCase() !== 'absent' &&
+        !(l.mode && String(l.mode).includes('Auto-Absent'))
+      );
+
+      // 1. Exact scheduled-day check-in log; 2. Same-week cross-day check-in log (e.g. Sat student came Sun, or Sun student came Sat/weekday)
+      let matchLog = stuLogs.find(l => l.date === targetDayIso);
+      if (!matchLog) {
+        matchLog = stuLogs.find(l => l.date && l.date >= weekStartIso && l.date <= sunDateIso);
+      }
+
+      // Check manual Attendance Matrix override for the scheduled date (or selected date)
+      const stuMatrix = storedMatrix[s.id] || storedMatrix[cleanId] || {};
+      const matrixOverride = stuMatrix[targetDayIso] || stuMatrix[dateStr] || null;
+
+      let status = 'absent';
+      if (matrixOverride) {
+        status = String(matrixOverride).toLowerCase();
+      } else if (matchLog) {
+        const isDifferentDay = matchLog.date && matchLog.date !== targetDayIso;
+        const rawSt = String(matchLog.status || 'present').toLowerCase();
+        status = (isDifferentDay && rawSt === 'present') ? 'makeup' : rawSt;
+      }
+
+      let checkinDisplay = '—';
+      let checkinSubTag = '';
+      let isOffSchedule = false;
+      let isCrossDay = false;
+
+      if (matchLog && status !== 'absent') {
+        const tsDate = new Date(matchLog.timestamp);
+        const timeStr = isNaN(tsDate.getTime())
+          ? '—'
+          : tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+        const actualIso = matchLog.date || targetDayIso;
+        const actualDt = new Date(actualIso + 'T12:00:00');
+        const actualShortDay = isNaN(actualDt.getTime()) ? '' : shortDayNames[actualDt.getDay()];
+
+        isCrossDay = actualIso !== targetDayIso;
+        const offEval = (typeof this.evaluateOffScheduleCheckin === 'function')
+          ? this.evaluateOffScheduleCheckin(s.session, matchLog.timestamp, studyTime, scheduledDay)
+          : null;
+        isOffSchedule = Boolean(isCrossDay || (offEval && offEval.isOffTime));
+
+        if (isCrossDay) {
+          checkinDisplay = `${actualShortDay} ${timeStr}`;
+          checkinSubTag = formatDayDateShort(actualIso);
+          makeupAndOffTimeNotes.push({
+            name: s.name,
+            id: s.id,
+            kind: 'cross-day',
+            detail: `Scheduled ${scheduledDay} (${studyTime}) → Came ${formatDayDateShort(actualIso)} at ${timeStr} (${status === 'makeup' ? 'Makeup' : status.charAt(0).toUpperCase() + status.slice(1)})`
+          });
+        } else if (offEval && offEval.isOffTime) {
+          checkinDisplay = timeStr;
+          checkinSubTag = 'Diff. Time';
+          makeupAndOffTimeNotes.push({
+            name: s.name,
+            id: s.id,
+            kind: 'off-time',
+            detail: `Scheduled ${studyTime} → Came at ${timeStr} (${formatDayDateShort(actualIso)})`
+          });
+        } else {
+          checkinDisplay = timeStr;
+        }
+      } else if (status === 'makeup') {
+        checkinDisplay = 'Makeup';
+        checkinSubTag = 'Manual Mark';
+        isOffSchedule = true;
+      } else if (status === 'present' || status === 'late') {
+        checkinDisplay = 'Marked';
+        checkinSubTag = 'Sheet';
+      }
+
       allRollEntries.push({
         id: s.id,
         name: s.name,
         class: s.class || 'Level 1',
         branch: s.branch || 'Funmall',
-        department: s.department || 'Saturday',
-        studyTime: resolveStudyTimeLabel(s.session),
-        timestamp: '—',
-        mode: 'Auto-Absent',
-        status: 'absent'
+        department: scheduledDay,
+        studyTime,
+        timestamp: checkinDisplay,
+        checkinSubTag,
+        isOffSchedule,
+        isCrossDay,
+        status
       });
     });
+
+    // Also capture visiting cross-day makeup students who belong to the OTHER day (e.g. Saturday students who checked in on Sunday!)
+    const visitingMakeupEntries = [];
+    if (studyDay === 'Saturday' || studyDay === 'Sunday') {
+      const reportActualDayIso = studyDay === 'Sunday' ? sunDateIso : satDateIso;
+      const otherDayStudents = branchStudents.filter(s => (s.department || 'Saturday').toLowerCase() !== studyDay.toLowerCase());
+      otherDayStudents.forEach(s => {
+        const cleanId = String(s.id || '').trim().toUpperCase();
+        const visitLog = allLogs.find(l =>
+          String(l.studentId || '').trim().toUpperCase() === cleanId &&
+          l.date === reportActualDayIso &&
+          String(l.status || '').toLowerCase() !== 'absent' &&
+          !(l.mode && String(l.mode).includes('Auto-Absent'))
+        );
+        if (visitLog) {
+          const tsDate = new Date(visitLog.timestamp);
+          const timeStr = isNaN(tsDate.getTime())
+            ? '—'
+            : tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+          visitingMakeupEntries.push({
+            id: s.id,
+            name: s.name,
+            class: s.class || 'Level 1',
+            branch: s.branch || 'Funmall',
+            regularDay: s.department || 'Saturday',
+            studyTime: resolveStudyTimeLabel(s.session),
+            checkinTime: timeStr
+          });
+        }
+      });
+    }
+
+    const totalStudents = allRollEntries.length;
+    const presentCount = allRollEntries.filter(e => e.status === 'present').length;
+    const lateCount = allRollEntries.filter(e => e.status === 'late').length;
+    const makeupCount = allRollEntries.filter(e => e.status === 'makeup').length;
+    const absentCount = allRollEntries.filter(e => e.status === 'absent').length;
+    const checkedInTotal = presentCount + lateCount + makeupCount;
+    const rate = totalStudents > 0 ? Math.round((((presentCount + makeupCount) + (lateCount * 0.5)) / totalStudents) * 100) : 0;
 
     allRollEntries.sort((a, b) => {
       const numA = parseInt(String(a.id || '').replace(/^stu-?/i, ''), 10) || 0;
@@ -8787,20 +8909,27 @@ class AttendanceApp {
             ? { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe', dot: '#8b5cf6', label: 'Makeup' }
             : { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', dot: '#ef4444', label: 'Absent' };
 
-      const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+      const rowBg = item.isCrossDay ? '#faf5ff' : (idx % 2 === 1 ? '#f8fafc' : '#ffffff');
+      const checkinHtml = item.isOffSchedule
+        ? `<div style="display:inline-flex; flex-direction:column; align-items:flex-start; gap:2px;">
+             <span style="display:inline-block; padding:1.5px 6px; border-radius:6px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-size:9.5px; font-weight:800; white-space:nowrap;">${this.escapeHtml(item.timestamp)}</span>
+             ${item.checkinSubTag ? `<span style="font-size:8.5px; color:#64748b; font-weight:600; white-space:nowrap;">${this.escapeHtml(item.checkinSubTag)}</span>` : ''}
+           </div>`
+        : `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:10.5px; font-weight:600; color:${item.timestamp === '—' ? '#94a3b8' : '#0f172a'}; white-space:nowrap;">${this.escapeHtml(item.timestamp)}</span>`;
+
       return `
         <tr style="background:${rowBg}; border-bottom:1px solid #e2e8f0; page-break-inside:avoid; break-inside:avoid;">
-          <td style="padding:7px 6px; font-weight:700; color:#64748b; text-align:center; font-size:10.5px;">${idx + 1}</td>
-          <td style="padding:7px 7px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#3446ea; font-size:10.5px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
-          <td style="padding:7px 8px; font-weight:700; color:#0f172a; font-size:11px; line-height:1.3; word-break:break-word;">${this.escapeHtml(item.name)}</td>
-          <td style="padding:7px 7px; color:#334155; font-weight:600; font-size:10.5px; white-space:nowrap;">${this.escapeHtml(item.class)}</td>
-          <td style="padding:7px 6px; white-space:nowrap;">
-            <span style="display:inline-block; padding:2px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #dce4ff;">${this.escapeHtml(item.branch)}</span>
+          <td style="padding:7px 5px; font-weight:700; color:#64748b; text-align:center; font-size:10.5px;">${idx + 1}</td>
+          <td style="padding:7px 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#3446ea; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
+          <td style="padding:7px 7px; font-weight:700; color:#0f172a; font-size:10.5px; line-height:1.3; word-break:break-word;">${this.escapeHtml(item.name)}</td>
+          <td style="padding:7px 6px; color:#334155; font-weight:600; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.class)}</td>
+          <td style="padding:7px 5px; white-space:nowrap;">
+            <span style="display:inline-block; padding:2px 6px; border-radius:999px; font-size:9px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #dce4ff;">${this.escapeHtml(item.branch)}</span>
           </td>
-          <td style="padding:7px 6px; color:#475569; font-size:10px; font-weight:600; white-space:nowrap;">${this.escapeHtml(item.studyTime)}</td>
-          <td style="padding:7px 7px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:10.5px; font-weight:600; color:${item.timestamp === '—' ? '#94a3b8' : '#0f172a'}; white-space:nowrap;">${this.escapeHtml(item.timestamp)}</td>
-          <td style="padding:7px 6px; text-align:center; white-space:nowrap;">
-            <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color}; border:1px solid ${statusMeta.border};">
+          <td style="padding:7px 5px; color:#475569; font-size:9.5px; font-weight:600; white-space:nowrap;">${this.escapeHtml(item.studyTime)}</td>
+          <td style="padding:7px 6px; vertical-align:middle;">${checkinHtml}</td>
+          <td style="padding:7px 5px; text-align:center; white-space:nowrap;">
+            <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color}; border:1px solid ${statusMeta.border};">
               <span style="display:inline-block; width:5px; height:5px; border-radius:50%; background:${statusMeta.dot};"></span>
               ${statusMeta.label}
             </span>
@@ -8809,6 +8938,33 @@ class AttendanceApp {
       `;
     }).join('');
 
+    const makeupNotesSectionHtml = (makeupAndOffTimeNotes.length > 0 || visitingMakeupEntries.length > 0) ? `
+      <div style="margin-top:12px; padding:10px 12px; border-radius:9px; background:#fffbeb; border:1px solid #fcd34d; page-break-inside:avoid; break-inside:avoid;">
+        ${makeupAndOffTimeNotes.length > 0 ? `
+          <div style="font-size:10px; font-weight:800; color:#92400e; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:5px;">
+            Makeup &amp; Different-Day / Different-Time Check-In Notes (${makeupAndOffTimeNotes.length})
+          </div>
+          <div style="display:flex; flex-direction:column; gap:3px; font-size:9.5px; color:#78350f; line-height:1.45;">
+            ${makeupAndOffTimeNotes.map(n => `
+              <div>• <strong>${this.escapeHtml(n.name)}</strong> (${this.escapeHtml(n.id)}): ${this.escapeHtml(n.detail)}</div>
+            `).join('')}
+          </div>
+        ` : ''}
+        ${visitingMakeupEntries.length > 0 ? `
+          <div style="${makeupAndOffTimeNotes.length > 0 ? 'margin-top:8px; padding-top:7px; border-top:1px dashed #f59e0b;' : ''}">
+            <div style="font-size:10px; font-weight:800; color:#6d28d9; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:5px;">
+              Visiting Makeup Students Who Checked In on ${this.escapeHtml(studyDay)} (${visitingMakeupEntries.length})
+            </div>
+            <div style="display:flex; flex-direction:column; gap:3px; font-size:9.5px; color:#4c1d95; line-height:1.45;">
+              ${visitingMakeupEntries.map(v => `
+                <div>• <strong>${this.escapeHtml(v.name)}</strong> (${this.escapeHtml(v.id)} • ${this.escapeHtml(v.class)} • ${this.escapeHtml(v.branch)}): Regular ${this.escapeHtml(v.regularDay)} (${this.escapeHtml(v.studyTime)}) → Came ${this.escapeHtml(studyDay)} at <strong>${this.escapeHtml(v.checkinTime)}</strong> (Makeup)</div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    ` : '';
+
     const activeAdmin = window.storageManager && window.storageManager.getSession() ? window.storageManager.getSession().name : 'LUN RAKSA';
     const termData = window.storageManager && window.storageManager.getTermControl ? window.storageManager.getTermControl() : null;
     const termName = (termData && termData.currentTerm) ? termData.currentTerm : 'Term 5 (2026)';
@@ -8816,7 +8972,7 @@ class AttendanceApp {
     const studyDayTitle = studyDay === 'all' ? 'All Enrolled' : `${studyDay} Session`;
     const rateColor = rate >= 80 ? '#059669' : rate >= 50 ? '#d97706' : '#dc2626';
     const rateTrackColor = rate >= 80 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#4b5efa';
-    const docRefCode = `AAA-${dateStr.replace(/-/g, '')}-${(branch === 'all' ? 'ALL' : branch.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4)).toUpperCase()}`;
+    const docRefCode = `AAA-${toLocalIso(displayDateObj).replace(/-/g, '')}-${(branch === 'all' ? 'ALL' : branch.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4)).toUpperCase()}`;
 
     container.innerHTML = `
       <div id="pdfPrintDoc" style="background:#ffffff; border-radius:12px; overflow:hidden; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; width:100%; max-width:794px; box-sizing:border-box; margin:0 auto; border:1px solid #dbe2ee; box-shadow:0 10px 30px -10px rgba(15,23,42,0.12); color:#0f172a;">
@@ -8857,23 +9013,23 @@ class AttendanceApp {
                 </td>
                 <td style="width:20%; background:#f0fdf4; border:1px solid #bbf7d0; border-top:3px solid #10b981; border-radius:9px; padding:8px 6px; text-align:center;">
                   <div style="font-size:8px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.04em;">Present</div>
-                  <div style="font-size:18px; font-weight:800; color:#047857; margin:3px 0 1px; line-height:1.1;">${presentLogs.length}</div>
-                  <div style="font-size:8.5px; color:#059669; font-weight:700;">${pct(presentLogs.length)}% On-Time</div>
+                  <div style="font-size:18px; font-weight:800; color:#047857; margin:3px 0 1px; line-height:1.1;">${presentCount}</div>
+                  <div style="font-size:8.5px; color:#059669; font-weight:700;">${pct(presentCount)}% On-Time</div>
                 </td>
                 <td style="width:20%; background:#fffbeb; border:1px solid #fde68a; border-top:3px solid #f59e0b; border-radius:9px; padding:8px 6px; text-align:center;">
                   <div style="font-size:8px; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:0.04em;">Late</div>
-                  <div style="font-size:18px; font-weight:800; color:#b45309; margin:3px 0 1px; line-height:1.1;">${lateLogs.length}</div>
-                  <div style="font-size:8.5px; color:#d97706; font-weight:700;">${pct(lateLogs.length)}% Arrival</div>
+                  <div style="font-size:18px; font-weight:800; color:#b45309; margin:3px 0 1px; line-height:1.1;">${lateCount}</div>
+                  <div style="font-size:8.5px; color:#d97706; font-weight:700;">${pct(lateCount)}% Arrival</div>
                 </td>
                 <td style="width:20%; background:#f5f3ff; border:1px solid #ddd6fe; border-top:3px solid #8b5cf6; border-radius:9px; padding:8px 6px; text-align:center;">
                   <div style="font-size:8px; font-weight:800; color:#6d28d9; text-transform:uppercase; letter-spacing:0.04em;">Makeup</div>
-                  <div style="font-size:18px; font-weight:800; color:#6d28d9; margin:3px 0 1px; line-height:1.1;">${makeupLogs.length}</div>
-                  <div style="font-size:8.5px; color:#7c3aed; font-weight:700;">${pct(makeupLogs.length)}% Class</div>
+                  <div style="font-size:18px; font-weight:800; color:#6d28d9; margin:3px 0 1px; line-height:1.1;">${makeupCount}</div>
+                  <div style="font-size:8.5px; color:#7c3aed; font-weight:700;">${pct(makeupCount)}% Class</div>
                 </td>
                 <td style="width:20%; background:#fef2f2; border:1px solid #fecaca; border-top:3px solid #ef4444; border-radius:9px; padding:8px 6px; text-align:center;">
                   <div style="font-size:8px; font-weight:800; color:#b91c1c; text-transform:uppercase; letter-spacing:0.04em;">Absent</div>
-                  <div style="font-size:18px; font-weight:800; color:#b91c1c; margin:3px 0 1px; line-height:1.1;">${absentStudents.length}</div>
-                  <div style="font-size:8.5px; color:#dc2626; font-weight:700;">${pct(absentStudents.length)}% Unexcused</div>
+                  <div style="font-size:18px; font-weight:800; color:#b91c1c; margin:3px 0 1px; line-height:1.1;">${absentCount}</div>
+                  <div style="font-size:8.5px; color:#dc2626; font-weight:700;">${pct(absentCount)}% Unexcused</div>
                 </td>
               </tr>
             </table>
@@ -8882,7 +9038,7 @@ class AttendanceApp {
             <div style="margin-top:9px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:8px 11px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:10px;">
                 <span style="font-weight:700; color:#334155;">Daily Attendance Completion Rate</span>
-                <span style="font-weight:800; color:${rateColor}; font-size:11.5px;">${rate}% <span style="font-size:9.5px; font-weight:600; color:#64748b;">(${presentLogs.length + lateLogs.length + makeupLogs.length} / ${totalStudents} checked in)</span></span>
+                <span style="font-weight:800; color:${rateColor}; font-size:11.5px;">${rate}% <span style="font-size:9.5px; font-weight:600; color:#64748b;">(${checkedInTotal} / ${totalStudents} attended incl. makeup)</span></span>
               </div>
               <div style="height:7px; width:100%; background:#e2e8f0; border-radius:999px; overflow:hidden;">
                 <div style="height:100%; width:${Math.max(0, Math.min(100, rate))}%; background:${rateTrackColor}; border-radius:999px;"></div>
@@ -8906,11 +9062,11 @@ class AttendanceApp {
               <tr style="background:#1e293b; color:#ffffff; font-size:8.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">
                 <th style="width:4%; padding:7px 4px; text-align:center;">#</th>
                 <th style="width:11%; padding:7px 5px;">Student ID</th>
-                <th style="width:24%; padding:7px 6px;">Student Name</th>
+                <th style="width:23%; padding:7px 6px;">Student Name</th>
                 <th style="width:10%; padding:7px 5px;">Level</th>
-                <th style="width:12%; padding:7px 5px;">Branch</th>
-                <th style="width:16%; padding:7px 5px;">Study Time</th>
-                <th style="width:12%; padding:7px 5px;">Check-In</th>
+                <th style="width:11%; padding:7px 5px;">Branch</th>
+                <th style="width:15%; padding:7px 5px;">Study Time</th>
+                <th style="width:15%; padding:7px 5px;">Check-In</th>
                 <th style="width:11%; padding:7px 5px; text-align:center;">Status</th>
               </tr>
             </thead>
@@ -8918,6 +9074,8 @@ class AttendanceApp {
               ${tableRowsHtml || '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-size:11px;">No students found for this branch and study day.</td></tr>'}
             </tbody>
           </table>
+
+          ${makeupNotesSectionHtml}
 
           <!-- Official Sign-Off Footer -->
           <div class="rep-signoff" style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:flex-end; gap:14px; page-break-inside:avoid; break-inside:avoid;">
