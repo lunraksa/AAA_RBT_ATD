@@ -16070,3 +16070,259 @@ body {
   font-size: 0.74rem;
   line-height: 1.4;
 }
+
+/* Executive Class Attendance Report Modal (#reportModal) */
+.rep-modal-card {
+  max-width: 960px !important;
+  width: min(960px, 95vw) !important;
+  max-height: 92dvh !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: 0 28px 70px -15px rgba(15, 23, 42, 0.38) !important;
+}
+
+.rep-modal-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #1e3a8a 100%);
+  color: #ffffff;
+  padding: 1rem 1.35rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  flex-shrink: 0;
+}
+
+.rep-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.rep-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.rep-header-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  object-fit: contain;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+  flex-shrink: 0;
+}
+
+.rep-header-title {
+  margin: 0;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.015em;
+}
+
+.rep-header-sub {
+  margin: 0.12rem 0 0;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.rep-header-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.rep-top-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.46rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #4b5efa, #3446ea);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(52, 70, 234, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.rep-top-pdf-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: 0 6px 18px rgba(52, 70, 234, 0.45);
+}
+
+.rep-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.rep-modal-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.rep-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.rep-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rep-filter-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.rep-filter-ctrl {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.36rem 0.68rem;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.68);
+  color: #ffffff;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  outline: none;
+  cursor: pointer;
+}
+
+.rep-filter-ctrl:focus {
+  border-color: #93a4ff;
+}
+
+.rep-filter-ctrl option {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.rep-date-ctrl {
+  color-scheme: dark;
+}
+
+.rep-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  background: #eef2f7;
+  padding: 1.15rem 1.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rep-a4-preview-wrap {
+  width: 100%;
+}
+
+.rep-modal-footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.35rem;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rep-footer-left,
+.rep-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.rep-tg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.88rem;
+  border-radius: 10px;
+  border: none;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.14s ease;
+}
+
+.rep-tg-btn:hover {
+  filter: brightness(0.95);
+}
+
+.rep-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.46rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rep-print-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.rep-pdf-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.1rem !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 14px rgba(52, 70, 234, 0.28);
+}
+
+@media (max-width: 640px) {
+  .rep-modal-header {
+    padding: 0.85rem 0.95rem 0.75rem;
+  }
+  .rep-modal-body {
+    padding: 0.75rem 0.55rem;
+  }
+  .rep-modal-footer {
+    padding: 0.75rem 0.95rem;
+  }
+  .rep-top-pdf-btn span {
+    display: none;
+  }
+}

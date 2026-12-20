@@ -8631,17 +8631,37 @@ class AttendanceApp {
     const totalPresentCount = presentLogs.length + makeupLogs.length;
     const rate = totalStudents > 0 ? Math.round(((totalPresentCount + (lateLogs.length * 0.5)) / totalStudents) * 100) : 0;
 
+    const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
+    const resolveStudyTimeLabel = (sessKey) => {
+      const clean = String(sessKey || 'Session 1').trim();
+      if (clean.toUpperCase() === '__UNASSIGNED__') return 'Unassigned';
+      const safeKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
+      if (rsCfg[`time_${safeKey}`]) return rsCfg[`time_${safeKey}`];
+      const defaults = {
+        'session 1': '8:30AM - 10:00AM',
+        'session 2': '10:00AM - 11:30AM',
+        'session 3': '1:30PM - 3:00PM',
+        'session 4': '3:00PM - 4:30PM'
+      };
+      return defaults[clean.toLowerCase()] || clean;
+    };
+
     const allRollEntries = [];
 
     logs.forEach(l => {
       const studentObj = students.find(s => s.id === l.studentId) || {};
+      const tsDate = new Date(l.timestamp);
+      const formattedCheckin = isNaN(tsDate.getTime())
+        ? '—'
+        : tsDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
       allRollEntries.push({
         id: l.studentId,
         name: l.studentName,
-        class: l.class,
+        class: l.class || studentObj.class || 'Level 1',
         branch: studentObj.branch || l.branch || 'Funmall',
         department: studentObj.department || 'Saturday',
-        timestamp: new Date(l.timestamp).toLocaleTimeString(),
+        studyTime: resolveStudyTimeLabel(studentObj.session),
+        timestamp: formattedCheckin,
         mode: l.mode || 'Terminal Check-in',
         status: l.status
       });
@@ -8651,9 +8671,10 @@ class AttendanceApp {
       allRollEntries.push({
         id: s.id,
         name: s.name,
-        class: s.class,
+        class: s.class || 'Level 1',
         branch: s.branch || 'Funmall',
         department: s.department || 'Saturday',
+        studyTime: resolveStudyTimeLabel(s.session),
         timestamp: '—',
         mode: 'Auto-Absent',
         status: 'absent'
@@ -8661,129 +8682,208 @@ class AttendanceApp {
     });
 
     allRollEntries.sort((a, b) => {
-      const numA = parseInt(a.id.replace(/^stu-?/i, ''), 10) || 0;
-      const numB = parseInt(b.id.replace(/^stu-?/i, ''), 10) || 0;
+      const numA = parseInt(String(a.id || '').replace(/^stu-?/i, ''), 10) || 0;
+      const numB = parseInt(String(b.id || '').replace(/^stu-?/i, ''), 10) || 0;
       return numA - numB;
     });
 
+    const pct = (count) => totalStudents > 0 ? Math.round((count / totalStudents) * 100) : 0;
+
     const tableRowsHtml = allRollEntries.map((item, idx) => {
-      const badgeStyle = item.status === 'present' ? 'background:#dcfce7; color:#15803d; border:1px solid #86efac;' :
-        item.status === 'late' ? 'background:#fef3c7; color:#b45309; border:1px solid #fde047;' :
-          item.status === 'makeup' ? 'background:#f3e8ff; color:#7e22ce; border:1px solid #d8b4fe;' :
-            'background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;';
-      const statusTitle = item.status === 'makeup' ? 'Makeup' : (item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : 'Absent');
+      const statusMeta = item.status === 'present'
+        ? { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0', dot: '#10b981', label: 'Present' }
+        : item.status === 'late'
+          ? { bg: '#fffbeb', color: '#b45309', border: '#fde68a', dot: '#f59e0b', label: 'Late' }
+          : item.status === 'makeup'
+            ? { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe', dot: '#8b5cf6', label: 'Makeup' }
+            : { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', dot: '#ef4444', label: 'Absent' };
+
+      const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
       return `
-        <tr style="border-bottom:1px solid #e2e8f0; ${idx % 2 === 1 ? 'background:#f8fafc;' : ''}">
-          <td style="width:4%; padding:0.35rem 0.2rem; font-weight:700; color:#64748b; text-align:center; box-sizing:border-box;">${idx + 1}</td>
-          <td style="width:13%; padding:0.35rem 0.3rem; font-family:monospace; font-weight:700; color:#2563eb; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;">${item.id}</td>
-          <td style="width:23%; padding:0.35rem 0.35rem; font-weight:600; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;" title="${item.name}">${item.name}</td>
-          <td style="width:11%; padding:0.35rem 0.3rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;">${item.class}</td>
-          <td style="width:14%; padding:0.35rem 0.3rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;">
-            <span style="display:inline-block; padding:0.12rem 0.35rem; border-radius:4px; font-size:0.65rem; font-weight:700; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">
-              ${item.branch}
-            </span>
+        <tr style="background:${rowBg}; border-bottom:1px solid #e2e8f0; page-break-inside:avoid; break-inside:avoid;">
+          <td style="padding:7px 6px; font-weight:700; color:#64748b; text-align:center; font-size:10.5px;">${idx + 1}</td>
+          <td style="padding:7px 7px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#3446ea; font-size:10.5px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
+          <td style="padding:7px 8px; font-weight:700; color:#0f172a; font-size:11px; line-height:1.3; word-break:break-word;">${this.escapeHtml(item.name)}</td>
+          <td style="padding:7px 7px; color:#334155; font-weight:600; font-size:10.5px; white-space:nowrap;">${this.escapeHtml(item.class)}</td>
+          <td style="padding:7px 6px; white-space:nowrap;">
+            <span style="display:inline-block; padding:2px 7px; border-radius:999px; font-size:9.5px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #dce4ff;">${this.escapeHtml(item.branch)}</span>
           </td>
-          <td style="width:10%; padding:0.35rem 0.3rem; font-weight:600; color:${item.department === 'Sunday' ? '#ec4899' : '#2563eb'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;">${item.department}</td>
-          <td style="width:13%; padding:0.35rem 0.3rem; font-family:monospace; font-size:0.68rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box;">${item.timestamp}</td>
-          <td style="width:12%; padding:0.35rem 0.25rem; text-align:center; box-sizing:border-box;">
-            <span style="display:inline-block; padding:0.12rem 0.35rem; border-radius:6px; font-size:0.64rem; font-weight:700; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; ${badgeStyle}">
-              ${statusTitle}
+          <td style="padding:7px 6px; color:#475569; font-size:10px; font-weight:600; white-space:nowrap;">${this.escapeHtml(item.studyTime)}</td>
+          <td style="padding:7px 7px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:10.5px; font-weight:600; color:${item.timestamp === '—' ? '#94a3b8' : '#0f172a'}; white-space:nowrap;">${this.escapeHtml(item.timestamp)}</td>
+          <td style="padding:7px 6px; text-align:center; white-space:nowrap;">
+            <span style="display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; background:${statusMeta.bg}; color:${statusMeta.color}; border:1px solid ${statusMeta.border};">
+              <span style="display:inline-block; width:5px; height:5px; border-radius:50%; background:${statusMeta.dot};"></span>
+              ${statusMeta.label}
             </span>
           </td>
         </tr>
       `;
     }).join('');
 
-    const activeAdmin = window.storageManager && window.storageManager.getSession() ? window.storageManager.getSession().name : 'ROM PHEAKTRA / LUN RAKSA';
-    const dayBadgeColor = studyDay === 'Sunday' ? '#ec4899' : (studyDay === 'Saturday' ? '#2563eb' : '#0f172a');
+    const activeAdmin = window.storageManager && window.storageManager.getSession() ? window.storageManager.getSession().name : 'LUN RAKSA';
+    const termData = window.storageManager && window.storageManager.getTermControl ? window.storageManager.getTermControl() : null;
+    const termName = (termData && termData.currentTerm) ? termData.currentTerm : 'Term 5 (2026)';
     const branchLabel = branch === 'all' ? `All Branches (${branches.length})` : branch;
+    const studyDayTitle = studyDay === 'all' ? 'All Enrolled' : `${studyDay} Session`;
+    const rateColor = rate >= 80 ? '#059669' : rate >= 50 ? '#d97706' : '#dc2626';
+    const rateTrackColor = rate >= 80 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#4b5efa';
+    const docRefCode = `AAA-${dateStr.replace(/-/g, '')}-${(branch === 'all' ? 'ALL' : branch.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4)).toUpperCase()}`;
 
     container.innerHTML = `
-      <div id="pdfPrintDoc" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:0.95rem 1rem; box-shadow:none; font-family:'Inter', sans-serif; width:100%; max-width:100%; box-sizing:border-box; margin:0 auto;">
+      <div id="pdfPrintDoc" style="background:#ffffff; border-radius:12px; overflow:hidden; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; width:100%; max-width:794px; box-sizing:border-box; margin:0 auto; border:1px solid #dbe2ee; box-shadow:0 10px 30px -10px rgba(15,23,42,0.12); color:#0f172a;">
         
-        <!-- Header -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:0.65rem; border-bottom:3px solid ${dayBadgeColor}; margin-bottom:0.75rem; width:100%; box-sizing:border-box; gap:0.75rem;">
-          <div style="display:flex; align-items:center; gap:0.65rem; flex:1; min-width:0;">
-            <img src="assets/robot_badge.png" style="width:46px; height:46px; border-radius:10px; object-fit:contain; flex-shrink:0;" alt="Robotics Logo" onerror="this.src='assets/robot_logo.svg'" />
-            <div style="min-width:0;">
-              <h2 style="font-family:'Outfit', sans-serif; font-size:1.2rem; font-weight:800; color:#0f172a; margin:0 0 0.1rem 0; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ROBOTICS ACADEMY</h2>
-              <p style="font-size:0.68rem; color:#64748b; margin:0; font-weight:700; text-transform:uppercase; letter-spacing:0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                ${branch === 'all' ? 'ALL BRANCHES' : branch.toUpperCase()} • ${studyDay.toUpperCase()} DAILY ATTENDANCE EXECUTIVE REPORT
-              </p>
+        <!-- Top Brand Accent Ribbon -->
+        <div style="height:5px; background:linear-gradient(90deg, #dc2626 0%, #4b5efa 55%, #1e293b 100%);"></div>
+
+        <div style="padding:22px 24px 20px; box-sizing:border-box;">
+          <!-- Executive Letterhead -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding-bottom:16px; border-bottom:1.5px solid #e2e8f0; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+              <img src="assets/robot_badge.png" style="width:50px; height:50px; border-radius:12px; object-fit:contain; flex-shrink:0; border:1px solid #f1f5f9;" alt="AAA Robotics" onerror="this.src='assets/robot_logo.svg'" />
+              <div style="min-width:0;">
+                <div style="font-size:9.5px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#4b5efa; margin-bottom:2px;">OFFICIAL ATTENDANCE REPORT</div>
+                <h2 style="font-family:'Outfit','Inter',sans-serif; font-size:19px; font-weight:800; color:#0f172a; margin:0; letter-spacing:-0.02em; line-height:1.15;">AAA ROBOTICS ACADEMY</h2>
+                <div style="font-size:10.5px; color:#64748b; font-weight:600; margin-top:3px;">
+                  ${this.escapeHtml(termName)} &nbsp;•&nbsp; ${this.escapeHtml(branchLabel)} &nbsp;•&nbsp; ${this.escapeHtml(studyDayTitle)}
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; text-align:right; font-size:10px; color:#475569; line-height:1.55; flex-shrink:0; min-width:210px;">
+              <div><span style="color:#64748b;">Report Date:</span> <strong style="color:#0f172a;">${this.escapeHtml(dateFormatted)}</strong></div>
+              <div><span style="color:#64748b;">Campus Scope:</span> <strong style="color:#3446ea;">${this.escapeHtml(branchLabel)}</strong></div>
+              <div><span style="color:#64748b;">Prepared By:</span> <strong style="color:#0f172a;">${this.escapeHtml(activeAdmin)}</strong></div>
+              <div><span style="color:#64748b;">Ref ID:</span> <span style="font-family:monospace; font-weight:700; color:#334155;">${this.escapeHtml(docRefCode)}</span></div>
             </div>
           </div>
-          <div style="text-align:right; font-size:0.7rem; color:#475569; line-height:1.32; flex-shrink:0;">
-            <div><b>Study Day:</b> <span style="color:${dayBadgeColor}; font-weight:800;">${studyDay} Class Session</span></div>
-            <div><b>Branch Scope:</b> <span style="color:#2563eb; font-weight:800;">${branchLabel}</span></div>
-            <div><b>Session Date:</b> ${dateFormatted}</div>
-            <div><b>Class Hours:</b> 8:30 AM – 5:00 PM (Finished)</div>
-            <div><b>Head Administrator:</b> ${activeAdmin}</div>
+
+          <!-- Executive KPI Summary Cards -->
+          <div class="rep-kpi-wrap" style="page-break-inside:avoid; break-inside:avoid; margin-bottom:14px;">
+            <table style="width:100%; border-collapse:separate; border-spacing:8px 0; margin:0 -8px; table-layout:fixed;">
+              <tr>
+                <td style="width:20%; background:#f8fafc; border:1px solid #e2e8f0; border-top:3px solid #334155; border-radius:9px; padding:9px 8px; text-align:center;">
+                  <div style="font-size:8.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Total Enrolled</div>
+                  <div style="font-size:19px; font-weight:800; color:#0f172a; margin:3px 0 1px; line-height:1.1;">${totalStudents}</div>
+                  <div style="font-size:9px; color:#64748b; font-weight:600;">${this.escapeHtml(studyDayTitle)}</div>
+                </td>
+                <td style="width:20%; background:#f0fdf4; border:1px solid #bbf7d0; border-top:3px solid #10b981; border-radius:9px; padding:9px 8px; text-align:center;">
+                  <div style="font-size:8.5px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.05em;">Present</div>
+                  <div style="font-size:19px; font-weight:800; color:#047857; margin:3px 0 1px; line-height:1.1;">${presentLogs.length}</div>
+                  <div style="font-size:9px; color:#059669; font-weight:700;">${pct(presentLogs.length)}% On-Time</div>
+                </td>
+                <td style="width:20%; background:#fffbeb; border:1px solid #fde68a; border-top:3px solid #f59e0b; border-radius:9px; padding:9px 8px; text-align:center;">
+                  <div style="font-size:8.5px; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:0.05em;">Late</div>
+                  <div style="font-size:19px; font-weight:800; color:#b45309; margin:3px 0 1px; line-height:1.1;">${lateLogs.length}</div>
+                  <div style="font-size:9px; color:#d97706; font-weight:700;">${pct(lateLogs.length)}% Arrival</div>
+                </td>
+                <td style="width:20%; background:#f5f3ff; border:1px solid #ddd6fe; border-top:3px solid #8b5cf6; border-radius:9px; padding:9px 8px; text-align:center;">
+                  <div style="font-size:8.5px; font-weight:800; color:#6d28d9; text-transform:uppercase; letter-spacing:0.05em;">Makeup</div>
+                  <div style="font-size:19px; font-weight:800; color:#6d28d9; margin:3px 0 1px; line-height:1.1;">${makeupLogs.length}</div>
+                  <div style="font-size:9px; color:#7c3aed; font-weight:700;">${pct(makeupLogs.length)}% Class</div>
+                </td>
+                <td style="width:20%; background:#fef2f2; border:1px solid #fecaca; border-top:3px solid #ef4444; border-radius:9px; padding:9px 8px; text-align:center;">
+                  <div style="font-size:8.5px; font-weight:800; color:#b91c1c; text-transform:uppercase; letter-spacing:0.05em;">Absent</div>
+                  <div style="font-size:19px; font-weight:800; color:#b91c1c; margin:3px 0 1px; line-height:1.1;">${absentStudents.length}</div>
+                  <div style="font-size:9px; color:#dc2626; font-weight:700;">${pct(absentStudents.length)}% Unexcused</div>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Attendance Rate Progress Strip -->
+            <div style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:9px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:10.5px;">
+                <span style="font-weight:700; color:#334155;">Daily Attendance Completion Rate</span>
+                <span style="font-weight:800; color:${rateColor}; font-size:12px;">${rate}% <span style="font-size:10px; font-weight:600; color:#64748b;">(${presentLogs.length + lateLogs.length + makeupLogs.length} / ${totalStudents} checked in)</span></span>
+              </div>
+              <div style="height:7px; width:100%; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                <div style="height:100%; width:${Math.max(0, Math.min(100, rate))}%; background:${rateTrackColor}; border-radius:999px;"></div>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- Metric KPI Cards Table -->
-        <table style="width:100%; max-width:100%; margin-bottom:0.8rem; border-collapse:collapse; text-align:center; table-layout:fixed; box-sizing:border-box;">
-          <thead>
-            <tr style="background:#f8fafc; color:#475569; font-size:0.6rem; text-transform:uppercase; letter-spacing:0.03em;">
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; box-sizing:border-box;">ENROLLED<br><span style="font-size:0.54rem; color:#64748b;">(${studyDay.toUpperCase()})</span></th>
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; color:#15803d; box-sizing:border-box;">PRESENT<br><span style="font-size:0.54rem;">(ON-TIME)</span></th>
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; color:#b45309; box-sizing:border-box;">LATE<br><span style="font-size:0.54rem;">(ARRIVAL)</span></th>
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; color:#7e22ce; box-sizing:border-box;">MAKEUP<br><span style="font-size:0.54rem;">(CLASS)</span></th>
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; color:#b91c1c; box-sizing:border-box;">ABSENT<br><span style="font-size:0.54rem;">(UNEXCUSED)</span></th>
-              <th style="width:16.666%; padding:0.4rem 0.2rem; border:1px solid #cbd5e1; color:#0284c7; box-sizing:border-box;">RATE<br><span style="font-size:0.54rem;">(ATTENDANCE)</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="font-weight:800; font-size:0.95rem; color:#0f172a;">
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; box-sizing:border-box;">${totalStudents}</td>
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; color:#15803d; background:#f0fdf4; box-sizing:border-box;">${presentLogs.length}</td>
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; color:#b45309; background:#fffbeb; box-sizing:border-box;">${lateLogs.length}</td>
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; color:#7e22ce; background:#faf5ff; box-sizing:border-box;">${makeupLogs.length}</td>
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; color:#b91c1c; background:#fef2f2; box-sizing:border-box;">${absentStudents.length}</td>
-              <td style="width:16.666%; padding:0.45rem 0.2rem; border:1px solid #cbd5e1; color:#0284c7; background:#f0f9ff; box-sizing:border-box;">${rate}%</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="font-size:0.775rem; font-weight:700; color:#0f172a; margin-bottom:0.4rem; display:flex; align-items:center; justify-content:space-between; width:100%; box-sizing:border-box;">
-          <span>Student Roster Roll Logs (${studyDay} Session • ${branchLabel})</span>
-          <span style="font-size:0.7rem; color:#64748b; font-weight:500;">Showing ${allRollEntries.length} student(s)</span>
-        </div>
-
-        <!-- Student Roll Table -->
-        <table style="width:100%; max-width:100%; border-collapse:collapse; font-size:0.72rem; text-align:left; border:1px solid #cbd5e1; table-layout:fixed; box-sizing:border-box;">
-          <thead>
-            <tr style="background:#0f172a; color:#ffffff; font-size:0.6rem; text-transform:uppercase; letter-spacing:0.03em;">
-              <th style="width:4%; padding:0.45rem 0.2rem; border:1px solid #334155; text-align:center; box-sizing:border-box;">#</th>
-              <th style="width:13%; padding:0.45rem 0.3rem; border:1px solid #334155; box-sizing:border-box;">STUDENT ID</th>
-              <th style="width:23%; padding:0.45rem 0.35rem; border:1px solid #334155; box-sizing:border-box;">STUDENT NAME</th>
-              <th style="width:11%; padding:0.45rem 0.3rem; border:1px solid #334155; box-sizing:border-box;">CLASS</th>
-              <th style="width:14%; padding:0.45rem 0.3rem; border:1px solid #334155; box-sizing:border-box;">BRANCH</th>
-              <th style="width:10%; padding:0.45rem 0.3rem; border:1px solid #334155; box-sizing:border-box;">DAY</th>
-              <th style="width:13%; padding:0.45rem 0.3rem; border:1px solid #334155; box-sizing:border-box;">CHECK-IN</th>
-              <th style="width:12%; padding:0.45rem 0.25rem; border:1px solid #334155; text-align:center; box-sizing:border-box;">STATUS</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${tableRowsHtml || '<tr><td colspan="8" style="text-align:center; padding:1.5rem; color:#64748b;">No students found for this branch and study day.</td></tr>'}
-          </tbody>
-        </table>
-
-        <!-- Signoff Footer -->
-        <div style="margin-top:0.8rem; display:flex; justify-content:space-between; align-items:flex-end; padding-top:0.5rem; border-top:1px dashed #cbd5e1; font-size:0.68rem; color:#64748b; width:100%; box-sizing:border-box;">
-          <div style="max-width:60%; box-sizing:border-box;">
-            <div><b>System Engine:</b> Robotics AI Attendance Engine 2.0</div>
-            <div><b>Report Scope:</b> ${studyDay} Study Day Roster • ${branchLabel}</div>
-            <div><b>Generated:</b> ${new Date().toLocaleString()}</div>
+          <!-- Roster Heading -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 7px;">
+            <div style="font-size:11.5px; font-weight:800; color:#0f172a; letter-spacing:-0.01em;">
+              Student Attendance Roster — ${this.escapeHtml(studyDayTitle)} (${this.escapeHtml(branchLabel)})
+            </div>
+            <div style="font-size:10px; font-weight:700; color:#64748b; background:#f1f5f9; padding:2px 8px; border-radius:999px;">
+              ${allRollEntries.length} ${allRollEntries.length === 1 ? 'Student' : 'Students'}
+            </div>
           </div>
-          <div style="text-align:center; width:160px; flex-shrink:0; box-sizing:border-box;">
-            <div style="border-bottom:1.5px solid #0f172a; margin-bottom:0.15rem; font-weight:700; color:#0f172a; padding-bottom:0.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${activeAdmin}</div>
-            <div style="font-size:0.64rem;">Head Administrator Signature</div>
+
+          <!-- Executive Roster Table -->
+          <table style="width:100%; border-collapse:collapse; text-align:left; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; table-layout:fixed;">
+            <thead style="display:table-header-group;">
+              <tr style="background:#1e293b; color:#ffffff; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">
+                <th style="width:5%; padding:8px 6px; text-align:center;">#</th>
+                <th style="width:12%; padding:8px 7px;">Student ID</th>
+                <th style="width:24%; padding:8px 8px;">Student Name</th>
+                <th style="width:11%; padding:8px 7px;">Level</th>
+                <th style="width:12%; padding:8px 6px;">Branch</th>
+                <th style="width:14%; padding:8px 6px;">Study Time</th>
+                <th style="width:11%; padding:8px 7px;">Check-In</th>
+                <th style="width:11%; padding:8px 6px; text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml || '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-size:11px;">No students found for this branch and study day.</td></tr>'}
+            </tbody>
+          </table>
+
+          <!-- Official Sign-Off Footer -->
+          <div class="rep-signoff" style="margin-top:18px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; page-break-inside:avoid; break-inside:avoid;">
+            <div style="font-size:9.5px; color:#64748b; line-height:1.55;">
+              <div><strong style="color:#334155;">AAA Robotics Academy</strong> • Automated Attendance Verification</div>
+              <div>Scope: ${this.escapeHtml(studyDayTitle)} • ${this.escapeHtml(branchLabel)} • ${this.escapeHtml(termName)}</div>
+              <div>Generated: ${this.escapeHtml(new Date().toLocaleString())}</div>
+            </div>
+            <div style="display:flex; gap:20px; flex-shrink:0;">
+              <div style="text-align:center; width:135px;">
+                <div style="border-bottom:1.25px solid #94a3b8; height:22px; margin-bottom:4px;"></div>
+                <div style="font-size:9px; font-weight:700; color:#475569;">Instructor Signature</div>
+              </div>
+              <div style="text-align:center; width:155px;">
+                <div style="border-bottom:1.25px solid #0f172a; padding-bottom:3px; margin-bottom:4px; font-size:10.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(activeAdmin)}</div>
+                <div style="font-size:9px; font-weight:700; color:#475569;">Head Administrator</div>
+              </div>
+            </div>
           </div>
         </div>
 
       </div>
     `;
+  }
+
+  printExecutiveReport() {
+    const docEl = document.getElementById('pdfPrintDoc');
+    if (!docEl) return;
+    const printWin = window.open('', '_blank', 'width=900,height=1050');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    const studyDay = this.currentReportStudyDay || 'Saturday';
+    const dateStr = this.currentReportDate || new Date().toISOString().split('T')[0];
+    const branch = this.currentReportBranch || 'all';
+    const title = `AAA Robotics ${studyDay} Attendance Report (${branch === 'all' ? 'All Branches' : branch} - ${dateStr})`;
+
+    printWin.document.write(`<!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>${this.escapeHtml(title)}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+          <style>
+            @page { size: A4 portrait; margin: 10mm; }
+            body { margin: 0; padding: 0; background: #ffffff; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            #pdfPrintDoc { max-width: 100% !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+          </style>
+        </head>
+        <body>${docEl.outerHTML}</body>
+      </html>`);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => { printWin.print(); }, 300);
   }
 
   exportReportPDF() {
@@ -8793,23 +8893,27 @@ class AttendanceApp {
     }
     this.isExportingReportPdf = true;
 
-    const downloadBtn = document.getElementById('downloadReportPdfBtn');
-    const originalBtnHtml = downloadBtn ? downloadBtn.innerHTML : '';
-    if (downloadBtn) {
-      downloadBtn.disabled = true;
-      downloadBtn.style.opacity = '0.75';
-      downloadBtn.style.pointerEvents = 'none';
-      downloadBtn.innerHTML = 'Saving PDF...';
-    }
+    const btns = [
+      document.getElementById('downloadReportPdfBtn'),
+      document.getElementById('headerDownloadReportPdfBtn')
+    ].filter(Boolean);
+    const savedHtml = btns.map(b => b.innerHTML);
 
-    const resetBtn = () => {
+    btns.forEach(b => {
+      b.disabled = true;
+      b.style.opacity = '0.72';
+      b.style.pointerEvents = 'none';
+      b.innerHTML = '<span>Generating PDF...</span>';
+    });
+
+    const resetBtns = () => {
       this.isExportingReportPdf = false;
-      if (downloadBtn) {
-        downloadBtn.disabled = false;
-        downloadBtn.style.opacity = '1';
-        downloadBtn.style.pointerEvents = 'auto';
-        downloadBtn.innerHTML = originalBtnHtml || 'Save as PDF';
-      }
+      btns.forEach((b, i) => {
+        b.disabled = false;
+        b.style.opacity = '1';
+        b.style.pointerEvents = 'auto';
+        b.innerHTML = savedHtml[i] || 'Download PDF';
+      });
     };
 
     const studyDay = this.currentReportStudyDay || 'Saturday';
@@ -8820,45 +8924,69 @@ class AttendanceApp {
     const modal = document.getElementById('reportModal');
     if (modal) modal.classList.add('active');
 
-    const element = document.getElementById('pdfPrintDoc') || document.getElementById('printableReportContainer');
-    if (!element) {
-      resetBtn();
+    const sourceEl = document.getElementById('pdfPrintDoc') || document.getElementById('printableReportContainer');
+    if (!sourceEl) {
+      resetBtns();
       return;
     }
 
     const branchSlug = branch === 'all' ? 'All_Branches' : branch.replace(/\s+/g, '_');
-    const fileName = `Robotics_${studyDay}_Attendance_Report_${branchSlug}_${dateStr}.pdf`;
-
-    const opt = {
-      margin: [8, 8, 8, 8],
-      filename: fileName,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-    };
+    const fileName = `AAA_Robotics_${studyDay}_Attendance_${branchSlug}_${dateStr}.pdf`;
 
     if (window.html2pdf) {
-      this.showToast('Generating PDF...', `Saving ${studyDay} PDF report file...`, 'info');
-      window.html2pdf().set(opt).from(element).save().then(() => {
-        try { this.playSound('success'); } catch (e) { }
-        this.showToast('PDF Saved!', `Downloaded ${fileName} directly to your computer.`, 'success');
-        resetBtn();
-      }).catch(err => {
-        console.warn('[PDF Export Notice] Falling back to Print/Save as PDF:', err.message);
-        resetBtn();
-        window.print();
+      this.showToast('Generating PDF...', `Preparing ${fileName}...`, 'info');
+
+      // Render into a clean off-screen A4-proportioned container so modal scroll/clip never affects the PDF
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; z-index:-1; pointer-events:none;';
+      const clone = sourceEl.cloneNode(true);
+      clone.style.width = '760px';
+      clone.style.maxWidth = '760px';
+      clone.style.border = 'none';
+      clone.style.boxShadow = 'none';
+      clone.style.borderRadius = '0';
+      stage.appendChild(clone);
+      document.body.appendChild(stage);
+
+      const cleanupStage = () => {
+        if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+      };
+
+      const opt = {
+        margin: [6, 6, 8, 6],
+        filename: fileName,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          width: 760,
+          windowWidth: 760,
+          scrollX: 0,
+          scrollY: 0
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.rep-kpi-wrap', '.rep-signoff'] }
+      };
+
+      requestAnimationFrame(() => {
+        window.html2pdf().set(opt).from(clone).save().then(() => {
+          cleanupStage();
+          try { this.playSound('success'); } catch (e) { }
+          this.showToast('PDF Downloaded!', `Saved ${fileName} to your device.`, 'success');
+          resetBtns();
+        }).catch(err => {
+          cleanupStage();
+          console.warn('[PDF Export Notice] Falling back to print dialog:', err && err.message);
+          resetBtns();
+          this.printExecutiveReport();
+        });
       });
     } else {
-      resetBtn();
-      window.print();
+      resetBtns();
+      this.printExecutiveReport();
     }
   }
 
