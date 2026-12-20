@@ -2758,39 +2758,48 @@ class AttendanceApp {
 
     const sessInp = document.getElementById('qaRollSessionKey');
     const dayInp = document.getElementById('qaRollDay');
-    const nameInp = document.getElementById('qaNewStudentName');
     const existingSel = document.getElementById('qaExistingStudentSelect');
-    const branchSel = document.getElementById('qaNewStudentBranch');
 
     if (sessInp) sessInp.value = sessionKey;
     if (dayInp) dayInp.value = dayKey === 'sunday' ? 'Sunday' : 'Saturday';
-    if (nameInp) {
-      nameInp.value = '';
-      nameInp.classList.remove('stm-input-error');
-    }
-    const qaDupAlert = document.getElementById('qaDuplicateAlert');
-    if (qaDupAlert) { qaDupAlert.style.display = 'none'; qaDupAlert.innerHTML = ''; }
-    const qaSubmitBtn = document.getElementById('qaRollSubmitBtn');
-    if (qaSubmitBtn) qaSubmitBtn.disabled = false;
 
     const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
     const activeBranch = document.getElementById('matrixBranchFilter')?.value || 'all';
-    if (branchSel) {
-      branchSel.innerHTML = branches.map(b => `<option value="${this.escapeHtml(b)}">${this.escapeHtml(b)}</option>`).join('');
-      branchSel.value = branches.includes(activeBranch) ? activeBranch : (branches[0] || 'Funmall');
-    }
+    const allStudents = window.storageManager.getStudents() || [];
 
     this._qaSelectedStudentIds = [];
     this._qaPickerBranch = branches.includes(activeBranch) ? activeBranch : 'all';
+    this._qaPickerLevel = 'all';
+    this._qaPickerDay = 'all';
+    this._qaHideAlreadyHere = true;
     this._qaTargetSessionKey = sessionKey;
     this._qaTargetDay = dayKey === 'sunday' ? 'Sunday' : 'Saturday';
+    this._qaLastVisibleSelectableIds = [];
 
     if (existingSel) {
-      const allStudents = window.storageManager.getStudents() || [];
       existingSel.innerHTML = `<option value="">-- Select an existing student (optional) --</option>` +
         allStudents.map(s => `<option value="${this.escapeHtml(s.id)}">${this.escapeHtml(s.name)} (${this.escapeHtml(s.id)} • ${this.escapeHtml(s.branch || 'Funmall')} • ${this.escapeHtml(s.session || 'Session 1')})</option>`).join('');
       existingSel.value = '';
     }
+
+    // Populate dynamic Level filter dropdown from actual students
+    const levelSel = document.getElementById('qaLevelFilterSelect');
+    if (levelSel) {
+      const levelsSet = new Set();
+      allStudents.forEach(s => {
+        if (s && s.class && String(s.class).trim()) levelsSet.add(String(s.class).trim());
+      });
+      const sortedLevels = Array.from(levelsSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      levelSel.innerHTML = `<option value="all">All Levels</option>` +
+        sortedLevels.map(lv => `<option value="${this.escapeHtml(lv)}">${this.escapeHtml(lv)}</option>`).join('');
+      levelSel.value = 'all';
+    }
+
+    const daySel = document.getElementById('qaDayFilterSelect');
+    if (daySel) daySel.value = 'all';
+
+    const hideBtn = document.getElementById('qaHideHereBtn');
+    if (hideBtn) hideBtn.classList.toggle('active', this._qaHideAlreadyHere);
 
     const searchInp = document.getElementById('qaStudentSearchInput');
     if (searchInp) searchInp.value = '';
@@ -2807,6 +2816,68 @@ class AttendanceApp {
     this._qaPickerBranch = branchVal || 'all';
     this.renderQuickAddBranchPills();
     this.renderQuickAddStudentList();
+  }
+
+  setQuickAddLevelFilter(levelVal) {
+    this._qaPickerLevel = levelVal || 'all';
+    this.renderQuickAddStudentList();
+  }
+
+  setQuickAddDayFilter(dayVal) {
+    this._qaPickerDay = dayVal || 'all';
+    this.renderQuickAddStudentList();
+  }
+
+  toggleQuickAddHideHere() {
+    this._qaHideAlreadyHere = !this._qaHideAlreadyHere;
+    const hideBtn = document.getElementById('qaHideHereBtn');
+    if (hideBtn) hideBtn.classList.toggle('active', this._qaHideAlreadyHere);
+    this.renderQuickAddStudentList();
+  }
+
+  selectAllVisibleQuickAddStudents() {
+    const ids = Array.isArray(this._qaLastVisibleSelectableIds) ? this._qaLastVisibleSelectableIds : [];
+    if (ids.length === 0) return;
+    if (!Array.isArray(this._qaSelectedStudentIds)) this._qaSelectedStudentIds = [];
+    const existingLower = new Set(this._qaSelectedStudentIds.map(id => String(id).toLowerCase()));
+    ids.forEach(id => {
+      if (!existingLower.has(String(id).toLowerCase())) {
+        this._qaSelectedStudentIds.push(id);
+        existingLower.add(String(id).toLowerCase());
+      }
+    });
+    const existingSel = document.getElementById('qaExistingStudentSelect');
+    if (existingSel) existingSel.value = this._qaSelectedStudentIds[0] || '';
+    this.renderQuickAddSelectedChips();
+    this.renderQuickAddStudentList();
+  }
+
+  clearQuickAddSelectedStudents() {
+    this._qaSelectedStudentIds = [];
+    const existingSel = document.getElementById('qaExistingStudentSelect');
+    if (existingSel) existingSel.value = '';
+    this.renderQuickAddSelectedChips();
+    this.renderQuickAddStudentList();
+  }
+
+  jumpQuickAddToRegisterStudent(prefillName = '') {
+    document.getElementById('quickAddRollStudentModal')?.classList.remove('active');
+    const targetDay = this._qaTargetDay || 'Saturday';
+    const targetSession = this._qaTargetSessionKey || 'Session 1';
+    const targetBranch = (this._qaPickerBranch && this._qaPickerBranch !== 'all') ? this._qaPickerBranch : (document.getElementById('matrixBranchFilter')?.value || 'Funmall');
+
+    this.openAddStudentModal();
+    const regName = document.getElementById('regName');
+    if (regName && prefillName) {
+      regName.value = String(prefillName).trim().toUpperCase();
+    }
+    const regBranch = document.getElementById('regBranch');
+    if (regBranch && targetBranch && targetBranch !== 'all') {
+      regBranch.value = targetBranch;
+    }
+    this.setStudentScheduleDay(targetDay, false);
+    this.populateStudentStudyTimeOptions(targetSession, targetDay, false);
+    if (regName) setTimeout(() => regName.focus(), 60);
   }
 
   renderQuickAddBranchPills() {
@@ -2844,6 +2915,8 @@ class AttendanceApp {
   renderQuickAddSelectedChips() {
     const chipsEl = document.getElementById('qaSelectedStudentsChips');
     const submitBtn = document.getElementById('qaRollSubmitBtn');
+    const clearSelBtn = document.getElementById('qaClearSelBtn');
+    const footerSummary = document.getElementById('qaFooterSelSummary');
     const selected = Array.isArray(this._qaSelectedStudentIds) ? this._qaSelectedStudentIds : [];
     const allStudents = (window.storageManager && window.storageManager.getStudents) ? window.storageManager.getStudents() : [];
 
@@ -2867,12 +2940,23 @@ class AttendanceApp {
       }
     }
 
+    if (clearSelBtn) {
+      clearSelBtn.style.display = selected.length > 0 ? 'inline-flex' : 'none';
+    }
+
+    if (footerSummary) {
+      footerSummary.textContent = selected.length === 0
+        ? 'Select students to move'
+        : `${selected.length} ${selected.length === 1 ? 'student' : 'students'} selected`;
+      footerSummary.classList.toggle('has-sel', selected.length > 0);
+    }
+
     if (submitBtn) {
       submitBtn.textContent = selected.length > 1
         ? `Move ${selected.length} Students to List`
         : selected.length === 1
           ? 'Move Student to List'
-          : 'Add to List';
+          : 'Move to List';
     }
   }
 
@@ -2881,6 +2965,7 @@ class AttendanceApp {
     const countEl = document.getElementById('qaStudentMatchCount');
     const searchInp = document.getElementById('qaStudentSearchInput');
     const clearBtn = document.getElementById('qaSearchClearBtn');
+    const selectAllBtn = document.getElementById('qaSelectAllBtn');
     if (!listEl || !window.storageManager) return;
 
     const rawQ = (searchInp ? searchInp.value : '').trim();
@@ -2888,6 +2973,9 @@ class AttendanceApp {
     if (clearBtn) clearBtn.style.display = rawQ ? 'inline-flex' : 'none';
 
     const branchFilter = this._qaPickerBranch || 'all';
+    const levelFilter = this._qaPickerLevel || 'all';
+    const dayFilter = this._qaPickerDay || 'all';
+    const hideHere = !!this._qaHideAlreadyHere;
     const selectedSet = new Set((this._qaSelectedStudentIds || []).map(id => String(id).toLowerCase()));
     const rsCfg = window.storageManager.getRollSheetConfig ? window.storageManager.getRollSheetConfig() : {};
 
@@ -2899,11 +2987,25 @@ class AttendanceApp {
       return defaults[clean.toLowerCase()] || clean;
     };
 
+    const isStudentInTargetSlot = (s) => {
+      return String(s.session || '').trim().toLowerCase() === String(this._qaTargetSessionKey || '').trim().toLowerCase()
+        && String(s.department || 'Saturday').trim().toLowerCase() === String(this._qaTargetDay || 'Saturday').trim().toLowerCase();
+    };
+
     const allStudents = window.storageManager.getStudents() || [];
     const filtered = allStudents
       .filter(s => {
         if (!s) return false;
         if (branchFilter !== 'all' && String(s.branch || 'Funmall').toLowerCase() !== String(branchFilter).toLowerCase()) {
+          return false;
+        }
+        if (levelFilter !== 'all' && String(s.class || '').trim().toLowerCase() !== String(levelFilter).trim().toLowerCase()) {
+          return false;
+        }
+        if (dayFilter !== 'all' && String(s.department || 'Saturday').trim().toLowerCase() !== String(dayFilter).trim().toLowerCase()) {
+          return false;
+        }
+        if (hideHere && isStudentInTargetSlot(s) && !selectedSet.has(String(s.id).toLowerCase())) {
           return false;
         }
         if (!q) return true;
@@ -2917,12 +3019,27 @@ class AttendanceApp {
         return String(a.name || '').localeCompare(String(b.name || ''));
       });
 
+    this._qaLastVisibleSelectableIds = filtered
+      .filter(s => !isStudentInTargetSlot(s))
+      .slice(0, 100)
+      .map(s => s.id);
+
+    if (selectAllBtn) {
+      selectAllBtn.disabled = this._qaLastVisibleSelectableIds.length === 0;
+    }
+
     if (countEl) {
       countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'student' : 'students'}`;
     }
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="qa-empty-search">No matching student found for "<strong>${this.escapeHtml(rawQ)}</strong>". You can create them under Option 2 below.</div>`;
+      const safeRawJs = rawQ.replace(/['\\]/g, '\\$&');
+      listEl.innerHTML = `
+        <div class="qa-empty-search">
+          <div>${rawQ ? `No matching student found for "<strong>${this.escapeHtml(rawQ)}</strong>".` : 'No students match the selected filters.'}</div>
+          ${rawQ ? `<button type="button" class="qa-empty-reg-btn" onclick="app.jumpQuickAddToRegisterStudent('${safeRawJs}')">+ Register "${this.escapeHtml(rawQ.toUpperCase())}" as New Student</button>` : ''}
+        </div>
+      `;
       return;
     }
 
@@ -2937,13 +3054,12 @@ class AttendanceApp {
       }
     };
 
-    listEl.innerHTML = filtered.slice(0, 60).map(s => {
+    listEl.innerHTML = filtered.slice(0, 100).map(s => {
       const isSelected = selectedSet.has(String(s.id).toLowerCase());
       const safeIdJs = String(s.id || '').replace(/['\\]/g, '\\$&');
       const dayLabel = String(s.department || 'Saturday').trim().toLowerCase() === 'sunday' ? 'Sun' : 'Sat';
       const timeTxt = resolveTimeText(s.session);
-      const isAlreadyHere = String(s.session || '').trim().toLowerCase() === String(this._qaTargetSessionKey || '').trim().toLowerCase()
-        && String(s.department || 'Saturday').trim().toLowerCase() === String(this._qaTargetDay || 'Saturday').trim().toLowerCase();
+      const isAlreadyHere = isStudentInTargetSlot(s);
       return `
         <button type="button" class="qa-student-row${isSelected ? ' selected' : ''}${isAlreadyHere ? ' in-list' : ''}"
           role="option" aria-selected="${isSelected ? 'true' : 'false'}"
@@ -2963,39 +3079,7 @@ class AttendanceApp {
           <span class="qa-st-check" aria-hidden="true">${isSelected ? '✓' : '+'}</span>
         </button>
       `;
-    }).join('') + (filtered.length > 60 ? `<div class="qa-more-hint">Showing first 60 of ${filtered.length} students — type a name to narrow results.</div>` : '');
-  }
-
-  checkQuickAddDuplicateName() {
-    const nameInp = document.getElementById('qaNewStudentName');
-    const alertEl = document.getElementById('qaDuplicateAlert');
-    const submitBtn = document.getElementById('qaRollSubmitBtn');
-    if (!nameInp || !alertEl || !window.storageManager || !window.storageManager.findDuplicateStudent) return null;
-
-    const rawName = (nameInp.value || '').trim();
-    const dup = rawName ? window.storageManager.findDuplicateStudent(rawName) : null;
-    if (dup) {
-      nameInp.classList.add('stm-input-error');
-      const safeDupId = String(dup.id || '').replace(/['\\]/g, '\\$&');
-      alertEl.innerHTML = `
-        <div class="stm-dup-alert-body">
-          <span class="stm-dup-alert-icon">!</span>
-          <div>
-            <strong>Student already exists in system</strong><br/>
-            <strong>${this.escapeHtml(dup.name)}</strong> (${this.escapeHtml(dup.id)} • ${this.escapeHtml(dup.branch || 'Funmall')} • ${this.escapeHtml(dup.department || 'Saturday')}) cannot be registered again. Select them under Option 1 above to move them into this list.
-          </div>
-        </div>
-        <button type="button" class="stm-dup-open-btn" onclick="if(!Array.isArray(app._qaSelectedStudentIds)||!app._qaSelectedStudentIds.includes('${safeDupId}')){app.toggleQuickAddSelectStudent('${safeDupId}');} const inp=document.getElementById('qaNewStudentName'); if(inp){inp.value='';} app.checkQuickAddDuplicateName();">Select Existing</button>
-      `;
-      alertEl.style.display = 'flex';
-      if (submitBtn) submitBtn.disabled = true;
-    } else {
-      nameInp.classList.remove('stm-input-error');
-      alertEl.style.display = 'none';
-      alertEl.innerHTML = '';
-      if (submitBtn) submitBtn.disabled = false;
-    }
-    return dup;
+    }).join('') + (filtered.length > 100 ? `<div class="qa-more-hint">Showing first 100 of ${filtered.length} students — type a name or pick a level to narrow results.</div>` : '');
   }
 
   handleQuickAddRollStudent(e) {
@@ -3008,67 +3092,28 @@ class AttendanceApp {
     const selectedIds = Array.isArray(this._qaSelectedStudentIds) && this._qaSelectedStudentIds.length > 0
       ? [...this._qaSelectedStudentIds]
       : (document.getElementById('qaExistingStudentSelect')?.value ? [document.getElementById('qaExistingStudentSelect').value] : []);
-    const newName = (document.getElementById('qaNewStudentName')?.value || '').trim().replace(/\s+/g, ' ').toUpperCase();
-    const newLevel = document.getElementById('qaNewStudentLevel')?.value || 'Level 01';
-    const newBranch = document.getElementById('qaNewStudentBranch')?.value || 'Funmall';
 
-    if (selectedIds.length === 0 && !newName) {
-      this.showToast('Student Required', 'Search and select an existing student OR type a new student name.', 'warning');
+    if (selectedIds.length === 0) {
+      this.showToast('Select a Student', 'Search and click at least one student to move into this list.', 'warning');
+      document.getElementById('qaStudentSearchInput')?.focus();
       return;
     }
 
-    if (newName && window.storageManager.findDuplicateStudent) {
-      const dup = window.storageManager.findDuplicateStudent(newName);
-      if (dup) {
-        this.checkQuickAddDuplicateName();
-        this.playSound('error');
-        this.showToast(
-          'Student Already Registered',
-          `${dup.name} (${dup.id} • ${dup.branch || 'Funmall'}) is already in the system and cannot be registered again.`,
-          'error'
-        );
-        document.getElementById('qaNewStudentName')?.focus();
-        return;
-      }
-    }
-
-    if (selectedIds.length > 0) {
-      const movedNames = [];
-      selectedIds.forEach(sid => {
-        const res = window.storageManager.updateStudentProfile(sid, {
-          session: sessionKey,
-          department: deptDay
-        });
-        if (res && res.success && res.student) {
-          movedNames.push(res.student.name);
-        }
-      });
-      if (movedNames.length === 1) {
-        this.showToast('Student Assigned!', `Moved ${movedNames[0]} to ${sessionKey} (${deptDay}).`, 'success');
-      } else if (movedNames.length > 1) {
-        this.showToast('Students Assigned!', `Moved ${movedNames.length} students to ${sessionKey} (${deptDay}).`, 'success');
-      }
-    }
-
-    if (newName) {
-      const newId = this.getNextUniqueStudentId();
-      const studentData = {
-        id: newId,
-        name: newName,
-        branch: newBranch,
-        class: newLevel,
+    const movedNames = [];
+    selectedIds.forEach(sid => {
+      const res = window.storageManager.updateStudentProfile(sid, {
         session: sessionKey,
-        department: deptDay,
-        email: `${newId.toLowerCase()}@school.edu`,
-        photo: 'assets/default_robot_avatar.svg'
-      };
-      const saveRes = window.storageManager.saveStudent(studentData);
-      if (saveRes && saveRes.duplicate) {
-        this.playSound('error');
-        this.showToast('Student Already Registered', `${saveRes.existing.name} (${saveRes.existing.id}) already exists in the system.`, 'error');
-        return;
+        department: deptDay
+      });
+      if (res && res.success && res.student) {
+        movedNames.push(res.student.name);
       }
-      this.showToast('Student Added!', `${newName} added to ${sessionKey} (${deptDay}) and synced to Firebase & Firestore.`, 'success');
+    });
+
+    if (movedNames.length === 1) {
+      this.showToast('Student Moved!', `Moved ${movedNames[0]} to ${sessionKey} (${deptDay}).`, 'success');
+    } else if (movedNames.length > 1) {
+      this.showToast('Students Moved!', `Moved ${movedNames.length} students to ${sessionKey} (${deptDay}).`, 'success');
     }
 
     document.getElementById('quickAddRollStudentModal')?.classList.remove('active');

@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261220_searchable_qa_picker">
+  <link rel="stylesheet" href="styles.css?v=20261220_qa_picker_clean">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -2775,20 +2775,24 @@
         <div class="modal-header qa-modal-header">
           <div>
             <h3 id="quickAddRollStudentTitle" class="qa-modal-title">Add Student to Session</h3>
-            <p class="qa-modal-sub">Search &amp; move existing students, or register a new student below</p>
+            <p class="qa-modal-sub">Search, filter &amp; select students to move into this session list</p>
           </div>
           <button type="button" class="qa-modal-close"
             onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');" aria-label="Close">✕</button>
         </div>
         <form id="quickAddRollStudentForm" onsubmit="app.handleQuickAddRollStudent(event)">
           <input type="hidden" id="qaRollSessionKey" value="" />
-          <input type="hidden" id="qaRollDay" value="saturday" />
+          <input type="hidden" id="qaRollDay" value="Saturday" />
           <input type="hidden" id="qaRollBranchDefault" value="Funmall" />
           <div class="modal-body qa-modal-body">
             <div class="qa-picker-section">
               <div class="qa-picker-label-row">
-                <label for="qaStudentSearchInput" class="qa-section-label">Option 1: Move Existing Student into this List</label>
-                <span id="qaStudentMatchCount" class="qa-match-count">0 students</span>
+                <label for="qaStudentSearchInput" class="qa-section-label">Find &amp; Select Students</label>
+                <div class="qa-picker-top-actions">
+                  <span id="qaStudentMatchCount" class="qa-match-count">0 students</span>
+                  <button type="button" id="qaSelectAllBtn" class="qa-batch-btn" onclick="app.selectAllVisibleQuickAddStudents()" title="Select all shown students">Select All</button>
+                  <button type="button" id="qaClearSelBtn" class="qa-batch-btn danger" style="display:none;" onclick="app.clearQuickAddSelectedStudents()" title="Clear selected students">Clear</button>
+                </div>
               </div>
 
               <!-- Hidden native select kept synced for compatibility -->
@@ -2800,7 +2804,7 @@
               <div class="qa-search-wrap">
                 <svg class="qa-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input type="text" id="qaStudentSearchInput" class="form-input qa-search-input"
-                  placeholder="Type student name, ID (e.g. STU-014), branch, or level..."
+                  placeholder="Type student name, ID (e.g. STU-014), level, or study time..."
                   autocomplete="off" oninput="app.renderQuickAddStudentList()"
                   onkeydown="if(event.key==='Enter'){event.preventDefault(); const first=document.querySelector('#qaStudentResultsList .qa-student-row'); if(first) first.click();}" />
                 <button type="button" id="qaSearchClearBtn" class="qa-search-clear" style="display:none;"
@@ -2810,47 +2814,36 @@
               <!-- Quick Branch Filter Pills -->
               <div id="qaBranchFilterPills" class="qa-branch-pills"></div>
 
+              <!-- Smart Filter Bar: Level, Day & Hide Already in List -->
+              <div class="qa-filter-toolbar">
+                <select id="qaLevelFilterSelect" class="qa-filter-select" aria-label="Filter by level" onchange="app.setQuickAddLevelFilter(this.value)">
+                  <option value="all">All Levels</option>
+                </select>
+                <select id="qaDayFilterSelect" class="qa-filter-select" aria-label="Filter by current day" onchange="app.setQuickAddDayFilter(this.value)">
+                  <option value="all">All Days</option>
+                  <option value="Saturday">Saturday</option>
+                  <option value="Sunday">Sunday</option>
+                </select>
+                <button type="button" id="qaHideHereBtn" class="qa-toggle-pill active" onclick="app.toggleQuickAddHideHere()" title="Hide students already in this session list">
+                  <span class="qa-toggle-dot"></span>
+                  <span>Hide already in list</span>
+                </button>
+              </div>
+
               <!-- Selected Students Chips -->
               <div id="qaSelectedStudentsChips" class="qa-selected-chips" style="display:none;"></div>
 
               <!-- Scrollable Matching Students List -->
               <div id="qaStudentResultsList" class="qa-student-results" role="listbox" aria-label="Matching students"></div>
             </div>
-
-            <div class="qa-divider"><span>OR Create New Student</span></div>
-
-            <div class="form-group">
-              <label for="qaNewStudentName">New Student Full Name</label>
-              <input type="text" id="qaNewStudentName" class="form-input" placeholder="e.g. SOK DARA"
-                style="text-transform: uppercase;" oninput="app.checkQuickAddDuplicateName()" />
-              <div id="qaDuplicateAlert" class="stm-dup-alert" style="display:none; margin-top:0.45rem;" role="alert"></div>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
-              <div class="form-group">
-                <label for="qaNewStudentLevel">Level / Program</label>
-                <select id="qaNewStudentLevel" class="form-select">
-                  <option value="Level 01">Level 01</option>
-                  <option value="Level 02">Level 02</option>
-                  <option value="Level 03">Level 03</option>
-                  <option value="Level 04">Level 04</option>
-                  <option value="Level 05">Level 05</option>
-                  <option value="Level 06">Level 06</option>
-                  <option value="3D">3D</option>
-                  <option value="AI">AI</option>
-                  <option value="HTML">HTML</option>
-                  <option value="Python">Python</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="qaNewStudentBranch">Branch</label>
-                <select id="qaNewStudentBranch" class="form-select"></select>
-              </div>
-            </div>
           </div>
           <div class="modal-footer qa-modal-footer">
-            <button type="button" class="btn btn-secondary"
-              onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');">Cancel</button>
-            <button type="submit" id="qaRollSubmitBtn" class="btn btn-primary">Add to List</button>
+            <span id="qaFooterSelSummary" class="qa-footer-summary">Select students to move</span>
+            <div class="qa-footer-btns">
+              <button type="button" class="btn btn-secondary"
+                onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');">Cancel</button>
+              <button type="submit" id="qaRollSubmitBtn" class="btn btn-primary">Move to List</button>
+            </div>
           </div>
         </form>
       </div>
@@ -2871,11 +2864,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261220_searchable_qa_picker"></script>
+  <script src="firebase-client.js?v=20261220_qa_picker_clean"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261220_searchable_qa_picker"></script>
-  <script src="app.js?v=20261220_searchable_qa_picker"></script>
+  <script src="storage.js?v=20261220_qa_picker_clean"></script>
+  <script src="app.js?v=20261220_qa_picker_clean"></script>
 </body>
 
 </html>
