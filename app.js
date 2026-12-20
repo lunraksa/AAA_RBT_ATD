@@ -8735,21 +8735,21 @@ class AttendanceApp {
         <!-- Top Brand Accent Ribbon -->
         <div style="height:5px; background:linear-gradient(90deg, #dc2626 0%, #4b5efa 55%, #1e293b 100%);"></div>
 
-        <div style="padding:22px 24px 20px; box-sizing:border-box;">
+        <div style="padding:18px 18px 16px; box-sizing:border-box;">
           <!-- Executive Letterhead -->
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding-bottom:16px; border-bottom:1.5px solid #e2e8f0; margin-bottom:16px;">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <img src="assets/robot_badge.png" style="width:50px; height:50px; border-radius:12px; object-fit:contain; flex-shrink:0; border:1px solid #f1f5f9;" alt="AAA Robotics" onerror="this.src='assets/robot_logo.svg'" />
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:14px; border-bottom:1.5px solid #e2e8f0; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
+              <img src="assets/robot_badge.png" style="width:46px; height:46px; border-radius:11px; object-fit:contain; flex-shrink:0; border:1px solid #f1f5f9;" alt="AAA Robotics" onerror="this.src='assets/robot_logo.svg'" />
               <div style="min-width:0;">
-                <div style="font-size:9.5px; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#4b5efa; margin-bottom:2px;">OFFICIAL ATTENDANCE REPORT</div>
-                <h2 style="font-family:'Outfit','Inter',sans-serif; font-size:19px; font-weight:800; color:#0f172a; margin:0; letter-spacing:-0.02em; line-height:1.15;">AAA ROBOTICS ACADEMY</h2>
-                <div style="font-size:10.5px; color:#64748b; font-weight:600; margin-top:3px;">
+                <div style="font-size:9px; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:#4b5efa; margin-bottom:2px;">OFFICIAL ATTENDANCE REPORT</div>
+                <h2 style="font-family:'Outfit','Inter',sans-serif; font-size:17.5px; font-weight:800; color:#0f172a; margin:0; letter-spacing:-0.02em; line-height:1.15;">AAA ROBOTICS ACADEMY</h2>
+                <div style="font-size:10px; color:#64748b; font-weight:600; margin-top:3px;">
                   ${this.escapeHtml(termName)} &nbsp;•&nbsp; ${this.escapeHtml(branchLabel)} &nbsp;•&nbsp; ${this.escapeHtml(studyDayTitle)}
                 </div>
               </div>
             </div>
 
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; text-align:right; font-size:10px; color:#475569; line-height:1.55; flex-shrink:0; min-width:210px;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 11px; text-align:right; font-size:9.5px; color:#475569; line-height:1.5; flex-shrink:0;">
               <div><span style="color:#64748b;">Report Date:</span> <strong style="color:#0f172a;">${this.escapeHtml(dateFormatted)}</strong></div>
               <div><span style="color:#64748b;">Campus Scope:</span> <strong style="color:#3446ea;">${this.escapeHtml(branchLabel)}</strong></div>
               <div><span style="color:#64748b;">Prepared By:</span> <strong style="color:#0f172a;">${this.escapeHtml(activeAdmin)}</strong></div>
@@ -8758,42 +8758,42 @@ class AttendanceApp {
           </div>
 
           <!-- Executive KPI Summary Cards -->
-          <div class="rep-kpi-wrap" style="page-break-inside:avoid; break-inside:avoid; margin-bottom:14px;">
-            <table style="width:100%; border-collapse:separate; border-spacing:8px 0; margin:0 -8px; table-layout:fixed;">
+          <div class="rep-kpi-wrap" style="page-break-inside:avoid; break-inside:avoid; margin-bottom:13px;">
+            <table style="width:100%; border-collapse:separate; border-spacing:6px 0; margin:0; table-layout:fixed;">
               <tr>
-                <td style="width:20%; background:#f8fafc; border:1px solid #e2e8f0; border-top:3px solid #334155; border-radius:9px; padding:9px 8px; text-align:center;">
-                  <div style="font-size:8.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Total Enrolled</div>
-                  <div style="font-size:19px; font-weight:800; color:#0f172a; margin:3px 0 1px; line-height:1.1;">${totalStudents}</div>
-                  <div style="font-size:9px; color:#64748b; font-weight:600;">${this.escapeHtml(studyDayTitle)}</div>
+                <td style="width:20%; background:#f8fafc; border:1px solid #e2e8f0; border-top:3px solid #334155; border-radius:9px; padding:8px 6px; text-align:center;">
+                  <div style="font-size:8px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Total Enrolled</div>
+                  <div style="font-size:18px; font-weight:800; color:#0f172a; margin:3px 0 1px; line-height:1.1;">${totalStudents}</div>
+                  <div style="font-size:8.5px; color:#64748b; font-weight:600;">${this.escapeHtml(studyDayTitle)}</div>
                 </td>
-                <td style="width:20%; background:#f0fdf4; border:1px solid #bbf7d0; border-top:3px solid #10b981; border-radius:9px; padding:9px 8px; text-align:center;">
-                  <div style="font-size:8.5px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.05em;">Present</div>
-                  <div style="font-size:19px; font-weight:800; color:#047857; margin:3px 0 1px; line-height:1.1;">${presentLogs.length}</div>
-                  <div style="font-size:9px; color:#059669; font-weight:700;">${pct(presentLogs.length)}% On-Time</div>
+                <td style="width:20%; background:#f0fdf4; border:1px solid #bbf7d0; border-top:3px solid #10b981; border-radius:9px; padding:8px 6px; text-align:center;">
+                  <div style="font-size:8px; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.04em;">Present</div>
+                  <div style="font-size:18px; font-weight:800; color:#047857; margin:3px 0 1px; line-height:1.1;">${presentLogs.length}</div>
+                  <div style="font-size:8.5px; color:#059669; font-weight:700;">${pct(presentLogs.length)}% On-Time</div>
                 </td>
-                <td style="width:20%; background:#fffbeb; border:1px solid #fde68a; border-top:3px solid #f59e0b; border-radius:9px; padding:9px 8px; text-align:center;">
-                  <div style="font-size:8.5px; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:0.05em;">Late</div>
-                  <div style="font-size:19px; font-weight:800; color:#b45309; margin:3px 0 1px; line-height:1.1;">${lateLogs.length}</div>
-                  <div style="font-size:9px; color:#d97706; font-weight:700;">${pct(lateLogs.length)}% Arrival</div>
+                <td style="width:20%; background:#fffbeb; border:1px solid #fde68a; border-top:3px solid #f59e0b; border-radius:9px; padding:8px 6px; text-align:center;">
+                  <div style="font-size:8px; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:0.04em;">Late</div>
+                  <div style="font-size:18px; font-weight:800; color:#b45309; margin:3px 0 1px; line-height:1.1;">${lateLogs.length}</div>
+                  <div style="font-size:8.5px; color:#d97706; font-weight:700;">${pct(lateLogs.length)}% Arrival</div>
                 </td>
-                <td style="width:20%; background:#f5f3ff; border:1px solid #ddd6fe; border-top:3px solid #8b5cf6; border-radius:9px; padding:9px 8px; text-align:center;">
-                  <div style="font-size:8.5px; font-weight:800; color:#6d28d9; text-transform:uppercase; letter-spacing:0.05em;">Makeup</div>
-                  <div style="font-size:19px; font-weight:800; color:#6d28d9; margin:3px 0 1px; line-height:1.1;">${makeupLogs.length}</div>
-                  <div style="font-size:9px; color:#7c3aed; font-weight:700;">${pct(makeupLogs.length)}% Class</div>
+                <td style="width:20%; background:#f5f3ff; border:1px solid #ddd6fe; border-top:3px solid #8b5cf6; border-radius:9px; padding:8px 6px; text-align:center;">
+                  <div style="font-size:8px; font-weight:800; color:#6d28d9; text-transform:uppercase; letter-spacing:0.04em;">Makeup</div>
+                  <div style="font-size:18px; font-weight:800; color:#6d28d9; margin:3px 0 1px; line-height:1.1;">${makeupLogs.length}</div>
+                  <div style="font-size:8.5px; color:#7c3aed; font-weight:700;">${pct(makeupLogs.length)}% Class</div>
                 </td>
-                <td style="width:20%; background:#fef2f2; border:1px solid #fecaca; border-top:3px solid #ef4444; border-radius:9px; padding:9px 8px; text-align:center;">
-                  <div style="font-size:8.5px; font-weight:800; color:#b91c1c; text-transform:uppercase; letter-spacing:0.05em;">Absent</div>
-                  <div style="font-size:19px; font-weight:800; color:#b91c1c; margin:3px 0 1px; line-height:1.1;">${absentStudents.length}</div>
-                  <div style="font-size:9px; color:#dc2626; font-weight:700;">${pct(absentStudents.length)}% Unexcused</div>
+                <td style="width:20%; background:#fef2f2; border:1px solid #fecaca; border-top:3px solid #ef4444; border-radius:9px; padding:8px 6px; text-align:center;">
+                  <div style="font-size:8px; font-weight:800; color:#b91c1c; text-transform:uppercase; letter-spacing:0.04em;">Absent</div>
+                  <div style="font-size:18px; font-weight:800; color:#b91c1c; margin:3px 0 1px; line-height:1.1;">${absentStudents.length}</div>
+                  <div style="font-size:8.5px; color:#dc2626; font-weight:700;">${pct(absentStudents.length)}% Unexcused</div>
                 </td>
               </tr>
             </table>
 
             <!-- Attendance Rate Progress Strip -->
-            <div style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:9px 12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:10.5px;">
+            <div style="margin-top:9px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:8px 11px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:10px;">
                 <span style="font-weight:700; color:#334155;">Daily Attendance Completion Rate</span>
-                <span style="font-weight:800; color:${rateColor}; font-size:12px;">${rate}% <span style="font-size:10px; font-weight:600; color:#64748b;">(${presentLogs.length + lateLogs.length + makeupLogs.length} / ${totalStudents} checked in)</span></span>
+                <span style="font-weight:800; color:${rateColor}; font-size:11.5px;">${rate}% <span style="font-size:9.5px; font-weight:600; color:#64748b;">(${presentLogs.length + lateLogs.length + makeupLogs.length} / ${totalStudents} checked in)</span></span>
               </div>
               <div style="height:7px; width:100%; background:#e2e8f0; border-radius:999px; overflow:hidden;">
                 <div style="height:100%; width:${Math.max(0, Math.min(100, rate))}%; background:${rateTrackColor}; border-radius:999px;"></div>
@@ -8802,11 +8802,11 @@ class AttendanceApp {
           </div>
 
           <!-- Roster Heading -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 7px;">
-            <div style="font-size:11.5px; font-weight:800; color:#0f172a; letter-spacing:-0.01em;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 7px;">
+            <div style="font-size:11px; font-weight:800; color:#0f172a; letter-spacing:-0.01em;">
               Student Attendance Roster — ${this.escapeHtml(studyDayTitle)} (${this.escapeHtml(branchLabel)})
             </div>
-            <div style="font-size:10px; font-weight:700; color:#64748b; background:#f1f5f9; padding:2px 8px; border-radius:999px;">
+            <div style="font-size:9.5px; font-weight:700; color:#64748b; background:#f1f5f9; padding:2px 8px; border-radius:999px;">
               ${allRollEntries.length} ${allRollEntries.length === 1 ? 'Student' : 'Students'}
             </div>
           </div>
@@ -8814,15 +8814,15 @@ class AttendanceApp {
           <!-- Executive Roster Table -->
           <table style="width:100%; border-collapse:collapse; text-align:left; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; table-layout:fixed;">
             <thead style="display:table-header-group;">
-              <tr style="background:#1e293b; color:#ffffff; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">
-                <th style="width:5%; padding:8px 6px; text-align:center;">#</th>
-                <th style="width:12%; padding:8px 7px;">Student ID</th>
-                <th style="width:24%; padding:8px 8px;">Student Name</th>
-                <th style="width:11%; padding:8px 7px;">Level</th>
-                <th style="width:12%; padding:8px 6px;">Branch</th>
-                <th style="width:14%; padding:8px 6px;">Study Time</th>
-                <th style="width:11%; padding:8px 7px;">Check-In</th>
-                <th style="width:11%; padding:8px 6px; text-align:center;">Status</th>
+              <tr style="background:#1e293b; color:#ffffff; font-size:8.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">
+                <th style="width:4%; padding:7px 4px; text-align:center;">#</th>
+                <th style="width:11%; padding:7px 5px;">Student ID</th>
+                <th style="width:24%; padding:7px 6px;">Student Name</th>
+                <th style="width:10%; padding:7px 5px;">Level</th>
+                <th style="width:12%; padding:7px 5px;">Branch</th>
+                <th style="width:16%; padding:7px 5px;">Study Time</th>
+                <th style="width:12%; padding:7px 5px;">Check-In</th>
+                <th style="width:11%; padding:7px 5px; text-align:center;">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -8831,20 +8831,20 @@ class AttendanceApp {
           </table>
 
           <!-- Official Sign-Off Footer -->
-          <div class="rep-signoff" style="margin-top:18px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; page-break-inside:avoid; break-inside:avoid;">
-            <div style="font-size:9.5px; color:#64748b; line-height:1.55;">
+          <div class="rep-signoff" style="margin-top:16px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:flex-end; gap:14px; page-break-inside:avoid; break-inside:avoid;">
+            <div style="font-size:9px; color:#64748b; line-height:1.55;">
               <div><strong style="color:#334155;">AAA Robotics Academy</strong> • Automated Attendance Verification</div>
               <div>Scope: ${this.escapeHtml(studyDayTitle)} • ${this.escapeHtml(branchLabel)} • ${this.escapeHtml(termName)}</div>
               <div>Generated: ${this.escapeHtml(new Date().toLocaleString())}</div>
             </div>
-            <div style="display:flex; gap:20px; flex-shrink:0;">
-              <div style="text-align:center; width:135px;">
+            <div style="display:flex; gap:18px; flex-shrink:0;">
+              <div style="text-align:center; width:125px;">
                 <div style="border-bottom:1.25px solid #94a3b8; height:22px; margin-bottom:4px;"></div>
-                <div style="font-size:9px; font-weight:700; color:#475569;">Instructor Signature</div>
+                <div style="font-size:8.5px; font-weight:700; color:#475569;">Instructor Signature</div>
               </div>
-              <div style="text-align:center; width:155px;">
-                <div style="border-bottom:1.25px solid #0f172a; padding-bottom:3px; margin-bottom:4px; font-size:10.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(activeAdmin)}</div>
-                <div style="font-size:9px; font-weight:700; color:#475569;">Head Administrator</div>
+              <div style="text-align:center; width:145px;">
+                <div style="border-bottom:1.25px solid #0f172a; padding-bottom:3px; margin-bottom:4px; font-size:10px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(activeAdmin)}</div>
+                <div style="font-size:8.5px; font-weight:700; color:#475569;">Head Administrator</div>
               </div>
             </div>
           </div>
@@ -8936,21 +8936,14 @@ class AttendanceApp {
     if (window.html2pdf) {
       this.showToast('Generating PDF...', `Preparing ${fileName}...`, 'info');
 
-      // Render into a clean off-screen A4-proportioned container so modal scroll/clip never affects the PDF
-      const stage = document.createElement('div');
-      stage.style.cssText = 'position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; z-index:-1; pointer-events:none;';
+      // Pass a clean detached clone directly to html2pdf so its internal A4 container captures 100% full width with zero left-offset crop
       const clone = sourceEl.cloneNode(true);
-      clone.style.width = '760px';
-      clone.style.maxWidth = '760px';
+      clone.style.width = '100%';
+      clone.style.maxWidth = '100%';
+      clone.style.margin = '0';
       clone.style.border = 'none';
       clone.style.boxShadow = 'none';
       clone.style.borderRadius = '0';
-      stage.appendChild(clone);
-      document.body.appendChild(stage);
-
-      const cleanupStage = () => {
-        if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
-      };
 
       const opt = {
         margin: [6, 6, 8, 6],
@@ -8962,8 +8955,6 @@ class AttendanceApp {
           allowTaint: true,
           backgroundColor: '#ffffff',
           logging: false,
-          width: 760,
-          windowWidth: 760,
           scrollX: 0,
           scrollY: 0
         },
@@ -8971,18 +8962,14 @@ class AttendanceApp {
         pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.rep-kpi-wrap', '.rep-signoff'] }
       };
 
-      requestAnimationFrame(() => {
-        window.html2pdf().set(opt).from(clone).save().then(() => {
-          cleanupStage();
-          try { this.playSound('success'); } catch (e) { }
-          this.showToast('PDF Downloaded!', `Saved ${fileName} to your device.`, 'success');
-          resetBtns();
-        }).catch(err => {
-          cleanupStage();
-          console.warn('[PDF Export Notice] Falling back to print dialog:', err && err.message);
-          resetBtns();
-          this.printExecutiveReport();
-        });
+      window.html2pdf().set(opt).from(clone).save().then(() => {
+        try { this.playSound('success'); } catch (e) { }
+        this.showToast('PDF Downloaded!', `Saved ${fileName} to your device.`, 'success');
+        resetBtns();
+      }).catch(err => {
+        console.warn('[PDF Export Notice] Falling back to print dialog:', err && err.message);
+        resetBtns();
+        this.printExecutiveReport();
       });
     } else {
       resetBtns();
