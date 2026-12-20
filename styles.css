@@ -15016,6 +15016,91 @@ body {
   border-color: #a7f3d0 !important;
 }
 
+.rs-etm-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@media (max-width: 480px) {
+  .rs-etm-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Styled Remark Note Strip (matches Different-Time Check-In Note pill card style) */
+.rs-remark-notes-box {
+  margin-top: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.rs-rmn-title {
+  font-weight: 800;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.rs-rmn-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+}
+
+.rs-rmn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  padding: 0.14rem 0.45rem;
+  color: #1e3a8a;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rs-rmn-pill:hover {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+
+.rs-rmn-edit-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rs-rmn-del-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  border-radius: 4px;
+}
+
+.rs-rmn-del-btn:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
 .rs-offtime-notes-box {
   margin-top: 0.4rem;
   padding: 0.45rem 0.75rem;

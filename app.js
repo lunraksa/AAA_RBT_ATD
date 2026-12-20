@@ -1608,9 +1608,10 @@ class AttendanceApp {
     const allDaysMode = this._matrixAllDaysMode === 'separate' ? 'separate' : 'combined';
     let weekendTopBarHtml = '';
 
-    const buildRowHtml = (row, idx, showDayBadge = false, slotDisplayTitle = '', offTimeNotes = null) => {
+    const buildRowHtml = (row, idx, showDayBadge = false, slotDisplayTitle = '', offTimeNotes = null, remarkNotes = null) => {
       const st = row.student;
       const rowDay = String(row._dayKey || st.department || 'saturday').trim().toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
+      const scheduledDayName = rowDay === 'sunday' ? 'Sunday' : 'Saturday';
       const normLevel = window.storageManager.normalizeStudentLevel
         ? window.storageManager.normalizeStudentLevel(st.class)
         : String(st.class || 'ALL LEVELS');
@@ -1618,6 +1619,14 @@ class AttendanceApp {
       const safeId = this.escapeHtml(st.id || '');
       const safeName = this.escapeHtml(st.name || '');
       const safeRemark = this.escapeHtml(remarkVal);
+
+      if (remarkVal && Array.isArray(remarkNotes)) {
+        remarkNotes.push({
+          studentId: st.id || '',
+          studentName: st.name || st.id || '',
+          remark: remarkVal
+        });
+      }
 
       const lvlList = levelOptions.includes(normLevel) ? levelOptions : [normLevel, ...levelOptions];
       const levelOptsHtml = lvlList.map(opt =>
@@ -1634,13 +1643,14 @@ class AttendanceApp {
               : '';
         const statusLabel = sess.status === 'present' ? 'Present' : sess.status === 'late' ? 'Late' : sess.status === 'makeup' ? 'Makeup Class' : 'Absent / Unmarked';
         const offInfo = (sess.status !== 'absent' && sess.checkinTimestamp)
-          ? this.evaluateOffScheduleCheckin(st.session, sess.checkinTimestamp, slotDisplayTitle)
+          ? this.evaluateOffScheduleCheckin(st.session, sess.checkinTimestamp, slotDisplayTitle, scheduledDayName)
           : null;
         const isOffTime = !!(offInfo && offInfo.isOffSchedule);
         const safeLogIdJs = String(sess.checkinLogId || '').replace(/['\\]/g, '\\$&');
         const safeNameJs = String(st.name || st.id || '').replace(/['\\]/g, '\\$&');
         const safeSchedJs = String((offInfo && offInfo.scheduledLabel) || slotDisplayTitle || '').replace(/['\\]/g, '\\$&');
         const safeHHMMJs = String((offInfo && offInfo.hhmm) || '09:00');
+        const safeActualDateJs = String((offInfo && offInfo.actualDateIso) || sess.checkinDate || sess.sessionDate || '');
         const safeSchedStartJs = String((offInfo && offInfo.scheduledStartHHMM) || '09:00');
         if (isOffTime && Array.isArray(offTimeNotes)) {
           offTimeNotes.push({
@@ -1648,7 +1658,8 @@ class AttendanceApp {
             studentName: st.name || st.id,
             studentId: st.id || '',
             sessionDate: sess.sessionDate,
-            dateLabel: formatShortDayMonth(sess.sessionDate),
+            actualDateIso: safeActualDateJs,
+            dayDateLabel: offInfo.fullDayDateLabel,
             displayTime: offInfo.displayTime,
             hhmm: offInfo.hhmm,
             scheduledStartHHMM: offInfo.scheduledStartHHMM,
@@ -1657,14 +1668,14 @@ class AttendanceApp {
         }
         const offTagHtml = isOffTime
           ? (this.isAdmin
-            ? `<span class="rs-offtime-tag editable" role="button" tabindex="0" title="Click to edit check-in time (${this.escapeHtml(offInfo.displayTime)})" onclick="event.stopPropagation(); app.openEditOffTimeModal('${safeLogIdJs}', '${safeId}', '${sess.sessionDate}', '${safeHHMMJs}', '${safeNameJs}', '${safeSchedJs}', '${safeSchedStartJs}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();app.openEditOffTimeModal('${safeLogIdJs}', '${safeId}', '${sess.sessionDate}', '${safeHHMMJs}', '${safeNameJs}', '${safeSchedJs}', '${safeSchedStartJs}');}">${this.escapeHtml(offInfo.shortTime)}</span>`
-            : `<span class="rs-offtime-tag">${this.escapeHtml(offInfo.shortTime)}</span>`)
+            ? `<span class="rs-offtime-tag editable" role="button" tabindex="0" title="Click to edit check-in day &amp; time (${this.escapeHtml(offInfo.fullDayDateLabel)} • ${this.escapeHtml(offInfo.displayTime)})" onclick="event.stopPropagation(); app.openEditOffTimeModal('${safeLogIdJs}', '${safeId}', '${sess.sessionDate}', '${safeHHMMJs}', '${safeNameJs}', '${safeSchedJs}', '${safeSchedStartJs}', '${safeActualDateJs}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();app.openEditOffTimeModal('${safeLogIdJs}', '${safeId}', '${sess.sessionDate}', '${safeHHMMJs}', '${safeNameJs}', '${safeSchedJs}', '${safeSchedStartJs}', '${safeActualDateJs}');}">${this.escapeHtml(offInfo.shortDayTime)}</span>`
+            : `<span class="rs-offtime-tag">${this.escapeHtml(offInfo.shortDayTime)}</span>`)
           : '';
         const cellInner = isOffTime
           ? `<div class="rs-cell-stack">${mark}${offTagHtml}</div>`
           : mark;
         const tooltipText = isOffTime
-          ? `${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel} • Came at ${offInfo.displayTime} — Scheduled: ${offInfo.scheduledLabel}${this.isAdmin ? ' • Click time badge to edit' : ''})`
+          ? `${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel} • Came ${offInfo.fullDayDateLabel} at ${offInfo.displayTime} — Scheduled: ${scheduledDayName}, ${offInfo.scheduledLabel}${this.isAdmin ? ' • Click badge to edit' : ''})`
           : `${safeName} • ${formatRollDate(sess.sessionDate)} (${statusLabel})`;
         return `
           <td class="rs-att-cell rs-st-${sess.status}${isOffTime ? ' rs-offtime-cell' : ''}">
@@ -1689,7 +1700,7 @@ class AttendanceApp {
       return `
         <tr>
           <td class="rs-col-no rs-sticky-no">${idx + 1}</td>
-          <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')} • ${rowDay === 'sunday' ? 'Sunday' : 'Saturday'}">
+          <td class="rs-col-name rs-sticky-name" title="${safeId} • ${this.escapeHtml(st.branch || 'Funmall')} • ${scheduledDayName}">
             ${nameCellInner}
           </td>
           <td class="rs-col-level">
@@ -1700,11 +1711,57 @@ class AttendanceApp {
           ${cellsHtml}
           <td class="rs-col-remark">
             <input type="text" class="rs-remark-input" value="${safeRemark}" ${readonlyAttr}
+              placeholder="${this.isAdmin ? 'Note + Enter' : ''}"
               aria-label="Remark for ${safeName}"
-              onchange="app.saveMatrixRemark('${safeId}', this.value)" />
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); app.saveMatrixRemark('${safeId}', this.value, true);}"
+              onchange="app.saveMatrixRemark('${safeId}', this.value, true)" />
           </td>
         </tr>
       `;
+    };
+
+    const buildSessionNotesHtml = (offTimeNotes, remarkNotes) => {
+      let html = '';
+      if (offTimeNotes && offTimeNotes.length > 0) {
+        html += `
+          <div class="rs-offtime-notes-box">
+            <span class="rs-otn-title">Different-Time Check-In Note:</span>
+            <div class="rs-otn-list">
+              ${offTimeNotes.map(n => {
+                const nLog = String(n.logId || '').replace(/['\\]/g, '\\$&');
+                const nId = String(n.studentId || '').replace(/['\\]/g, '\\$&');
+                const nName = String(n.studentName || '').replace(/['\\]/g, '\\$&');
+                const nSched = String(n.scheduledLabel || '').replace(/['\\]/g, '\\$&');
+                const nActDate = String(n.actualDateIso || n.sessionDate || '');
+                return this.isAdmin
+                  ? `<button type="button" class="rs-otn-item editable" title="Click to edit check-in day &amp; time" onclick="app.openEditOffTimeModal('${nLog}', '${nId}', '${n.sessionDate}', '${n.hhmm}', '${nName}', '${nSched}', '${n.scheduledStartHHMM}', '${nActDate}')"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dayDateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b> <span class="rs-otn-edit-ico no-print">✎</span></button>`
+                  : `<span class="rs-otn-item"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dayDateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b></span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (remarkNotes && remarkNotes.length > 0) {
+        html += `
+          <div class="rs-remark-notes-box">
+            <span class="rs-rmn-title">Remark Note:</span>
+            <div class="rs-rmn-list">
+              ${remarkNotes.map(r => {
+                const rId = String(r.studentId || '').replace(/['\\]/g, '\\$&');
+                const rName = String(r.studentName || '').replace(/['\\]/g, '\\$&');
+                const rText = String(r.remark || '').replace(/['\\]/g, '\\$&');
+                return this.isAdmin
+                  ? `<span class="rs-rmn-pill">
+                       <button type="button" class="rs-rmn-edit-btn" title="Click to edit remark" onclick="app.openEditRemarkModal('${rId}', '${rName}', '${rText}')"><strong>${this.escapeHtml(r.studentName)}</strong>: ${this.escapeHtml(r.remark)} <span class="rs-otn-edit-ico no-print">✎</span></button>
+                       <button type="button" class="rs-rmn-del-btn no-print" title="Clear remark" onclick="app.saveMatrixRemark('${rId}', '', true)">✕</button>
+                     </span>`
+                  : `<span class="rs-rmn-pill"><strong>${this.escapeHtml(r.studentName)}</strong>: ${this.escapeHtml(r.remark)}</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return html;
     };
 
     if (dayFilter === 'all') {
@@ -1820,23 +1877,9 @@ class AttendanceApp {
               }).join('');
 
               const offTimeNotes = [];
-              const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, true, displayTitle, offTimeNotes)).join('');
-              const offTimeNotesHtml = offTimeNotes.length > 0 ? `
-                <div class="rs-offtime-notes-box">
-                  <span class="rs-otn-title">Different-Time Check-In Note:</span>
-                  <div class="rs-otn-list">
-                    ${offTimeNotes.map(n => {
-                      const nLog = String(n.logId || '').replace(/['\\]/g, '\\$&');
-                      const nId = String(n.studentId || '').replace(/['\\]/g, '\\$&');
-                      const nName = String(n.studentName || '').replace(/['\\]/g, '\\$&');
-                      const nSched = String(n.scheduledLabel || '').replace(/['\\]/g, '\\$&');
-                      return this.isAdmin
-                        ? `<button type="button" class="rs-otn-item editable" title="Click to edit check-in time" onclick="app.openEditOffTimeModal('${nLog}', '${nId}', '${n.sessionDate}', '${n.hhmm}', '${nName}', '${nSched}', '${n.scheduledStartHHMM}')"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b> <span class="rs-otn-edit-ico no-print">✎</span></button>`
-                        : `<span class="rs-otn-item"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b></span>`;
-                    }).join('')}
-                  </div>
-                </div>
-              ` : '';
+              const remarkNotes = [];
+              const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, true, displayTitle, offTimeNotes, remarkNotes)).join('');
+              const offTimeNotesHtml = buildSessionNotesHtml(offTimeNotes, remarkNotes);
               const sessColsHtml = satSessions.map(() => `<col class="rs-cg-sess" />`).join('');
               const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
               const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -1992,23 +2035,9 @@ class AttendanceApp {
           }).join('');
 
           const offTimeNotes = [];
-          const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, false, displayTitle, offTimeNotes)).join('');
-          const offTimeNotesHtml = offTimeNotes.length > 0 ? `
-            <div class="rs-offtime-notes-box">
-              <span class="rs-otn-title">Different-Time Check-In Note:</span>
-              <div class="rs-otn-list">
-                ${offTimeNotes.map(n => {
-                  const nLog = String(n.logId || '').replace(/['\\]/g, '\\$&');
-                  const nId = String(n.studentId || '').replace(/['\\]/g, '\\$&');
-                  const nName = String(n.studentName || '').replace(/['\\]/g, '\\$&');
-                  const nSched = String(n.scheduledLabel || '').replace(/['\\]/g, '\\$&');
-                  return this.isAdmin
-                    ? `<button type="button" class="rs-otn-item editable" title="Click to edit check-in time" onclick="app.openEditOffTimeModal('${nLog}', '${nId}', '${n.sessionDate}', '${n.hhmm}', '${nName}', '${nSched}', '${n.scheduledStartHHMM}')"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b> <span class="rs-otn-edit-ico no-print">✎</span></button>`
-                    : `<span class="rs-otn-item"><strong>${this.escapeHtml(n.studentName)}</strong> (${this.escapeHtml(n.dateLabel)}): came at <b>${this.escapeHtml(n.displayTime)}</b></span>`;
-                }).join('')}
-              </div>
-            </div>
-          ` : '';
+          const remarkNotes = [];
+          const bodyRowsHtml = rows.map((row, idx) => buildRowHtml(row, idx, false, displayTitle, offTimeNotes, remarkNotes)).join('');
+          const offTimeNotesHtml = buildSessionNotesHtml(offTimeNotes, remarkNotes);
           const sessColsHtml = sessions.map(() => `<col class="rs-cg-sess" />`).join('');
           const safeSessKeyJs = String(sessKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const safeTitleJs = String(displayTitle).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -2247,8 +2276,8 @@ class AttendanceApp {
     return { startMin, endMin };
   }
 
-  // Check if a student's actual check-in clock time falls outside their scheduled Study Time slot
-  evaluateOffScheduleCheckin(sessionKey, timestampIso, resolvedSlotTitle = '') {
+  // Check if a student's actual check-in day or clock time falls outside their scheduled Study Time slot
+  evaluateOffScheduleCheckin(sessionKey, timestampIso, resolvedSlotTitle = '', scheduledDay = '') {
     if (!timestampIso) return null;
     const dt = new Date(timestampIso);
     if (isNaN(dt.getTime())) return null;
@@ -2283,8 +2312,34 @@ class AttendanceApp {
     const shortTime = `${h12}:${mm}${ampm}`;
     const displayTime = `${h12}:${mm} ${ampm}`;
 
+    const dayShorts = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayFulls = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dayIdx = dt.getDay();
+    const shortDay = dayShorts[dayIdx] || 'Sat';
+    const fullDay = dayFulls[dayIdx] || 'Saturday';
+    const actualDateIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const shortDayMonth = `${dt.getDate()}-${months[dt.getMonth()]}`;
+    const shortDayTime = `${shortDay} ${shortTime}`;
+    const fullDayDateLabel = `${shortDay}, ${shortDayMonth}`;
+
+    const isDifferentDay = Boolean(scheduledDay) && fullDay.toLowerCase() !== String(scheduledDay).trim().toLowerCase();
+
     if (!range) {
-      return { isOffSchedule: false, checkinMin, hhmm, scheduledStartHHMM: hhmm, shortTime, displayTime, scheduledLabel: label };
+      return {
+        isOffSchedule: isDifferentDay,
+        isDifferentDay,
+        checkinMin,
+        hhmm,
+        scheduledStartHHMM: hhmm,
+        shortTime,
+        shortDay,
+        shortDayTime,
+        fullDayDateLabel,
+        actualDateIso,
+        displayTime,
+        scheduledLabel: label
+      };
     }
 
     const schedStartH = String(Math.floor(range.startMin / 60) % 24).padStart(2, '0');
@@ -2293,20 +2348,27 @@ class AttendanceApp {
 
     // Allow arriving up to 25 minutes before class starts, up until the slot ends (e.g. 9:00-10:30 => 8:35AM-10:29AM is normal)
     const earlyWindowStart = range.startMin - 25;
-    const isOffSchedule = checkinMin < earlyWindowStart || checkinMin >= range.endMin;
+    const isDifferentTime = checkinMin < earlyWindowStart || checkinMin >= range.endMin;
+    const isOffSchedule = isDifferentTime || isDifferentDay;
     return {
       isOffSchedule,
+      isDifferentDay,
+      isDifferentTime,
       checkinMin,
       hhmm,
       scheduledStartHHMM,
       shortTime,
+      shortDay,
+      shortDayTime,
+      fullDayDateLabel,
+      actualDateIso,
       displayTime,
       scheduledLabel: label
     };
   }
 
-  // Open sleek inline modal to edit an off-schedule check-in time right from the Attendance roll sheet
-  openEditOffTimeModal(logId, studentId, sessionDate, currentHHMM, studentName, scheduledLabel, scheduledStartHHMM = '09:00') {
+  // Open sleek inline modal to edit an off-schedule check-in day & time right from the Attendance roll sheet
+  openEditOffTimeModal(logId, studentId, sessionDate, currentHHMM, studentName, scheduledLabel, scheduledStartHHMM = '09:00', actualDateIso = '') {
     if (!this.checkAdminPermission('edit student check-in time')) return;
     let modal = document.getElementById('editOffTimeModal');
     if (!modal) {
@@ -2317,7 +2379,7 @@ class AttendanceApp {
         <div class="modal-card rs-edit-time-modal">
           <div class="modal-header rs-etm-header">
             <div>
-              <h3 class="rs-etm-title">Edit Check-In Time</h3>
+              <h3 class="rs-etm-title">Edit Check-In Day &amp; Time</h3>
               <p id="rsEtmSubtitle" class="rs-etm-sub"></p>
             </div>
             <button type="button" class="rs-etm-close" onclick="app.closeEditOffTimeModal()" aria-label="Close">✕</button>
@@ -2328,13 +2390,21 @@ class AttendanceApp {
             <input type="hidden" id="rsEtmDate" />
             <input type="hidden" id="rsEtmSchedStart" />
             <div class="rs-etm-info" id="rsEtmInfo"></div>
-            <label class="rs-etm-label" for="rsEtmTimeInput">Actual Check-In Time</label>
-            <input type="time" id="rsEtmTimeInput" class="form-input rs-etm-time-input" required />
-            <p class="rs-etm-hint">Tip: Set a time inside the student's scheduled study time (or click <b>Set On-Time</b>) to clear the yellow time note.</p>
+            <div class="rs-etm-grid-2">
+              <div>
+                <label class="rs-etm-label" for="rsEtmDateInput">Check-In Day (Date)</label>
+                <input type="date" id="rsEtmDateInput" class="form-input rs-etm-time-input" required />
+              </div>
+              <div>
+                <label class="rs-etm-label" for="rsEtmTimeInput">Check-In Time</label>
+                <input type="time" id="rsEtmTimeInput" class="form-input rs-etm-time-input" required />
+              </div>
+            </div>
+            <p class="rs-etm-hint">Tip: Set the scheduled day &amp; time (or click <b>Set On-Time</b>) to clear the yellow note.</p>
             <div class="rs-etm-actions">
               <button type="button" class="btn btn-secondary" onclick="app.closeEditOffTimeModal()">Cancel</button>
               <button type="button" class="btn btn-secondary rs-etm-ontime-btn" onclick="app.setEditedOffTimeToOnTime()">Set On-Time</button>
-              <button type="submit" class="btn btn-primary">Save Time</button>
+              <button type="submit" class="btn btn-primary">Save</button>
             </div>
           </form>
         </div>
@@ -2349,8 +2419,10 @@ class AttendanceApp {
     document.getElementById('rsEtmStudentId').value = studentId || '';
     document.getElementById('rsEtmDate').value = sessionDate || '';
     document.getElementById('rsEtmSchedStart').value = scheduledStartHHMM || '09:00';
-    document.getElementById('rsEtmSubtitle').textContent = `${studentName || studentId} • ${sessionDate || ''}`;
+    document.getElementById('rsEtmSubtitle').textContent = `${studentName || studentId} • Session ${sessionDate || ''}`;
     document.getElementById('rsEtmInfo').innerHTML = `Scheduled Study Time: <strong>${this.escapeHtml(scheduledLabel || 'Normal Slot')}</strong>`;
+    const dateInp = document.getElementById('rsEtmDateInput');
+    if (dateInp) dateInp.value = actualDateIso || sessionDate || '';
     const timeInp = document.getElementById('rsEtmTimeInput');
     if (timeInp) timeInp.value = currentHHMM || '09:00';
 
@@ -2365,7 +2437,10 @@ class AttendanceApp {
 
   setEditedOffTimeToOnTime() {
     const schedStart = document.getElementById('rsEtmSchedStart')?.value || '09:00';
+    const sessionDate = document.getElementById('rsEtmDate')?.value || '';
+    const dateInp = document.getElementById('rsEtmDateInput');
     const timeInp = document.getElementById('rsEtmTimeInput');
+    if (dateInp && sessionDate) dateInp.value = sessionDate;
     if (timeInp) timeInp.value = schedStart;
     this.saveEditedOffTimeModal(null);
   }
@@ -2378,6 +2453,7 @@ class AttendanceApp {
     let logId = document.getElementById('rsEtmLogId')?.value || '';
     const studentId = document.getElementById('rsEtmStudentId')?.value || '';
     const sessionDate = document.getElementById('rsEtmDate')?.value || '';
+    const newDateStr = (document.getElementById('rsEtmDateInput')?.value || '').trim();
     const newHHMM = (document.getElementById('rsEtmTimeInput')?.value || '').trim();
 
     if (!newHHMM) {
@@ -2390,7 +2466,7 @@ class AttendanceApp {
       const logs = window.storageManager.getLogs ? window.storageManager.getLogs() : [];
       const found = logs.find(l =>
         String(l.studentId || '').trim().toUpperCase() === String(studentId).trim().toUpperCase() &&
-        l.date === sessionDate &&
+        (l.date === sessionDate || l.date === newDateStr) &&
         String(l.status || '').toLowerCase() !== 'absent'
       );
       if (found) logId = found.id;
@@ -2401,12 +2477,12 @@ class AttendanceApp {
       return;
     }
 
-    const res = window.storageManager.updateLogTime(logId, newHHMM);
+    const res = window.storageManager.updateLogTime(logId, newHHMM, newDateStr || null);
     if (res && res.success) {
       this.closeEditOffTimeModal();
       try { this.playSound('success'); } catch (err) { }
       const fmtTime = window.storageManager.formatTime12h ? window.storageManager.formatTime12h(newHHMM) : newHHMM;
-      this.showToast('Check-In Time Updated', `Updated check-in time to ${fmtTime} and synced to Firebase.`, 'success');
+      this.showToast('Check-In Updated', `Updated check-in to ${newDateStr || sessionDate} at ${fmtTime} and synced to Firebase.`, 'success');
       this.render11WeekMatrix();
       this.renderAttendanceTable();
       this.renderRecentFeed();
@@ -2415,6 +2491,67 @@ class AttendanceApp {
     } else {
       this.showToast('Update Failed', (res && res.reason) || 'Could not update check-in time.', 'error');
     }
+  }
+
+  openEditRemarkModal(studentId, studentName, currentRemark = '') {
+    if (!this.checkAdminPermission('edit student remarks')) return;
+    let modal = document.getElementById('editRemarkNoteModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'editRemarkNoteModal';
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal-card rs-edit-time-modal">
+          <div class="modal-header rs-etm-header">
+            <div>
+              <h3 class="rs-etm-title">Edit Remark Note</h3>
+              <p id="rsRmnSubtitle" class="rs-etm-sub"></p>
+            </div>
+            <button type="button" class="rs-etm-close" onclick="app.closeEditRemarkModal()" aria-label="Close">✕</button>
+          </div>
+          <form onsubmit="app.saveEditedRemarkModal(event)" class="rs-etm-body">
+            <input type="hidden" id="rsRmnStudentId" />
+            <label class="rs-etm-label" for="rsRmnInput">Student Remark Note</label>
+            <input type="text" id="rsRmnInput" class="form-input rs-etm-time-input" placeholder="e.g. Came Sunday 2:05 PM / Sick leave" />
+            <div class="rs-etm-actions">
+              <button type="button" class="btn btn-secondary" onclick="app.closeEditRemarkModal()">Cancel</button>
+              <button type="button" class="btn btn-secondary" style="color:#dc2626; border-color:#fecaca;" onclick="app.clearEditedRemarkModal()">Clear Note</button>
+              <button type="submit" class="btn btn-primary">Save Note</button>
+            </div>
+          </form>
+        </div>
+      `;
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) this.closeEditRemarkModal();
+      });
+      document.body.appendChild(modal);
+    }
+
+    document.getElementById('rsRmnStudentId').value = studentId || '';
+    document.getElementById('rsRmnSubtitle').textContent = `${studentName || studentId}`;
+    const inp = document.getElementById('rsRmnInput');
+    if (inp) inp.value = currentRemark || '';
+    modal.classList.add('active');
+    if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  }
+
+  closeEditRemarkModal() {
+    const modal = document.getElementById('editRemarkNoteModal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  saveEditedRemarkModal(e) {
+    if (e) e.preventDefault();
+    const studentId = document.getElementById('rsRmnStudentId')?.value || '';
+    const text = document.getElementById('rsRmnInput')?.value || '';
+    this.closeEditRemarkModal();
+    this.saveMatrixRemark(studentId, text, true);
+  }
+
+  clearEditedRemarkModal() {
+    const studentId = document.getElementById('rsRmnStudentId')?.value || '';
+    this.closeEditRemarkModal();
+    this.saveMatrixRemark(studentId, '', true);
   }
 
   updateRollSheetField(fieldKey, value) {
@@ -2457,10 +2594,20 @@ class AttendanceApp {
     }
   }
 
-  saveMatrixRemark(studentId, remarkText) {
+  saveMatrixRemark(studentId, remarkText, shouldRefresh = false) {
     if (!this.checkAdminPermission('edit student remarks')) return;
     if (window.storageManager && typeof window.storageManager.saveMatrixRemark === 'function') {
-      window.storageManager.saveMatrixRemark(studentId, remarkText);
+      const cleanVal = String(remarkText || '').trim();
+      window.storageManager.saveMatrixRemark(studentId, cleanVal);
+      if (shouldRefresh) {
+        this.render11WeekMatrix();
+        try { this.playSound('scan'); } catch (e) { }
+        this.showToast(
+          cleanVal ? 'Remark Note Saved' : 'Remark Note Cleared',
+          cleanVal ? 'Added styled remark note below the Attendance list.' : 'Removed remark note.',
+          'info'
+        );
+      }
     }
   }
 
@@ -2829,7 +2976,12 @@ class AttendanceApp {
         .rs-offtime-notes-box { margin-top: 3px; padding: 3px 7px; border: 0.6pt solid #fcd34d; background: #fffbeb !important; border-radius: 3px; font-size: 7.2pt; color: #78350f; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
         .rs-otn-title { font-weight: 700; color: #92400e; white-space: nowrap; }
         .rs-otn-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
-        .rs-otn-item { white-space: nowrap; }
+        .rs-otn-item { white-space: nowrap; border: none; background: transparent; padding: 0; font-size: 7.2pt; color: #78350f; }
+        .rs-remark-notes-box { margin-top: 3px; padding: 3px 7px; border: 0.6pt solid #bfdbfe; background: #eff6ff !important; border-radius: 3px; font-size: 7.2pt; color: #1e3a8a; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+        .rs-rmn-title { font-weight: 700; color: #1d4ed8; white-space: nowrap; }
+        .rs-rmn-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+        .rs-rmn-pill { white-space: nowrap; }
+        .rs-rmn-edit-btn { border: none; background: transparent; padding: 0; font-size: 7.2pt; color: #1e3a8a; }
         .rs-check { font-size: 14pt; font-weight: 800; color: #166534; line-height: 1; }
         .rs-mark-late { font-size: 9pt; color: #b45309; font-weight: 800; }
         .rs-mark-makeup { font-size: 9pt; color: #1d4ed8; font-weight: 800; }

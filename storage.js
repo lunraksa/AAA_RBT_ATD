@@ -2319,6 +2319,7 @@ class StorageManager {
           dayLabel: sess.dayLabel,
           status: status,
           checkinTimestamp: (matchLog && matchLog.timestamp) ? matchLog.timestamp : null,
+          checkinDate: (matchLog && matchLog.date) ? matchLog.date : null,
           checkinLogId: (matchLog && matchLog.id) ? matchLog.id : null
         };
       });
@@ -2657,8 +2658,8 @@ class StorageManager {
     }
   }
 
-  // Edit Check-in Time for an existing attendance log (keeps the log's date, updates timestamp & syncs to Firebase)
-  updateLogTime(logId, timeHHMM) {
+  // Edit Check-in Time (and optional Date/Day) for an existing attendance log & sync to Firebase
+  updateLogTime(logId, timeHHMM, newDateStr = null) {
     if (!logId || !timeHHMM) return { success: false, reason: 'Invalid log ID or time' };
     const m = String(timeHHMM).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
     if (!m) return { success: false, reason: 'Invalid time format (expected HH:MM)' };
@@ -2671,10 +2672,15 @@ class StorageManager {
     const log = logs.find(l => l.id === logId);
     if (!log) return { success: false, reason: 'Attendance log not found' };
 
+    const targetDateStr = (newDateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(newDateStr).trim()))
+      ? String(newDateStr).trim()
+      : (log.date && /^\d{4}-\d{2}-\d{2}$/.test(log.date) ? log.date : null);
+
     let nextDate;
-    if (log.date && /^\d{4}-\d{2}-\d{2}$/.test(log.date)) {
-      const [y, mo, d] = log.date.split('-').map(Number);
+    if (targetDateStr) {
+      const [y, mo, d] = targetDateStr.split('-').map(Number);
       nextDate = new Date(y, mo - 1, d, hours, minutes, seconds, 0);
+      log.date = targetDateStr;
     } else {
       const base = log.timestamp ? new Date(log.timestamp) : new Date();
       nextDate = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hours, minutes, seconds, 0);
@@ -2689,6 +2695,10 @@ class StorageManager {
     try {
       localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
     } catch (e) { }
+
+    if (log.studentId && log.date && log.status) {
+      this.syncWith11WeekMatrix(log.studentId, log.date, log.status);
+    }
 
     if (window.dbManager && typeof window.dbManager.saveLog === 'function') {
       window.dbManager.saveLog(log);
