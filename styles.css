@@ -16516,6 +16516,23 @@ body {
   transform: translateY(-2px);
 }
 
+/* Keep Last Checked-In Student & Right Panel Sticky on Check-In Scroll (Desktop) */
+@media (min-width: 1101px) {
+  #checkin-pane .dashboard-grid {
+    align-items: start;
+  }
+
+  #checkin-pane .dashboard-grid > div:last-child {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+    max-height: calc(100vh - 98px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-bottom: 0.5rem;
+  }
+}
+
 /* Respect Reduced Motion & Keep A4 Printing Instant */
 @media (prefers-reduced-motion: reduce), print {
   *,
