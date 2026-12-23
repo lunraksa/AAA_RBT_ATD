@@ -132,7 +132,7 @@ class FirebaseClient {
               recovered.forEach(s => {
                 updates['students/' + s.id] = { ...s, updatedAt: Date.now() };
               });
-              this.db.ref().update(updates).catch(() => {});
+              this.db.ref().update(updates).catch(() => { });
             }
           }
         } catch (e) {
@@ -208,17 +208,25 @@ class FirebaseClient {
     // 7. Registered Administrators Realtime Directory Listener (RTDB + Cloud Firestore merged by newest updatedAt)
     const emitMergedAdmins = () => {
       const merged = new Map();
+      const isUsablePhoto = (p) => typeof p === 'string' && p.trim() && p !== '[object Object]' && !p.includes('favicon') && !p.includes('robot');
       const ingest = (mapObj) => {
         if (!mapObj || typeof mapObj !== 'object') return;
         Object.entries(mapObj).forEach(([k, v]) => {
           if (!v || typeof v !== 'object') return;
           const cleanU = String(v.username || k).toLowerCase().replace(/[^a-z0-9]/g, '');
           if (!cleanU) return;
+          const cleanV = { ...v };
+          if (cleanV.photo === '[object Object]') delete cleanV.photo;
           const prev = merged.get(cleanU);
           const prevTs = Number((prev && prev.updatedAt) || 0);
-          const nextTs = Number(v.updatedAt || 0);
+          const nextTs = Number(cleanV.updatedAt || 0);
           if (!prev || nextTs >= prevTs) {
-            merged.set(cleanU, { ...(prev || {}), ...v, username: cleanU });
+            const bestPhoto = isUsablePhoto(cleanV.photo)
+              ? cleanV.photo
+              : (prev && isUsablePhoto(prev.photo) ? prev.photo : (cleanV.photo || (prev && prev.photo) || 'assets/favicon.svg'));
+            merged.set(cleanU, { ...(prev || {}), ...cleanV, photo: bestPhoto, username: cleanU });
+          } else if (prev && !isUsablePhoto(prev.photo) && isUsablePhoto(cleanV.photo)) {
+            merged.set(cleanU, { ...prev, photo: cleanV.photo, username: cleanU });
           }
         });
       };
@@ -914,6 +922,7 @@ class FirebaseClient {
         console.log(`[FirebaseClient] Matrix cell override (${studentId} @ ${dateStr} = ${status}) saved in real time.`);
       } catch (err) {
         console.error('[FirebaseClient] Save matrix cell failed:', err);
+
       }
     }
 
@@ -1114,8 +1123,7 @@ class FirebaseClient {
 
       if (this._presenceHeartbeat) {
         clearInterval(this._presenceHeartbeat);
-        this._lastData = {};
-    this._presenceHeartbeat = null;
+        this._presenceHeartbeat = null;
       }
       this._presenceHeartbeat = setInterval(() => {
         if (!this.db || !this._activePresenceKey) return;
@@ -1138,8 +1146,7 @@ class FirebaseClient {
   async clearActiveAdmin(session = null) {
     if (this._presenceHeartbeat) {
       clearInterval(this._presenceHeartbeat);
-      this._lastData = {};
-    this._presenceHeartbeat = null;
+      this._presenceHeartbeat = null;
     }
     const cleanKey = String(
       (session && (session.username || session.name)) || this._activePresenceKey || ''

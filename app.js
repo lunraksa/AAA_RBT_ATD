@@ -6734,21 +6734,34 @@ class AttendanceApp {
 
       // 1. Get current active session & username
       const session = (window.storageManager && window.storageManager.getSession()) || {};
-      const username = session.username || 'lunraksa';
+      const username = session.username || session.name || 'lunraksa';
       const cleanUser = String(username).toLowerCase().replace(/[^a-z0-9]/g, '');
 
       // 2. Persist in sessionStorage, localStorage & Cloud Firestore/RTDB across all aliases
       session.photo = finalDataUrl;
+      session.username = cleanUser;
       if (window.storageManager) {
-        window.storageManager.saveSession(session);
+        try { window.storageManager.saveSession(session); } catch (e) { }
         try {
-          localStorage.setItem('custom_admin_avatar_' + cleanUser, finalDataUrl);
+          if (typeof window.storageManager.safeSetItem === 'function') {
+            window.storageManager.safeSetItem('custom_admin_avatar_' + cleanUser, finalDataUrl);
+          } else {
+            localStorage.setItem('custom_admin_avatar_' + cleanUser, finalDataUrl);
+          }
         } catch (e) { }
 
-        window.storageManager.saveAdminProfile({
-          ...session,
-          photo: finalDataUrl
-        });
+        try {
+          window.storageManager.saveAdminProfile({
+            ...session,
+            username: cleanUser,
+            photo: finalDataUrl
+          });
+        } catch (profileErr) {
+          console.warn('[Storage] saveAdminProfile notice:', profileErr);
+          if (window.firebaseClient && typeof window.firebaseClient.saveAdminAccount === 'function') {
+            window.firebaseClient.saveAdminAccount({ ...session, username: cleanUser, photo: finalDataUrl }, { isProfileUpdate: true });
+          }
+        }
       }
 
       // 6. Persist to backend server API (/api/profile)
@@ -6768,12 +6781,14 @@ class AttendanceApp {
           if (typeof window.firebaseClient.saveProfile === 'function') {
             window.firebaseClient.saveProfile({
               ...session,
+              username: cleanUser,
               photo: finalDataUrl
             });
           }
           if (typeof window.firebaseClient.setActiveAdmin === 'function') {
             window.firebaseClient.setActiveAdmin({
               ...session,
+              username: cleanUser,
               photo: finalDataUrl
             });
           }
@@ -6782,8 +6797,12 @@ class AttendanceApp {
         }
       }
 
+      if (this.currentTab === 'settings') {
+        this.renderSettingsTab();
+      }
+
       try { this.playSound('success'); } catch (err) { }
-      this.showToast('Profile Photo Saved', 'Circular photo adjusted and saved permanently to your profile.', 'success');
+      this.showToast('Profile Photo Saved', 'Circular photo adjusted and synced to Cloud Database for all admins.', 'success');
     } else if (this.adjusterTarget === 'student') {
       const snapPreview = document.getElementById('snapPreviewImg');
       if (snapPreview) {
@@ -6886,7 +6905,11 @@ class AttendanceApp {
       photo = await this.compressImageDataUrl(photo, 256, 0.8);
     }
 
+    const activeSess = window.storageManager.getSession() || {};
+    const resolvedUsername = String(activeSess.username || name || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
+
     const profileData = {
+      username: resolvedUsername,
       name,
       role,
       email,
@@ -6898,14 +6921,24 @@ class AttendanceApp {
       isAdmin: true
     };
 
-    const updatedSession = window.storageManager.saveAdminProfile(profileData);
-    window.storageManager.saveSystemPreferences({ soundEnabled });
+    let updatedSession = { ...activeSess, ...profileData };
+    try {
+      updatedSession = window.storageManager.saveAdminProfile(profileData) || updatedSession;
+    } catch (saveErr) {
+      console.warn('[Admin Profile] saveAdminProfile notice:', saveErr);
+      if (window.firebaseClient && typeof window.firebaseClient.saveAdminAccount === 'function') {
+        window.firebaseClient.saveAdminAccount(profileData, { isProfileUpdate: true });
+      }
+    }
+    try {
+      window.storageManager.saveSystemPreferences({ soundEnabled });
+    } catch (prefErr) { }
 
-    const cleanUser = String(updatedSession.username || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanUser = String(updatedSession.username || resolvedUsername || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (window.firebaseClient) {
       window.firebaseClient.saveProfile({ ...profileData, username: cleanUser });
       if (typeof window.firebaseClient.setActiveAdmin === 'function') {
-        window.firebaseClient.setActiveAdmin(updatedSession);
+        window.firebaseClient.setActiveAdmin({ ...updatedSession, username: cleanUser, photo });
       }
     }
     const mobNavAvatar = document.getElementById('mobileBottomProfileAvatar');
@@ -6923,6 +6956,9 @@ class AttendanceApp {
     }).catch(() => { });
 
     this.applySession(updatedSession);
+    if (this.currentTab === 'settings') {
+      this.renderSettingsTab();
+    }
 
     const modal = document.getElementById('adminProfileModal');
     if (modal) modal.classList.remove('active');
@@ -13031,11 +13067,18 @@ class AttendanceApp {
         ? window.storageManager.getAdminPresence()
         : {};
 
+      const isValidPic = (p) => (window.storageManager && typeof window.storageManager.isValidAdminPhoto === 'function')
+        ? window.storageManager.isValidAdminPhoto(p)
+        : (typeof p === 'string' && p.trim() && p !== '[object Object]' && !p.includes('favicon') && !p.includes('robot'));
+
       const enrichedAdmins = uniqueAdmins.map(a => {
         const isHeadRow = this.isHeadAdmin(a);
         const live = this.getAdminLivePresenceEntry(a, presenceMap);
+        const presencePhoto = (live.entry && isValidPic(live.entry.photo)) ? live.entry.photo : '';
+        const resolvedPhoto = isValidPic(a.photo) ? a.photo : (presencePhoto || a.photo || 'assets/favicon.svg');
         return {
           ...a,
+          photo: resolvedPhoto,
           isHeadRow,
           isOnline: live.isOnline,
           presence: live.entry,

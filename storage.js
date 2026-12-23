@@ -336,6 +336,49 @@ class StorageManager {
     this.initStorage();
   }
 
+  // Validate whether an admin photo URL/dataURI is a real custom/asset image (rejects placeholders & corrupted values)
+  isValidAdminPhoto(photo) {
+    if (!photo || typeof photo !== 'string') return false;
+    const t = photo.trim();
+    if (!t || t === '[object Object]' || t === 'null' || t === 'undefined') return false;
+    if (t.includes('favicon') || t.includes('default_robot_avatar') || t.includes('robot')) return false;
+    return true;
+  }
+
+  // Quota-safe localStorage write: automatically trims oversized student base64 photos from localStorage backup on QuotaExceededError
+  // (Full student photos always remain intact in this._studentsMemoryCache + Firebase RTDB/Firestore)
+  safeSetItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      try {
+        const rawStu = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+        if (rawStu && rawStu.length > 500000) {
+          const parsed = JSON.parse(rawStu);
+          if (Array.isArray(parsed)) {
+            const slim = parsed.map(s => {
+              const copy = { ...s };
+              if (typeof copy.photo === 'string' && copy.photo.startsWith('data:image')) {
+                copy.photo = 'assets/default_robot_avatar.svg';
+              }
+              if (Array.isArray(copy.descriptor) && copy.descriptor.length > 0) {
+                copy.descriptor = [];
+              }
+              return copy;
+            });
+            localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(slim));
+          }
+        }
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e2) {
+        console.warn(`[Storage] Quota notice saving ${key} (cloud sync unaffected):`, e2.message);
+        return false;
+      }
+    }
+  }
+
   // Academy Branches Management (Create & retrieve dynamic branches)
   getBranches() {
     try {
@@ -487,7 +530,7 @@ class StorageManager {
 
   saveAdminProfile(profileData) {
     const session = this.getSession() || {};
-    const cleanUser = String(session.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanUser = String(profileData.username || session.username || profileData.name || session.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanName = String(profileData.name || session.name || '').toLowerCase();
     const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
 
@@ -518,39 +561,43 @@ class StorageManager {
       defaultPhoto = 'assets/leab.jpg';
     }
 
-    let finalPhoto = profileData.photo || savedCustomAvatar || session.photo || defaultPhoto;
+    const incomingPhoto = this.isValidAdminPhoto(profileData.photo) ? profileData.photo : '';
+    const sessionPhoto = this.isValidAdminPhoto(session.photo) ? session.photo : '';
+    const cachedPhoto = this.isValidAdminPhoto(savedCustomAvatar) ? savedCustomAvatar : '';
+    let finalPhoto = incomingPhoto || cachedPhoto || sessionPhoto || (typeof profileData.photo === 'string' && profileData.photo !== '[object Object]' ? profileData.photo : '') || defaultPhoto;
     if (cleanUser === 'lunraksa' || cleanUser === 'raksa' || cleanName === 'lun raksa' || cleanName === 'lunraksa') {
       if (!finalPhoto || finalPhoto.includes('favicon') || finalPhoto.includes('robot') || finalPhoto.includes('sovannary') || finalPhoto.includes('monyneath')) {
         finalPhoto = 'assets/lun_raksa.jpg';
       }
     }
-    if (finalPhoto && !finalPhoto.includes('favicon') && !finalPhoto.includes('robot') && cleanUser) {
-      try {
-        localStorage.setItem('custom_admin_avatar_' + cleanUser, finalPhoto);
-      } catch (e) { }
+    if (this.isValidAdminPhoto(finalPhoto) && cleanUser) {
+      this.safeSetItem('custom_admin_avatar_' + cleanUser, finalPhoto);
     }
 
     const updatedSession = {
       ...session,
+      username: cleanUser || session.username || '',
       name: String(profileData.name || session.name || 'LUN RAKSA').toUpperCase(),
       role: profileData.role || session.role || 'Head Administrator',
       photo: finalPhoto,
-      email: profileData.email || session.email,
-      phone: profileData.phone || session.phone,
-      bio: profileData.bio || session.bio,
+      email: profileData.email !== undefined ? profileData.email : session.email,
+      phone: profileData.phone !== undefined ? profileData.phone : session.phone,
+      bio: profileData.bio !== undefined ? profileData.bio : session.bio,
       password: profileData.password || session.password,
       pin: profileData.pin || session.pin,
       isAdmin: profileData.isAdmin !== undefined ? profileData.isAdmin : true
     };
 
-    sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
     try {
-      localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
+      sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
     } catch (e) { }
+    this.safeSetItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
 
-    let settings = this.getSystemSettings();
-    settings.adminProfile = { ...profileData, photo: finalPhoto };
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    try {
+      let settings = this.getSystemSettings();
+      settings.adminProfile = { ...profileData, username: cleanUser || session.username || '', photo: finalPhoto };
+      this.safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    } catch (e) { }
 
     // Also update this admin in the persistent administrators directory (synced across all aliases & cloud DB)
     if (cleanUser) {
@@ -626,7 +673,7 @@ class StorageManager {
   saveSystemPreferences(prefs) {
     let settings = this.getSystemSettings();
     settings.preferences = { ...this.getSystemPreferences(), ...prefs };
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    this.safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     if (window.firebaseClient && typeof window.firebaseClient.saveAppState === 'function') {
       window.firebaseClient.saveAppState('system_settings', {
         preferences: settings.preferences,
@@ -711,19 +758,15 @@ class StorageManager {
   persistAdminsCache(adminsList) {
     if (!Array.isArray(adminsList)) return;
     this._adminsMemoryCache = adminsList;
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(adminsList));
-    } catch (e) {
-      // If localStorage is full because of large base64 photos, slim oversized photos for cache only
-      try {
-        const slim = adminsList.map(a => {
-          if (a && typeof a.photo === 'string' && a.photo.startsWith('data:image') && a.photo.length > 16000) {
-            return { ...a, photo: 'assets/favicon.svg' };
-          }
-          return a;
-        });
-        localStorage.setItem(STORAGE_KEYS.ADMINS, JSON.stringify(slim));
-      } catch (e2) { }
+    if (!this.safeSetItem(STORAGE_KEYS.ADMINS, JSON.stringify(adminsList))) {
+      // If localStorage is still tight because of large base64 photos, slim oversized photos for cache only
+      const slim = adminsList.map(a => {
+        if (a && typeof a.photo === 'string' && a.photo.startsWith('data:image') && a.photo.length > 16000) {
+          return { ...a, photo: 'assets/favicon.svg' };
+        }
+        return a;
+      });
+      this.safeSetItem(STORAGE_KEYS.ADMINS, JSON.stringify(slim));
     }
   }
 
@@ -771,8 +814,9 @@ class StorageManager {
             const defaultEntry = map.get(a.username) || {};
             const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
             const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
-            const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
-            let photo = hasCloudPhoto ? a.photo : (customPhoto || a.photo);
+            const hasCloudPhoto = this.isValidAdminPhoto(a.photo);
+            const validCustom = this.isValidAdminPhoto(customPhoto) ? customPhoto : '';
+            let photo = hasCloudPhoto ? a.photo : (validCustom || (typeof a.photo === 'string' && a.photo !== '[object Object]' ? a.photo : ''));
             if ((!photo || photo.includes('favicon') || photo.includes('robot')) && defaultEntry.photo) {
               photo = defaultEntry.photo;
             }
@@ -800,7 +844,8 @@ class StorageManager {
       const list = Array.from(map.values()).map(a => {
         const cleanU = String(a.username).toLowerCase().replace(/[^a-z0-9]/g, '');
         const customPhoto = cleanU ? localStorage.getItem('custom_admin_avatar_' + cleanU) : null;
-        const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
+        const hasCloudPhoto = this.isValidAdminPhoto(a.photo);
+        const validCustom = this.isValidAdminPhoto(customPhoto) ? customPhoto : '';
         const isHead = this.isHeadAdmin(a);
         return {
           ...a,
@@ -809,7 +854,7 @@ class StorageManager {
           isHeadAdmin: isHead,
           disabled: isHead ? false : !!a.disabled,
           deleted: isHead ? false : !!a.deleted,
-          photo: hasCloudPhoto ? a.photo : (customPhoto || a.photo || 'assets/favicon.svg')
+          photo: hasCloudPhoto ? a.photo : (validCustom || (typeof a.photo === 'string' && a.photo !== '[object Object]' ? a.photo : '') || 'assets/favicon.svg')
         };
       });
       return includeDeleted ? list : list.filter(a => !a.deleted);
@@ -856,6 +901,20 @@ class StorageManager {
           merged.isAdmin = a.isAdmin;
           merged.disabled = a.disabled;
           merged.password = a.password;
+          if (this.isValidAdminPhoto(a.photo)) {
+            merged.photo = a.photo;
+          }
+        } else if (!this.isValidAdminPhoto(merged.photo)) {
+          if (this.isValidAdminPhoto(a.photo)) merged.photo = a.photo;
+          else if (this.isValidAdminPhoto(existing.photo)) merged.photo = existing.photo;
+        }
+        // Prefer uploaded custom data-URI photo over bundled default asset if it's newer or equal
+        const aIsCustom = this.isValidAdminPhoto(a.photo) && a.photo.startsWith('data:image');
+        const exIsCustom = this.isValidAdminPhoto(existing.photo) && existing.photo.startsWith('data:image');
+        if (aIsCustom && (!exIsCustom || (a.updatedAt || 0) >= (existing.updatedAt || 0))) {
+          merged.photo = a.photo;
+        } else if (exIsCustom && !aIsCustom && (existing.updatedAt || 0) >= (a.updatedAt || 0)) {
+          merged.photo = existing.photo;
         }
         byPerson.set(personKey, merged);
       }
@@ -1494,7 +1553,7 @@ class StorageManager {
       // 5. Realtime Admin Logs Sync
       window.firebaseClient.onAdminLogsChange(adminLogs => {
         if (Array.isArray(adminLogs)) {
-          localStorage.setItem(STORAGE_KEYS.ADMIN_LOGS, JSON.stringify(adminLogs));
+          this.safeSetItem(STORAGE_KEYS.ADMIN_LOGS, JSON.stringify(adminLogs));
           if (window.app && typeof window.app.onRealtimeSync === 'function') {
             window.app.onRealtimeSync('adminLogs', adminLogs);
           }
@@ -1526,7 +1585,7 @@ class StorageManager {
           remoteAdmins.forEach(a => {
             if (a && a.username) {
               const defaultEntry = map.get(a.username) || {};
-              let photo = a.photo || defaultEntry.photo || '';
+              let photo = this.isValidAdminPhoto(a.photo) ? a.photo : (defaultEntry.photo || '');
               if (a.username === 'lunraksa' || a.username === 'raksa' || (a.name && a.name.trim().toUpperCase() === 'LUN RAKSA')) {
                 if (!photo || photo.includes('favicon') || photo.includes('robot') || photo.includes('sovannary') || photo.includes('monyneath')) {
                   photo = 'assets/lun_raksa.jpg';
@@ -1632,7 +1691,7 @@ class StorageManager {
         window.firebaseClient.onCoursesChange(remoteCourses => {
           if (remoteCourses && Array.isArray(remoteCourses.levels) && remoteCourses.levels.length > 0) {
             console.log(`[Storage] Remote courses received from cloud: ${remoteCourses.levels.length} levels.`);
-            localStorage.setItem(STORAGE_KEYS.COURSES, JSON.stringify(remoteCourses));
+            this.safeSetItem(STORAGE_KEYS.COURSES, JSON.stringify(remoteCourses));
             if (window.app && typeof window.app.onRealtimeSync === 'function') {
               window.app.onRealtimeSync('courses', remoteCourses);
             }
@@ -1812,14 +1871,11 @@ class StorageManager {
   }
 
   // Persist all students to unlimited in-memory cache + quota-safe localStorage
-  // (Automatically strips heavy Base64 photos ONLY from localStorage backup when > 5MB so ALL 128+ students always show!)
+  // (Automatically strips heavy Base64 photos ONLY from localStorage backup when > 1.8MB so localStorage NEVER fills the 5MB browser quota!)
   persistStudentsCache(students) {
     const list = Array.isArray(students) ? students.map(s => ({ ...s })) : [];
     this._studentsMemoryCache = list;
-    try {
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(list));
-      return true;
-    } catch (e) {
+    const writeSlim = () => {
       try {
         const slim = list.map(s => {
           const copy = { ...s };
@@ -1832,12 +1888,22 @@ class StorageManager {
           return copy;
         });
         localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(slim));
-        console.warn(`[Storage] Stored ${list.length} students in full RAM cache + lightweight localStorage fallback (avoided 5MB quota overflow).`);
         return true;
       } catch (e2) {
         console.warn('[Storage] Using in-memory students cache only:', e2.message);
         return false;
       }
+    };
+    try {
+      const fullStr = JSON.stringify(list);
+      // Keep at least ~3MB headroom in localStorage for admin profiles, avatars, logs, terms, and exams
+      if (fullStr.length > 1800000) {
+        return writeSlim();
+      }
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, fullStr);
+      return true;
+    } catch (e) {
+      return writeSlim();
     }
   }
 
