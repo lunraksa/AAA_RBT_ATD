@@ -17,8 +17,7 @@
   <!-- Modern Typography (English: Ruda | Khmer: Dangrek) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Dangrek&family=Ruda:wght@400;500;600;700;800;900&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Dangrek&family=Ruda:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
 
   <!-- Disable Browser & Proxy Caching for Live Instant Deployment Updates -->
@@ -27,7 +26,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261223_khmer_dangrek_ruda_weight">
+  <link rel="stylesheet" href="styles.css?v=20261223_full_khmer">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -321,10 +320,12 @@
       <!-- Sidebar & Mobile Drawer Language Switcher (English: Ruda | Khmer: Dangrek) -->
       <div class="sidebar-lang-footer" data-no-i18n="true">
         <div class="lang-seg-group" role="group" aria-label="Language switcher">
-          <button type="button" class="lang-seg-btn active" data-set-lang="en" onclick="window.i18n && window.i18n.setLang('en')">
+          <button type="button" class="lang-seg-btn active" data-set-lang="en"
+            onclick="window.i18n && window.i18n.setLang('en')">
             <span>EN</span>
           </button>
-          <button type="button" class="lang-seg-btn" data-set-lang="km" onclick="window.i18n && window.i18n.setLang('km')">
+          <button type="button" class="lang-seg-btn" data-set-lang="km"
+            onclick="window.i18n && window.i18n.setLang('km')">
             <span>ខ្មែរ</span>
           </button>
         </div>
@@ -357,10 +358,13 @@
 
           <!-- Desktop & Mobile Quick Language Switcher -->
           <button id="langSwitchBtn" type="button" class="lang-switch-btn" data-no-i18n="true"
-            onclick="window.i18n && window.i18n.toggleLang()"
-            title="ប្តូរទៅភាសាខ្មែរ (Dangrek)" aria-label="Switch Language">
-            <svg class="lang-switch-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            onclick="window.i18n && window.i18n.toggleLang()" title="ប្តូរទៅភាសាខ្មែរ (Dangrek)"
+            aria-label="Switch Language">
+            <svg class="lang-switch-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+              stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
             </svg>
             <span class="lang-switch-label">ខ្មែរ</span>
           </button>
@@ -1259,7 +1263,13 @@
         <div class="modal-header stm-header">
           <div class="stm-header-left">
             <span class="stm-header-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="20" y1="8" x2="20" y2="14" />
+                <line x1="23" y1="11" x2="17" y2="11" />
+              </svg>
             </span>
             <div>
               <h3 id="studentModalTitle" class="stm-title">Register New Student</h3>
@@ -1276,14 +1286,19 @@
             <!-- Card 1: Student Photo Upload & Preview -->
             <div class="stm-photo-card">
               <div class="stm-avatar-col">
-                <img id="snapPreviewImg" class="stm-avatar-preview"
-                  src="assets/default_robot_avatar.svg" onerror="this.src='assets/default_robot_avatar.svg'" alt="Student Avatar" />
+                <img id="snapPreviewImg" class="stm-avatar-preview" src="assets/default_robot_avatar.svg"
+                  onerror="this.src='assets/default_robot_avatar.svg'" alt="Student Avatar" />
               </div>
               <div id="studentPhotoInputsWrapper" class="stm-photo-controls">
                 <div class="stm-photo-title">Student Profile Photo</div>
                 <div class="stm-photo-btn-row">
                   <label for="avatarFileInput" class="stm-upload-btn">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
                     <span>Upload Image</span>
                   </label>
                   <input type="file" id="avatarFileInput" accept="image/*" class="stm-file-hidden" />
@@ -1292,7 +1307,8 @@
                     Adjust Photo
                   </button>
                 </div>
-                <input type="url" id="regPhotoUrl" class="stm-input stm-url-input" placeholder="Or paste image URL (https://...)" />
+                <input type="url" id="regPhotoUrl" class="stm-input stm-url-input"
+                  placeholder="Or paste image URL (https://...)" />
               </div>
             </div>
 
@@ -1344,8 +1360,10 @@
                 <div class="stm-field stm-study-time-field">
                   <label for="regDept">Schedule Day <span class="stm-req">*</span></label>
                   <div class="stm-day-pills" id="stmDayPills" role="radiogroup" aria-label="Schedule Day">
-                    <button type="button" class="stm-day-pill active" data-day="Saturday" onclick="app.setStudentScheduleDay('Saturday')">Saturday</button>
-                    <button type="button" class="stm-day-pill" data-day="Sunday" onclick="app.setStudentScheduleDay('Sunday')">Sunday</button>
+                    <button type="button" class="stm-day-pill active" data-day="Saturday"
+                      onclick="app.setStudentScheduleDay('Saturday')">Saturday</button>
+                    <button type="button" class="stm-day-pill" data-day="Sunday"
+                      onclick="app.setStudentScheduleDay('Sunday')">Sunday</button>
                   </div>
                   <select id="regDept" class="stm-sr-select" required onchange="app.onStudentDayChange(this.value)">
                     <option value="Saturday">Saturday</option>
@@ -1371,14 +1389,21 @@
                   </select>
 
                   <div id="stmStudyTimeWrap" class="stm-time-picker-wrap">
-                    <button type="button" id="stmStudyTimeTrigger" class="stm-time-trigger"
-                      aria-haspopup="listbox" aria-expanded="false"
-                      onclick="app.toggleStudentStudyTimePicker()">
+                    <button type="button" id="stmStudyTimeTrigger" class="stm-time-trigger" aria-haspopup="listbox"
+                      aria-expanded="false" onclick="app.toggleStudentStudyTimePicker()">
                       <span class="stm-time-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
                       </span>
                       <span id="stmStudyTimeLabel" class="stm-time-label">8:30AM - 10:00AM</span>
-                      <svg class="stm-time-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                      <svg class="stm-time-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                        stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
                     </button>
 
                     <div id="stmStudyTimeMenu" class="stm-time-menu" role="listbox">
@@ -1387,7 +1412,8 @@
                         <input type="text" id="stmNewStudyTimeInput" class="stm-time-add-input"
                           placeholder="Add time (e.g. 3:30PM - 5:00PM)"
                           onkeydown="if(event.key==='Enter'){event.preventDefault();app.addNewStudyTimeFromPicker();}" />
-                        <button type="button" class="stm-time-add-btn" onclick="app.addNewStudyTimeFromPicker()">+ Add</button>
+                        <button type="button" class="stm-time-add-btn" onclick="app.addNewStudyTimeFromPicker()">+
+                          Add</button>
                       </div>
                     </div>
                   </div>
@@ -1404,7 +1430,10 @@
               <button type="button" id="cancelModalBtn" class="btn btn-secondary stm-cancel-btn">Cancel</button>
               <button type="button" id="saveStudentSubmitBtn" class="btn btn-primary stm-save-btn"
                 onclick="app.handleSaveStudent()">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
                 <span>Save Student</span>
               </button>
             </div>
@@ -1486,19 +1515,30 @@
         <div class="rep-modal-header">
           <div class="rep-header-top">
             <div class="rep-brand-group">
-              <img src="assets/robot_badge.png" class="rep-header-logo" alt="Robotics Logo" onerror="this.src='assets/robot_logo.svg'" />
+              <img src="assets/robot_badge.png" class="rep-header-logo" alt="Robotics Logo"
+                onerror="this.src='assets/robot_logo.svg'" />
               <div>
                 <h3 class="rep-header-title">Executive Class Attendance Report</h3>
                 <p class="rep-header-sub">AAA Robotics Academy • Official Daily Session Summary &amp; PDF Export</p>
               </div>
             </div>
             <div class="rep-header-quick-actions">
-              <button type="button" id="headerDownloadReportPdfBtn" class="rep-top-pdf-btn" onclick="app.exportReportPDF()">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <button type="button" id="headerDownloadReportPdfBtn" class="rep-top-pdf-btn"
+                onclick="app.exportReportPDF()">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
                 <span>Download PDF</span>
               </button>
               <button type="button" id="closeReportModalBtn" class="rep-modal-close" aria-label="Close Report">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
           </div>
@@ -1536,18 +1576,32 @@
         <div class="rep-modal-footer">
           <div class="rep-footer-left">
             <button type="button" id="broadcastReportTelegramBtn" class="rep-tg-btn">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
               <span>Send Telegram</span>
             </button>
             <button type="button" class="rep-print-btn" onclick="app.printExecutiveReport()">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
               <span>Print</span>
             </button>
           </div>
           <div class="rep-footer-right">
             <button type="button" id="cancelReportModalBtn" class="btn btn-secondary rep-close-btn">Close</button>
             <button type="button" id="downloadReportPdfBtn" class="btn btn-primary rep-pdf-btn">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
               <span>Download PDF</span>
             </button>
           </div>
@@ -1708,7 +1762,8 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.75rem;">
               <div class="form-group">
                 <label for="termStartDateInput">Start Date *</label>
-                <input type="date" id="termStartDateInput" class="form-input" onchange="app.updateNewTermAutoEndDate()" required />
+                <input type="date" id="termStartDateInput" class="form-input" onchange="app.updateNewTermAutoEndDate()"
+                  required />
               </div>
               <div class="form-group">
                 <label for="termEndDateInput">End Date *</label>
@@ -1719,7 +1774,8 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.75rem;">
               <div class="form-group">
                 <label for="termTotalWeeksInput">Total Class Weeks *</label>
-                <input type="number" id="termTotalWeeksInput" class="form-input" value="11" min="1" max="52" oninput="app.updateNewTermAutoEndDate()" required />
+                <input type="number" id="termTotalWeeksInput" class="form-input" value="11" min="1" max="52"
+                  oninput="app.updateNewTermAutoEndDate()" required />
               </div>
               <div class="form-group">
                 <label for="termGraceMinsInput">Late Grace Period (Mins)</label>
@@ -2502,14 +2558,21 @@
         <div class="modal-header ssm-header">
           <div class="ssm-header-left">
             <span class="ssm-header-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <line x1="9" y1="7" x2="16" y2="7" />
+                <line x1="9" y1="11" x2="14" y2="11" />
+              </svg>
             </span>
             <div>
               <h3 id="studentSessionModalTitle" class="ssm-title">Record Student Session Progress</h3>
               <p class="ssm-subtitle">Student Learning Logbook • Performance &amp; Project Evaluation</p>
             </div>
           </div>
-          <button type="button" class="ssm-close-btn" onclick="app.closeStudentSessionModal()" aria-label="Close modal">✕</button>
+          <button type="button" class="ssm-close-btn" onclick="app.closeStudentSessionModal()"
+            aria-label="Close modal">✕</button>
         </div>
 
         <form id="studentSessionForm" onsubmit="app.handleSaveStudentSession(event)" class="ssm-form">
@@ -2560,16 +2623,20 @@
               <div class="ssm-field" style="margin-top:0.9rem;">
                 <label>Attendance Status <span class="ssm-req">*</span></label>
                 <div class="ssm-status-pills" id="ssmAttendancePills" role="radiogroup" aria-label="Attendance Status">
-                  <button type="button" class="ssm-status-pill active" data-status="present" onclick="app.setStudentLogAttendance('present')">
+                  <button type="button" class="ssm-status-pill active" data-status="present"
+                    onclick="app.setStudentLogAttendance('present')">
                     <span class="ssm-status-dot present"></span>Present
                   </button>
-                  <button type="button" class="ssm-status-pill" data-status="late" onclick="app.setStudentLogAttendance('late')">
+                  <button type="button" class="ssm-status-pill" data-status="late"
+                    onclick="app.setStudentLogAttendance('late')">
                     <span class="ssm-status-dot late"></span>Late
                   </button>
-                  <button type="button" class="ssm-status-pill" data-status="absent" onclick="app.setStudentLogAttendance('absent')">
+                  <button type="button" class="ssm-status-pill" data-status="absent"
+                    onclick="app.setStudentLogAttendance('absent')">
                     <span class="ssm-status-dot absent"></span>Absent
                   </button>
-                  <button type="button" class="ssm-status-pill" data-status="makeup" onclick="app.setStudentLogAttendance('makeup')">
+                  <button type="button" class="ssm-status-pill" data-status="makeup"
+                    onclick="app.setStudentLogAttendance('makeup')">
                     <span class="ssm-status-dot makeup"></span>Makeup
                   </button>
                 </div>
@@ -2622,9 +2689,13 @@
               Delete Session
             </button>
             <div class="ssm-footer-right">
-              <button type="button" class="btn btn-secondary ssm-cancel-btn" onclick="app.closeStudentSessionModal()">Cancel</button>
+              <button type="button" class="btn btn-secondary ssm-cancel-btn"
+                onclick="app.closeStudentSessionModal()">Cancel</button>
               <button type="submit" class="btn btn-primary ssm-save-btn">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
                 <span>Save Session Record</span>
               </button>
             </div>
@@ -2784,7 +2855,8 @@
             <p class="qa-modal-sub">Search, filter &amp; select students to move into this session list</p>
           </div>
           <button type="button" class="qa-modal-close"
-            onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');" aria-label="Close">✕</button>
+            onclick="document.getElementById('quickAddRollStudentModal').classList.remove('active');"
+            aria-label="Close">✕</button>
         </div>
         <form id="quickAddRollStudentForm" onsubmit="app.handleQuickAddRollStudent(event)">
           <input type="hidden" id="qaRollSessionKey" value="" />
@@ -2796,8 +2868,11 @@
                 <label for="qaStudentSearchInput" class="qa-section-label">Find &amp; Select Students</label>
                 <div class="qa-picker-top-actions">
                   <span id="qaStudentMatchCount" class="qa-match-count">0 students</span>
-                  <button type="button" id="qaSelectAllBtn" class="qa-batch-btn" onclick="app.selectAllVisibleQuickAddStudents()" title="Select all shown students">Select All</button>
-                  <button type="button" id="qaClearSelBtn" class="qa-batch-btn danger" style="display:none;" onclick="app.clearQuickAddSelectedStudents()" title="Clear selected students">Clear</button>
+                  <button type="button" id="qaSelectAllBtn" class="qa-batch-btn"
+                    onclick="app.selectAllVisibleQuickAddStudents()" title="Select all shown students">Select
+                    All</button>
+                  <button type="button" id="qaClearSelBtn" class="qa-batch-btn danger" style="display:none;"
+                    onclick="app.clearQuickAddSelectedStudents()" title="Clear selected students">Clear</button>
                 </div>
               </div>
 
@@ -2808,13 +2883,18 @@
 
               <!-- Search Input -->
               <div class="qa-search-wrap">
-                <svg class="qa-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg class="qa-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                  stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
                 <input type="text" id="qaStudentSearchInput" class="form-input qa-search-input"
-                  placeholder="Type student name, ID (e.g. STU-014), level, or study time..."
-                  autocomplete="off" oninput="app.renderQuickAddStudentList()"
+                  placeholder="Type student name, ID (e.g. STU-014), level, or study time..." autocomplete="off"
+                  oninput="app.renderQuickAddStudentList()"
                   onkeydown="if(event.key==='Enter'){event.preventDefault(); const first=document.querySelector('#qaStudentResultsList .qa-student-row'); if(first) first.click();}" />
                 <button type="button" id="qaSearchClearBtn" class="qa-search-clear" style="display:none;"
-                  onclick="const i=document.getElementById('qaStudentSearchInput'); if(i){i.value=''; i.focus();} app.renderQuickAddStudentList();" title="Clear search">✕</button>
+                  onclick="const i=document.getElementById('qaStudentSearchInput'); if(i){i.value=''; i.focus();} app.renderQuickAddStudentList();"
+                  title="Clear search">✕</button>
               </div>
 
               <!-- Quick Branch Filter Pills -->
@@ -2822,15 +2902,18 @@
 
               <!-- Smart Filter Bar: Level, Day & Hide Already in List -->
               <div class="qa-filter-toolbar">
-                <select id="qaLevelFilterSelect" class="qa-filter-select" aria-label="Filter by level" onchange="app.setQuickAddLevelFilter(this.value)">
+                <select id="qaLevelFilterSelect" class="qa-filter-select" aria-label="Filter by level"
+                  onchange="app.setQuickAddLevelFilter(this.value)">
                   <option value="all">All Levels</option>
                 </select>
-                <select id="qaDayFilterSelect" class="qa-filter-select" aria-label="Filter by current day" onchange="app.setQuickAddDayFilter(this.value)">
+                <select id="qaDayFilterSelect" class="qa-filter-select" aria-label="Filter by current day"
+                  onchange="app.setQuickAddDayFilter(this.value)">
                   <option value="all">All Days</option>
                   <option value="Saturday">Saturday</option>
                   <option value="Sunday">Sunday</option>
                 </select>
-                <button type="button" id="qaHideHereBtn" class="qa-toggle-pill active" onclick="app.toggleQuickAddHideHere()" title="Hide students already in this session list">
+                <button type="button" id="qaHideHereBtn" class="qa-toggle-pill active"
+                  onclick="app.toggleQuickAddHideHere()" title="Hide students already in this session list">
                   <span class="qa-toggle-dot"></span>
                   <span>Hide already in list</span>
                 </button>
@@ -2840,7 +2923,8 @@
               <div id="qaSelectedStudentsChips" class="qa-selected-chips" style="display:none;"></div>
 
               <!-- Scrollable Matching Students List -->
-              <div id="qaStudentResultsList" class="qa-student-results" role="listbox" aria-label="Matching students"></div>
+              <div id="qaStudentResultsList" class="qa-student-results" role="listbox" aria-label="Matching students">
+              </div>
             </div>
           </div>
           <div class="modal-footer qa-modal-footer">
@@ -2861,7 +2945,12 @@
         <div class="rs-del-modal-header">
           <div class="rs-del-head-left">
             <div class="rs-del-head-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="23" y1="11" x2="17" y2="11" />
+              </svg>
             </div>
             <div>
               <h3 class="rs-del-modal-title">Remove Student from List</h3>
@@ -2870,7 +2959,11 @@
           </div>
           <button type="button" class="rs-del-modal-close"
             onclick="document.getElementById('removeRollStudentModal').classList.remove('active');" aria-label="Close">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
         <div class="modal-body rs-del-modal-body">
@@ -2883,22 +2976,37 @@
           <div class="rs-del-actions-stack">
             <button type="button" class="rs-del-option-btn unassign" onclick="app.confirmRemoveStudentFromRollList()">
               <span class="rs-del-opt-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 14L4 9l5-5" />
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+                </svg>
               </span>
               <span class="rs-del-opt-text">
                 <span class="rs-del-opt-title-row">
                   <strong>Remove from This List Only</strong>
                   <span class="rs-del-opt-tag safe">Recommended</span>
                 </span>
-                <small>Unassigns from this session slot only. Student profile &amp; history stay saved in Student Management.</small>
+                <small>Unassigns from this session slot only. Student profile &amp; history stay saved in Student
+                  Management.</small>
               </span>
               <span class="rs-del-opt-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </span>
             </button>
             <button type="button" class="rs-del-option-btn danger" onclick="app.confirmDeleteStudentFromRollList()">
               <span class="rs-del-opt-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
               </span>
               <span class="rs-del-opt-text">
                 <span class="rs-del-opt-title-row">
@@ -2908,7 +3016,10 @@
                 <small>Removes student across all devices. Can still be restored later from the Trash Bin.</small>
               </span>
               <span class="rs-del-opt-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </span>
             </button>
           </div>
@@ -2936,12 +3047,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261223_khmer_dangrek_ruda_weight"></script>
+  <script src="firebase-client.js?v=20261223_full_khmer"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261223_khmer_dangrek_ruda_weight"></script>
-  <script src="app.js?v=20261223_khmer_dangrek_ruda_weight"></script>
-  <script src="i18n.js?v=20261223_khmer_dangrek_ruda_weight"></script>
+  <script src="storage.js?v=20261223_full_khmer"></script>
+  <script src="app.js?v=20261223_full_khmer"></script>
+  <script src="i18n.js?v=20261223_full_khmer"></script>
 </body>
 
 </html>
