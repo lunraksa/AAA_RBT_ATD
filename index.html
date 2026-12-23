@@ -14,11 +14,11 @@
   <link rel="icon" type="image/png" href="assets/robot_badge.png">
   <link rel="apple-touch-icon" href="assets/robot_badge.png">
 
-  <!-- Modern Typography -->
+  <!-- Modern Typography (English: Ruda | Khmer: Dangrek) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Dangrek&family=Ruda:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet">
 
   <!-- Disable Browser & Proxy Caching for Live Instant Deployment Updates -->
@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261223_restore_prev_layout">
+  <link rel="stylesheet" href="styles.css?v=20261223_khmer_ruda_dangrek">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -317,6 +317,18 @@
           <span class="nav-item-text">Settings</span>
         </button>
       </nav>
+
+      <!-- Sidebar & Mobile Drawer Language Switcher (English: Ruda | Khmer: Dangrek) -->
+      <div class="sidebar-lang-footer" data-no-i18n="true">
+        <div class="lang-seg-group" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-seg-btn active" data-set-lang="en" onclick="window.i18n && window.i18n.setLang('en')">
+            <span>EN</span>
+          </button>
+          <button type="button" class="lang-seg-btn" data-set-lang="km" onclick="window.i18n && window.i18n.setLang('km')">
+            <span>ខ្មែរ</span>
+          </button>
+        </div>
+      </div>
     </aside>
 
     <!-- RIGHT MAIN CONTENT WRAPPER -->
@@ -342,6 +354,16 @@
         </div>
 
         <div class="top-navbar-right">
+
+          <!-- Desktop & Mobile Quick Language Switcher -->
+          <button id="langSwitchBtn" type="button" class="lang-switch-btn" data-no-i18n="true"
+            onclick="window.i18n && window.i18n.toggleLang()"
+            title="ប្តូរទៅភាសាខ្មែរ (Dangrek)" aria-label="Switch Language">
+            <svg class="lang-switch-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <span class="lang-switch-label">ខ្មែរ</span>
+          </button>
 
           <button id="openTelegramModalBtn" class="btn btn-secondary top-nav-btn" style="display:none !important;"
             title="Telegram Alert Settings (Moved to Settings)">
@@ -2914,11 +2936,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261223_restore_prev_layout"></script>
+  <script src="firebase-client.js?v=20261223_khmer_ruda_dangrek"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261223_restore_prev_layout"></script>
-  <script src="app.js?v=20261223_restore_prev_layout"></script>
+  <script src="storage.js?v=20261223_khmer_ruda_dangrek"></script>
+  <script src="app.js?v=20261223_khmer_ruda_dangrek"></script>
+  <script src="i18n.js?v=20261223_khmer_ruda_dangrek"></script>
 </body>
 
 </html>
