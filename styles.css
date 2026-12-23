@@ -16593,12 +16593,15 @@ html[lang="en"] h6 {
 }
 
 html[lang="km"] {
-  --font-main: 'Dangrek', 'Ruda', sans-serif;
-  --font-display: 'Dangrek', 'Ruda', sans-serif;
+  --font-main: 'Ruda', 'Dangrek', sans-serif;
+  --font-display: 'Ruda', 'Dangrek', sans-serif;
 }
 
+/* Ruda has Latin-only glyphs, so putting Ruda first renders all English words/numbers in Ruda
+   and automatically renders all Khmer script in Dangrek with zero faux-bold! */
 html[lang="km"],
 html[lang="km"] body,
+html[lang="km"] body *,
 html[lang="km"] button,
 html[lang="km"] input,
 html[lang="km"] select,
@@ -16609,10 +16612,16 @@ html[lang="km"] h3,
 html[lang="km"] h4,
 html[lang="km"] h5,
 html[lang="km"] h6,
+html[lang="km"] strong,
+html[lang="km"] b,
+html[lang="km"] th,
 html[lang="km"] .pro-stat-value,
 html[lang="km"] .dd-kpi-val,
 html[lang="km"] .rep-header-title {
-  font-family: 'Dangrek', 'Ruda', sans-serif !important;
+  font-family: 'Ruda', 'Dangrek', sans-serif !important;
+  font-weight: 400 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
   letter-spacing: 0 !important;
 }
 
@@ -16622,7 +16631,8 @@ html[lang="km"] body {
 
 html[lang="km"] code,
 html[lang="km"] pre {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-family: 'Ruda', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 400 !important;
 }
 
 /* Top Navbar Language Switcher Pill (Desktop & Mobile) */
