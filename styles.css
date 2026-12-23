@@ -16738,6 +16738,12 @@ html[lang="km"] pre {
   }
 }
 
+/* Hide Top Navbar "1 Online" Pill on Desktop & Mobile */
+#headAdminOnlinePill,
+.ha-nav-online-pill {
+  display: none !important;
+}
+
 /* Respect Reduced Motion & Keep A4 Printing Instant */
 @media (prefers-reduced-motion: reduce), print {
   *,
