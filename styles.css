@@ -16573,6 +16573,222 @@ body {
   animation: notifDotPop 2.6s ease-in-out infinite;
 }
 
+/* ==========================================================================
+   UNIVERSAL FLUID RESPONSIVE LAYOUT ENGINE (ULTRAWIDE -> LAPTOP -> TABLET -> PHONE)
+   Strictly responsive sizing, centering & breakpoints only (colors/design untouched)
+   ========================================================================== */
+
+/* 1. Centered, Symmetrically Balanced Main Container on Desktop & Ultrawide */
+.main-content {
+  max-width: 1360px !important;
+  width: 100%;
+  margin: 0 auto !important;
+  padding: clamp(0.9rem, 1.8vw, 1.5rem) clamp(0.85rem, 2.2vw, 2rem) 2rem !important;
+  box-sizing: border-box;
+}
+
+.top-navbar {
+  padding-left: clamp(0.85rem, 2.2vw, 2rem) !important;
+  padding-right: clamp(0.85rem, 2.2vw, 2rem) !important;
+  gap: 0.75rem;
+}
+
+.pro-card,
+.dd-panel-card,
+.dd-kpi-card,
+.tc-panel {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Fluid Check-In Fast ID Input Row (prevents clipped Branch/Status selects on laptops & tablets) */
+.id-checkin-box > div:nth-child(2) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 0.65rem !important;
+}
+
+#checkinIdInput {
+  flex: 2 1 220px !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+#checkinBranchSelect {
+  flex: 1 1 190px !important;
+  width: auto !important;
+  min-width: 170px !important;
+  max-width: 100% !important;
+}
+
+#checkinStatusSelect {
+  flex: 1 1 150px !important;
+  width: auto !important;
+  min-width: 138px !important;
+  max-width: 100% !important;
+}
+
+#checkinSubmitBtn {
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+}
+
+/* Auto-Adaptive Card Grids (zero blowout on narrow containers) */
+.pro-stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.quick-student-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr)) !important;
+}
+
+.student-sessions-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)) !important;
+}
+
+.student-log-stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)) !important;
+}
+
+/* Responsive Toolbar & Card Header Wrapping */
+.pro-card-header {
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.pro-card-header > div {
+  min-width: 0;
+}
+
+/* 2. Medium Laptop / 13-inch Screens (1101px – 1360px) */
+@media (max-width: 1360px) and (min-width: 1101px) {
+  .sidebar {
+    width: 222px !important;
+    min-width: 222px !important;
+    max-width: 222px !important;
+  }
+
+  #checkin-pane .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 325px !important;
+    gap: 1.15rem !important;
+  }
+}
+
+/* 3. Small Laptop & Landscape Tablet (<= 1180px) */
+@media (max-width: 1180px) {
+  .pro-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.9rem !important;
+  }
+
+  .dd-dash-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* 4. Tablet & Split-Screen Desktop (<= 1100px) */
+@media (max-width: 1100px) {
+  #checkin-pane .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1.1rem !important;
+  }
+
+  #checkin-pane .dashboard-grid > div:last-child {
+    position: static !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+}
+
+/* 5. Portrait Tablet & Half-Screen Windows (<= 960px): Slide-Over Drawer for Full Content Width */
+@media (max-width: 960px) {
+  .app-container {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    margin: 0 !important;
+    width: 268px !important;
+    min-width: 268px !important;
+    max-width: 82vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 22px 22px 0 !important;
+    z-index: 1400 !important;
+    transform: translateX(-100%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto !important;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0) !important;
+    box-shadow: 12px 0 36px rgba(15, 23, 42, 0.22) !important;
+  }
+
+  .mobile-menu-btn,
+  .mobile-sidebar-close {
+    display: flex !important;
+  }
+
+  .main-wrapper {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .top-navbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 90 !important;
+  }
+}
+
+/* 6. Compact Tablet & Mobile Phones (<= 640px) */
+@media (max-width: 640px) {
+  .quick-student-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(152px, 100%), 1fr)) !important;
+    gap: 0.6rem !important;
+  }
+
+  #checkinIdInput,
+  #checkinBranchSelect,
+  #checkinStatusSelect,
+  #checkinSubmitBtn {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+  }
+
+  .dd-kpi-grid-2x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+
+  .dd-branch-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .modal-card {
+    width: 94vw !important;
+    max-width: 94vw !important;
+  }
+}
+
+/* 7. Extra-Narrow Phones (<= 390px) */
+@media (max-width: 390px) {
+  .dd-kpi-grid-2x2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .quick-student-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 /* Respect Reduced Motion & Keep A4 Printing Instant */
 @media (prefers-reduced-motion: reduce), print {
   *,
