@@ -216,6 +216,14 @@ app.get('/html2pdf.bundle.min.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
   res.sendFile(path.join(__dirname, 'html2pdf.bundle.min.js'));
 });
+app.get('/i18n.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.sendFile(path.join(__dirname, 'i18n.js'));
+});
+app.get('/manifest.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.sendFile(path.join(__dirname, 'manifest.json'));
+});
 
 // Explicit handler for safe public assets folder ONLY
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'deny' }));
