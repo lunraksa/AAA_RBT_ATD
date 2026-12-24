@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#eff1f7",
-  "theme_color": "#4b5efa",
+  "theme_color": "#d2302c",
   "icons": [
     {
       "src": "assets/robot_badge.png",

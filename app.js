@@ -289,9 +289,9 @@ class AttendanceApp {
         .nav-tab-btn { color: #64748b !important; border-radius: 14px !important; font-weight: 600 !important; }
         .nav-tab-btn:hover { background: #f3f5fc !important; color: #0f172a !important; }
         .nav-tab-btn.active {
-          background: linear-gradient(135deg, #4b5efa 0%, #3446ea 100%) !important;
+          background: linear-gradient(135deg, #e0413d 0%, #d2302c 100%) !important;
           color: #ffffff !important;
-          box-shadow: 0 8px 20px rgba(67,85,249,0.28) !important;
+          box-shadow: 0 8px 20px rgba(210, 48, 44,0.28) !important;
         }
         .top-navbar {
           background: rgba(239,241,247,0.88) !important;
@@ -306,10 +306,10 @@ class AttendanceApp {
         }
         .pro-stat-card::before, .pro-stat-footer-bar { display: none !important; }
         .pro-stat-card.blue {
-          background: linear-gradient(135deg, #4b5efa 0%, #3142e6 100%) !important;
+          background: linear-gradient(135deg, #e0413d 0%, #b82522 100%) !important;
           border-color: transparent !important;
           color: #ffffff !important;
-          box-shadow: 0 14px 32px rgba(67,85,249,0.28) !important;
+          box-shadow: 0 14px 32px rgba(210, 48, 44,0.28) !important;
         }
         .pro-stat-card.blue .pro-stat-title { color: rgba(255,255,255,0.85) !important; }
         .pro-stat-card.blue .pro-stat-value { color: #ffffff !important; }
@@ -345,13 +345,13 @@ class AttendanceApp {
         }
         .sidebar-section-label:first-child { padding-top: 0.1rem; }
         .nav-tab-btn .nav-icon-svg { width: 18px; height: 18px; flex-shrink: 0; color: #94a3b8; transition: color 0.18s ease; }
-        .nav-tab-btn:hover .nav-icon-svg { color: #4355f9 !important; }
+        .nav-tab-btn:hover .nav-icon-svg { color: #d2302c !important; }
         .nav-tab-btn.active .nav-icon-svg { color: #ffffff !important; }
         .sidebar-pro-card { display: none !important; }
         .top-nav-btn, #logoutTopBtn { border-radius: 999px !important; box-shadow: 0 4px 14px rgba(15,23,42,0.05) !important; }
         #openTelegramModalBtn { display: none !important; }
         #logoutTopBtn { background: #ffffff !important; border: 1px solid rgba(226,232,240,0.9) !important; color: #334155 !important; }
-        #openReportModalBtn { background: linear-gradient(135deg, #4b5efa, #3446ea) !important; border: none !important; color: #ffffff !important; box-shadow: 0 6px 16px rgba(67,85,249,0.25) !important; }
+        #openReportModalBtn { background: linear-gradient(135deg, #e0413d, #d2302c) !important; border: none !important; color: #ffffff !important; box-shadow: 0 6px 16px rgba(210, 48, 44,0.25) !important; }
         @media (min-width: 769px) {
           .user-profile-top { background: #ffffff !important; border: 1px solid rgba(226,232,240,0.9) !important; border-radius: 999px !important; padding: 0.3rem 0.9rem 0.3rem 0.35rem !important; box-shadow: 0 4px 14px rgba(15,23,42,0.05) !important; }
         }
@@ -360,14 +360,14 @@ class AttendanceApp {
         .dd-kpi-grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
         .dd-kpi-card { background: #ffffff; border: 1px solid rgba(226,232,240,0.75); border-radius: 22px; padding: 1.35rem 1.4rem; box-shadow: 0 8px 24px rgba(15,23,42,0.04); display: flex; flex-direction: column; gap: 0.9rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .dd-kpi-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15,23,42,0.08); }
-        .dd-kpi-card.featured { background: linear-gradient(135deg, #4b5efa 0%, #3142e6 100%); border-color: transparent; color: #ffffff; box-shadow: 0 16px 34px rgba(67,85,249,0.3); }
+        .dd-kpi-card.featured { background: linear-gradient(135deg, #e0413d 0%, #b82522 100%); border-color: transparent; color: #ffffff; box-shadow: 0 16px 34px rgba(210, 48, 44,0.3); }
         .dd-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
         .dd-kpi-icon { width: 42px; height: 42px; border-radius: 13px; background: #f3f5fa; color: #334155; display: flex; align-items: center; justify-content: center; }
-        .dd-kpi-card.featured .dd-kpi-icon { background: #ffffff; color: #4355f9; }
+        .dd-kpi-card.featured .dd-kpi-icon { background: #ffffff; color: #d2302c; }
         .dd-pill { font-size: 0.72rem; font-weight: 800; padding: 0.22rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
         .dd-pill.green { background: #86efac; color: #065f46; }
         .dd-pill.red { background: #f87171; color: #ffffff; }
-        .dd-pill.blue { background: #dbeafe; color: #1d4ed8; }
+        .dd-pill.blue { background: #fee2e2; color: #b82522; }
         .dd-kpi-label { font-size: 0.85rem; font-weight: 600; color: #64748b; margin-bottom: 0.2rem; }
         .dd-kpi-card.featured .dd-kpi-label { color: rgba(255,255,255,0.82); }
         .dd-kpi-num-row { display: flex; align-items: baseline; gap: 0.65rem; flex-wrap: wrap; }
@@ -413,7 +413,7 @@ class AttendanceApp {
         .toast-icon.success { background: #dcfce7; color: #15803d; }
         .toast-icon.warning { background: #fef3c7; color: #d97706; }
         .toast-icon.error { background: #fee2e2; color: #dc2626; }
-        .toast-icon.info { background: #e0e7ff; color: #4355f9; }
+        .toast-icon.info { background: #fee2e2; color: #d2302c; }
         .toast-body { min-width: 0; flex: 1; }
         .toast-body h5 { margin: 0 0 0.08rem 0 !important; font-size: 0.78rem !important; font-weight: 700 !important; color: #0f172a !important; line-height: 1.25 !important; }
         .toast-body p { margin: 0 !important; font-size: 0.71rem !important; font-weight: 500 !important; color: #64748b !important; line-height: 1.32 !important; }
@@ -3319,11 +3319,11 @@ class AttendanceApp {
         .rs-otn-title { font-weight: 700; color: #92400e; white-space: nowrap; }
         .rs-otn-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
         .rs-otn-item { white-space: nowrap; border: none; background: transparent; padding: 0; font-size: 7.2pt; color: #78350f; }
-        .rs-remark-notes-box { margin-top: 3px; padding: 3px 7px; border: 0.6pt solid #bfdbfe; background: #eff6ff !important; border-radius: 3px; font-size: 7.2pt; color: #1e3a8a; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-        .rs-rmn-title { font-weight: 700; color: #1d4ed8; white-space: nowrap; }
+        .rs-remark-notes-box { margin-top: 3px; padding: 3px 7px; border: 0.6pt solid #fecaca; background: #fef2f2 !important; border-radius: 3px; font-size: 7.2pt; color: #7f1d1d; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+        .rs-rmn-title { font-weight: 700; color: #b82522; white-space: nowrap; }
         .rs-rmn-list { display: flex; flex-wrap: wrap; gap: 3px 10px; }
         .rs-rmn-pill { white-space: nowrap; }
-        .rs-rmn-edit-btn { border: none; background: transparent; padding: 0; font-size: 7.2pt; color: #1e3a8a; }
+        .rs-rmn-edit-btn { border: none; background: transparent; padding: 0; font-size: 7.2pt; color: #7f1d1d; }
         .rs-check { font-size: 14pt; font-weight: 800; color: #166534; line-height: 1; }
         .rs-mark-late { font-size: 9pt; color: #b45309; font-weight: 800; }
         .rs-mark-makeup { font-size: 9pt; color: #1d4ed8; font-weight: 800; }
@@ -4034,7 +4034,7 @@ class AttendanceApp {
     tbody.innerHTML = students.map(s => {
       const cls = s.class || 'AI';
       const clsBadgeClass = cls === 'AI' ? 'background:#dcfce7; color:#15803d;' :
-        cls === '3D' ? 'background:#e0f2fe; color:#0369a1;' :
+        cls === '3D' ? 'background:#fef2f2; color:#0369a1;' :
           cls === 'HTML' ? 'background:#f3e8ff; color:#7e22ce;' :
             cls === 'Python' ? 'background:#fef3c7; color:#b45309;' :
               cls === 'Level 1' ? 'background:#e0e7ff; color:#4338ca;' :
@@ -4080,7 +4080,7 @@ class AttendanceApp {
           <td>
             ${this.isAdmin ? `
               <div style="display:flex; gap:0.4rem; align-items:center;">
-                <button class="btn btn-secondary" style="padding:0.35rem 0.6rem; font-size:0.75rem; background:#eff6ff; color:#1e40af; border-color:#bfdbfe;" onclick="app.openStudentLogbook('${s.id}')" title="View & Edit 1-on-1 Student Logbook">
+                <button class="btn btn-secondary" style="padding:0.35rem 0.6rem; font-size:0.75rem; background:#fef2f2; color:#991b1b; border-color:#fecaca;" onclick="app.openStudentLogbook('${s.id}')" title="View & Edit 1-on-1 Student Logbook">
                   Logbook
                 </button>
                 <button class="btn btn-primary" style="padding:0.35rem 0.65rem; font-size:0.75rem;" onclick="app.editStudentProfile('${s.id}')">
@@ -4092,7 +4092,7 @@ class AttendanceApp {
               </div>
             ` : `
               <div style="display:flex; gap:0.4rem; align-items:center;">
-                <button class="btn btn-secondary" style="padding:0.35rem 0.6rem; font-size:0.75rem; background:#eff6ff; color:#1e40af; border-color:#bfdbfe;" onclick="app.openStudentLogbook('${s.id}')" title="View 1-on-1 Student Logbook">
+                <button class="btn btn-secondary" style="padding:0.35rem 0.6rem; font-size:0.75rem; background:#fef2f2; color:#991b1b; border-color:#fecaca;" onclick="app.openStudentLogbook('${s.id}')" title="View 1-on-1 Student Logbook">
                   Logbook
                 </button>
                 <button class="btn btn-secondary" style="padding:0.35rem 0.65rem; font-size:0.75rem; display:flex; align-items:center; gap:0.25rem;" onclick="app.viewStudentProfileReadOnly('${s.id}')">
@@ -5711,8 +5711,8 @@ class AttendanceApp {
         ADMIN_CREATED: { bg: '#f3e8ff', text: '#7e22ce', label: 'Admin Created' },
         STUDENT_DELETED: { bg: '#fee2e2', text: '#b91c1c', label: 'Student Deleted' },
         STUDENT_RESTORED: { bg: '#fef3c7', text: '#b45309', label: 'Student Restored' },
-        STUDENT_REGISTERED: { bg: '#dbeafe', text: '#1d4ed8', label: 'Student Added' },
-        PROFILE_UPDATED: { bg: '#e0e7ff', text: '#4338ca', label: 'Profile Updated' }
+        STUDENT_REGISTERED: { bg: '#fee2e2', text: '#b82522', label: 'Student Added' },
+        PROFILE_UPDATED: { bg: '#fee2e2', text: '#b82522', label: 'Profile Updated' }
       };
 
       const actConfig = actionColors[l.action] || { bg: '#f1f5f9', text: '#334155', label: l.action || 'Admin Action' };
@@ -7963,7 +7963,7 @@ class AttendanceApp {
       svgBarsHTML += `
         <g>
           <rect x="${baseX}" y="${yExp}" width="18" height="${expH}" rx="9" fill="#DDE1EE" />
-          <rect x="${baseX + 22}" y="${yAtt}" width="18" height="${attH}" rx="9" fill="${isPeak ? 'url(#ddBlueActive)' : '#4355F9'}" opacity="${isPeak ? '1' : '0.88'}" />
+          <rect x="${baseX + 22}" y="${yAtt}" width="18" height="${attH}" rx="9" fill="${isPeak ? 'url(#ddBlueActive)' : '#d2302c'}" opacity="${isPeak ? '1' : '0.88'}" />
           <text x="${baseX + 20}" y="188" text-anchor="middle" font-size="11" font-weight="600" fill="#94a3b8" font-family="'Inter', sans-serif">${d.dayLabel}</text>
         </g>
       `;
@@ -7986,7 +7986,7 @@ class AttendanceApp {
               <span style="width:9px; height:9px; border-radius:50%; background:#DDE1EE;"></span> Enrolled
             </span>
             <span style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.74rem; font-weight:600; color:#64748b;">
-              <span style="width:9px; height:9px; border-radius:50%; background:#4355F9;"></span> Checked-In
+              <span style="width:9px; height:9px; border-radius:50%; background:#d2302c;"></span> Checked-In
             </span>
             <span class="an-checkins-pill" style="background:#11131b; color:#ffffff; padding:0.3rem 0.75rem; border-radius:999px; font-size:0.72rem; font-weight:700;">
               ${weekLogsTotal} Check-ins
@@ -7997,8 +7997,8 @@ class AttendanceApp {
           <svg viewBox="0 0 ${svgWidth} ${svgHeight}" style="width:100%; height:auto; max-height:230px;">
             <defs>
               <linearGradient id="ddBlueActive" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#5B6CFF" />
-                <stop offset="100%" stop-color="#3142E6" />
+                <stop offset="0%" stop-color="#e0413d" />
+                <stop offset="100%" stop-color="#b82522" />
               </linearGradient>
             </defs>
             <line x1="36" y1="40" x2="${svgWidth - 12}" y2="40" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4" />
@@ -8025,7 +8025,7 @@ class AttendanceApp {
       .sort((a, b) => b.count - a.count);
     const displayCats = (activeCats.length > 0 ? activeCats : (levelSummary.categories || [])).slice(0, 5);
 
-    const ringColors = ['#4355F9', '#7B8BFF', '#EF4444'];
+    const ringColors = ['#D2302C', '#F87171', '#1E293B'];
     const ringRadii = [54, 42, 30];
     const radialRingsSvg = ringRadii.map((rad, idx) => {
       const circ = 2 * Math.PI * rad;
@@ -8039,7 +8039,7 @@ class AttendanceApp {
     }).join('');
 
     const statRowsHtml = displayCats.map((cat, idx) => {
-      const theme = this.getLevelBadgeTheme ? this.getLevelBadgeTheme(cat.label) : { bg: '#eef2ff', color: '#4355f9' };
+      const theme = this.getLevelBadgeTheme ? this.getLevelBadgeTheme(cat.label) : { bg: '#fef2f2', color: '#d2302c' };
       const pillClass = idx === 2 ? 'red' : 'green';
       return `
         <div class="dd-stat-row">
@@ -8101,7 +8101,7 @@ class AttendanceApp {
     const maxBranch = Math.max(1, ...branchEntries.map(b => b.count));
     const top4 = branchEntries.slice(0, 4);
 
-    const bubbleColors = ['#4355F9', '#6B7CFF', '#8E9BFF', '#A8B3FF'];
+    const bubbleColors = ['#d2302c', '#e0524e', '#ed7b78', '#f6a5a3'];
     const branchRowsHtml = branchEntries.slice(0, 5).map((b, i) => {
       const pct = Math.round((b.count / maxBranch) * 100);
       return `
@@ -8137,16 +8137,16 @@ class AttendanceApp {
 
         <div class="dd-branch-grid">
           <svg class="an-branch-bubbles-svg" width="152" height="136" viewBox="0 0 152 136" style="margin:0 auto;">
-            <circle cx="96" cy="54" r="42" fill="#4355F9" opacity="0.92" />
+            <circle cx="96" cy="54" r="42" fill="#d2302c" opacity="0.92" />
             <text x="96" y="59" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="'Outfit', sans-serif">${top4[0] ? top4[0].count : 0}</text>
 
-            <circle cx="48" cy="86" r="32" fill="#6B7CFF" opacity="0.9" />
+            <circle cx="48" cy="86" r="32" fill="#e0524e" opacity="0.9" />
             <text x="48" y="91" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800" font-family="'Outfit', sans-serif">${top4[1] ? top4[1].count : 0}</text>
 
-            <circle cx="46" cy="36" r="22" fill="#9AA6FF" opacity="0.88" />
+            <circle cx="46" cy="36" r="22" fill="#f6a5a3" opacity="0.88" />
             <text x="46" y="40" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="'Outfit', sans-serif">${top4[2] ? top4[2].count : 0}</text>
 
-            <circle cx="98" cy="108" r="20" fill="#7C8BFF" opacity="0.88" />
+            <circle cx="98" cy="108" r="20" fill="#f06864" opacity="0.88" />
             <text x="98" y="112" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="'Outfit', sans-serif">${top4[3] ? top4[3].count : 0}</text>
           </svg>
 
@@ -8999,11 +8999,11 @@ class AttendanceApp {
       return `
         <tr style="background:${rowBg}; border-bottom:1px solid #e2e8f0; page-break-inside:avoid; break-inside:avoid;">
           <td style="padding:7px 5px; font-weight:700; color:#64748b; text-align:center; font-size:10.5px;">${idx + 1}</td>
-          <td style="padding:7px 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#3446ea; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
+          <td style="padding:7px 6px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-weight:700; color:#d2302c; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.id)}</td>
           <td style="padding:7px 7px; font-weight:700; color:#0f172a; font-size:10.5px; line-height:1.3; word-break:break-word;">${nameCellHtml}</td>
           <td style="padding:7px 6px; color:#334155; font-weight:600; font-size:10px; white-space:nowrap;">${this.escapeHtml(item.class)}</td>
           <td style="padding:7px 5px; white-space:nowrap;">
-            <span style="display:inline-block; padding:2px 6px; border-radius:999px; font-size:9px; font-weight:700; background:#eef2ff; color:#3730a3; border:1px solid #dce4ff;">${this.escapeHtml(item.branch)}</span>
+            <span style="display:inline-block; padding:2px 6px; border-radius:999px; font-size:9px; font-weight:700; background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">${this.escapeHtml(item.branch)}</span>
           </td>
           <td style="padding:7px 5px; color:#475569; font-size:9.5px; font-weight:600; white-space:nowrap;">${this.escapeHtml(item.studyTime)}</td>
           <td style="padding:7px 6px; vertical-align:middle;">${checkinHtml}</td>
@@ -9050,14 +9050,14 @@ class AttendanceApp {
     const branchLabel = branch === 'all' ? `All Branches (${branches.length})` : branch;
     const studyDayTitle = studyDay === 'all' ? 'All Enrolled' : `${studyDay} Session`;
     const rateColor = rate >= 80 ? '#059669' : rate >= 50 ? '#d97706' : '#dc2626';
-    const rateTrackColor = rate >= 80 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#4b5efa';
+    const rateTrackColor = rate >= 80 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#e0413d';
     const docRefCode = `AAA-${toLocalIso(displayDateObj).replace(/-/g, '')}-${(branch === 'all' ? 'ALL' : branch.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4)).toUpperCase()}`;
 
     container.innerHTML = `
       <div id="pdfPrintDoc" style="background:#ffffff; border-radius:12px; overflow:hidden; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; width:100%; max-width:794px; box-sizing:border-box; margin:0 auto; border:1px solid #dbe2ee; box-shadow:0 10px 30px -10px rgba(15,23,42,0.12); color:#0f172a;">
         
         <!-- Top Brand Accent Ribbon -->
-        <div style="height:5px; background:linear-gradient(90deg, #dc2626 0%, #4b5efa 55%, #1e293b 100%);"></div>
+        <div style="height:5px; background:linear-gradient(90deg, #dc2626 0%, #e0413d 55%, #1e293b 100%);"></div>
 
         <div style="padding:18px 18px 16px; box-sizing:border-box;">
           <!-- Executive Letterhead -->
@@ -9065,7 +9065,7 @@ class AttendanceApp {
             <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
               <img src="assets/robot_badge.png" style="width:46px; height:46px; border-radius:11px; object-fit:contain; flex-shrink:0; border:1px solid #f1f5f9;" alt="AAA Robotics" onerror="this.src='assets/robot_logo.svg'" />
               <div style="min-width:0;">
-                <div style="font-size:9px; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:#4b5efa; margin-bottom:2px;">OFFICIAL ATTENDANCE REPORT</div>
+                <div style="font-size:9px; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:#e0413d; margin-bottom:2px;">OFFICIAL ATTENDANCE REPORT</div>
                 <h2 style="font-family:'Outfit','Inter',sans-serif; font-size:17.5px; font-weight:800; color:#0f172a; margin:0; letter-spacing:-0.02em; line-height:1.15;">AAA ROBOTICS ACADEMY</h2>
                 <div style="font-size:10px; color:#64748b; font-weight:600; margin-top:3px;">
                   ${this.escapeHtml(termName)} &nbsp;•&nbsp; ${this.escapeHtml(branchLabel)} &nbsp;•&nbsp; ${this.escapeHtml(studyDayTitle)}
@@ -9075,7 +9075,7 @@ class AttendanceApp {
 
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 11px; text-align:right; font-size:9.5px; color:#475569; line-height:1.5; flex-shrink:0;">
               <div><span style="color:#64748b;">Report Date:</span> <strong style="color:#0f172a;">${this.escapeHtml(dateFormatted)}</strong></div>
-              <div><span style="color:#64748b;">Campus Scope:</span> <strong style="color:#3446ea;">${this.escapeHtml(branchLabel)}</strong></div>
+              <div><span style="color:#64748b;">Campus Scope:</span> <strong style="color:#d2302c;">${this.escapeHtml(branchLabel)}</strong></div>
               <div><span style="color:#64748b;">Prepared By:</span> <strong style="color:#0f172a;">${this.escapeHtml(activeAdmin)}</strong></div>
               <div><span style="color:#64748b;">Ref ID:</span> <span style="font-family:monospace; font-weight:700; color:#334155;">${this.escapeHtml(docRefCode)}</span></div>
             </div>
@@ -9373,7 +9373,7 @@ class AttendanceApp {
             <div class="tc-banner-meta" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
               <span class="badge-status present tc-active-pill" style="padding:0.25rem 0.65rem; font-size:0.75rem; text-transform:uppercase;">Active Term</span>
               <span class="tc-banner-dates" style="font-size:0.8rem; color:#94a3b8; font-weight:600;">Default Start: ${termData.startDate} • Ends: ${termData.endDate}</span>
-              <span class="tc-synced-pill" style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(56,189,248,0.15); color:#38bdf8; font-size:0.75rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
+              <span class="tc-synced-pill" style="display:inline-flex; align-items:center; gap:0.3rem; background:rgba(224, 65, 61,0.15); color:#e85d59; font-size:0.75rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid rgba(224, 65, 61,0.3);">
                 <span class="tc-sync-dot" style="display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%;"></span>
                 Real-Date Synced
               </span>
@@ -9390,7 +9390,7 @@ class AttendanceApp {
               <span style="display:inline-block; width:6px; height:6px; background:#22c55e; border-radius:50%;"></span>
               Current Real-Date Week
             </div>
-            <div style="font-size:1.75rem; font-weight:900; color:#38bdf8; font-family:'Outfit', sans-serif;">
+            <div style="font-size:1.75rem; font-weight:900; color:#e85d59; font-family:'Outfit', sans-serif;">
               Week ${termData.currentWeek} <span style="font-size:0.9rem; color:#94a3b8; font-weight:600;">/ ${termData.totalWeeks}</span>
             </div>
             ${termData.currentWeekRange ? `
@@ -9408,21 +9408,21 @@ class AttendanceApp {
             <span>${progressPct}% Completed (${termData.currentWeek} of ${termData.totalWeeks} Weeks)</span>
           </div>
           <div class="tc-progress-track" style="width:100%; height:10px; background:#334155; border-radius:20px; overflow:hidden;">
-            <div class="tc-progress-fill" style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #38bdf8, #3b82f6); border-radius:20px; transition:width 0.5s ease;"></div>
+            <div class="tc-progress-fill" style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #e85d59, #d2302c); border-radius:20px; transition:width 0.5s ease;"></div>
           </div>
         </div>
       </div>
 
       <!-- KPI Overview Cards -->
       <div class="tc-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
-        <div class="tc-kpi-card tc-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
+        <div class="tc-kpi-card tc-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #d2302c;">
           <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ENROLLED STUDENTS</div>
           <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${students.length} <span style="font-size:0.775rem; font-weight:600; color:#16a34a;">Active</span></div>
         </div>
 
         <div class="tc-kpi-card tc-kpi-amber" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
           <div class="tc-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL ATTENDANCE LOGS</div>
-          <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${logs.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">Records</span></div>
+          <div class="tc-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${logs.length} <span style="font-size:0.775rem; font-weight:600; color:#d2302c;">Records</span></div>
         </div>
 
         <div class="tc-kpi-card tc-kpi-gold" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #eab308;">
@@ -9492,7 +9492,7 @@ class AttendanceApp {
           </h4>
 
           <div class="tc-sessions-list" style="display:flex; flex-direction:column; gap:1rem;">
-            <div class="tc-session-row" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #2563eb; padding:0.85rem 1rem; border-radius:8px;">
+            <div class="tc-session-row" style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #d2302c; padding:0.85rem 1rem; border-radius:8px;">
               <div class="tc-session-head" style="font-weight:700; font-size:0.9rem; color:#1e293b; display:flex; justify-content:space-between; align-items:center;">
                 <span>Saturday Session</span>
                 <span class="badge-status present tc-session-badge" style="font-size:0.7rem;">Active</span>
@@ -9512,7 +9512,7 @@ class AttendanceApp {
               </div>
             </div>
 
-            <div class="tc-auto-absent-box" style="background:#eff6ff; border:1px solid #bfdbfe; padding:0.75rem 1rem; border-radius:8px; font-size:0.8rem; color:#1e40af; display:flex; align-items:flex-start; gap:0.65rem;">
+            <div class="tc-auto-absent-box" style="background:#fef2f2; border:1px solid #fecaca; padding:0.75rem 1rem; border-radius:8px; font-size:0.8rem; color:#991b1b; display:flex; align-items:flex-start; gap:0.65rem;">
               <span class="tc-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="16" x2="12" y2="12"></line>
@@ -10121,7 +10121,7 @@ class AttendanceApp {
           <div class="ec-term-controls-row" style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
             <select id="examTermFilter" class="form-select ec-term-select"
               onchange="app.handleExamTermFilterChange(this)"
-              style="font-size:0.84rem; padding:0.42rem 0.75rem; font-weight:700; min-width:260px; max-width:380px; cursor:pointer; border-color:#c7d2fe; background:#f8fafc;"
+              style="font-size:0.84rem; padding:0.42rem 0.75rem; font-weight:700; min-width:260px; max-width:380px; cursor:pointer; border-color:#fecaca; background:#f8fafc;"
               title="Filter Examinations by Academic Term">
               <option value="all" ${activeTermFilter === 'all' ? 'selected' : ''}>All Terms (${branchExams.length} ${branchExams.length === 1 ? 'Exam' : 'Exams'})</option>
               ${terms.map(t => {
@@ -10134,7 +10134,7 @@ class AttendanceApp {
             ${this.isAdmin ? `
               <button type="button" class="btn btn-secondary ec-create-term-btn"
                 onclick="app.openNewTermModal('examcontrol')"
-                style="font-size:0.78rem; padding:0.4rem 0.85rem; background:#eef2ff; color:#4338ca; border-color:#c7d2fe; font-weight:700; white-space:nowrap; margin-left:auto;">
+                style="font-size:0.78rem; padding:0.4rem 0.85rem; background:#fef2f2; color:#b82522; border-color:#fecaca; font-weight:700; white-space:nowrap; margin-left:auto;">
                 + Create Term
               </button>
             ` : ''}
@@ -10147,9 +10147,9 @@ class AttendanceApp {
       ${termSelectBarHtml}
       <!-- Exam Summary Cards -->
       <div class="ec-kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
-        <div class="ec-kpi-card ec-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #2563eb;">
+        <div class="ec-kpi-card ec-kpi-blue" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #d2302c;">
           <div class="ec-kpi-label" style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">TOTAL EXAMINATIONS</div>
-          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${exams.length} <span style="font-size:0.775rem; font-weight:600; color:#2563eb;">${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</span></div>
+          <div class="ec-kpi-val" style="font-size:1.5rem; font-weight:800; color:var(--text-primary); margin-top:0.25rem;">${exams.length} <span style="font-size:0.775rem; font-weight:600; color:#d2302c;">${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</span></div>
         </div>
 
         <div class="ec-kpi-card ec-kpi-green" style="background:#ffffff; border:1px solid var(--border-color); border-radius:10px; padding:1rem; border-left:4px solid #16a34a;">
@@ -10176,7 +10176,7 @@ class AttendanceApp {
             <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Term: <b>${this.escapeHtml(activeTermFilter === 'all' ? 'All Terms' : activeTermFilter)}</b> • Branch: <b>${this.escapeHtml(branchFilter === 'all' ? 'All Branches' : branchFilter)}</b></p>
             <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:0.75rem; flex-wrap:wrap;">
               <button class="btn btn-primary" onclick="app.openNewExamModal()">+ Create New Exam</button>
-              <button class="btn btn-secondary" style="background:#eef2ff; color:#4338ca; border-color:#c7d2fe;" onclick="app.openNewTermModal('examcontrol')">+ Create Term</button>
+              <button class="btn btn-secondary" style="background:#fef2f2; color:#b82522; border-color:#fecaca;" onclick="app.openNewTermModal('examcontrol')">+ Create Term</button>
               <button class="btn btn-secondary" onclick="app.openCreateBranchModal()">+ Create Branch</button>
             </div>
           </div>
@@ -10204,8 +10204,8 @@ class AttendanceApp {
               <div class="ec-exam-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
                 <div class="ec-exam-header-info">
                   <div class="ec-exam-badges" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                    <span class="dash-trend-badge ec-pill-term" style="background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
-                    <span class="dash-trend-badge ec-pill-type" style="background:#e0f2fe; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
+                    <span class="dash-trend-badge ec-pill-term" style="background:#fef2f2; color:#b82522; border:1px solid #fecaca; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
+                    <span class="dash-trend-badge ec-pill-type" style="background:#fef2f2; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
                     ${branchBadgeHtml}
                     <span class="ec-exam-meta-text" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)}</span>
                   </div>
@@ -10447,7 +10447,7 @@ class AttendanceApp {
       <div class="course-banner-card">
         <div class="course-banner-main">
           <div class="course-banner-head-row" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-            <span class="session-number-badge course-level-tag" style="background:#e0e7ff; color:#4338ca; border-color:#c7d2fe;">
+            <span class="session-number-badge course-level-tag" style="background:#fee2e2; color:#b82522; border-color:#fecaca;">
               LEVEL ${currentLevel.levelNumber || 1}
             </span>
             <h3 class="course-banner-title">${currentLevel.name}</h3>
@@ -10580,13 +10580,13 @@ class AttendanceApp {
     const num = numMatch ? parseInt(numMatch[1], 10) : (Number(lvl && lvl.levelNumber) || 1);
     const shortTag = `L${num}`;
 
-    let palette = { bg: '#eef2ff', color: '#3730a3', border: '#c7d2fe' }; // Royal Indigo (default)
+    let palette = { bg: '#fef2f2', color: '#991b1b', border: '#fecaca' }; // Royal Indigo (default)
     if (lower.includes('python')) {
       palette = { bg: '#fef3c7', color: '#b45309', border: '#fde68a' };
     } else if (lower.includes('html') || lower.includes('web')) {
       palette = { bg: '#f3e8ff', color: '#7e22ce', border: '#e9d5ff' };
     } else if (lower.includes('3d')) {
-      palette = { bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' };
+      palette = { bg: '#fef2f2', color: '#0369a1', border: '#bae6fd' };
     } else if (/\bai\b|artificial/.test(lower)) {
       palette = { bg: '#dcfce7', color: '#15803d', border: '#bbf7d0' };
     } else if (lower.includes('scratch')) {
@@ -12082,7 +12082,7 @@ class AttendanceApp {
       'Level 05': { bg: '#fae8ff', color: '#86198f', bar: '#a21caf' },
       'Level 06': { bg: '#ffedd5', color: '#9a3412', bar: '#ea580c' },
       'AI': { bg: '#dcfce7', color: '#15803d', bar: '#16a34a' },
-      '3D': { bg: '#e0f2fe', color: '#0369a1', bar: '#0284c7' },
+      '3D': { bg: '#fef2f2', color: '#0369a1', bar: '#d2302c' },
       'HTML': { bg: '#f3e8ff', color: '#7e22ce', bar: '#9333ea' },
       'Python': { bg: '#fef3c7', color: '#b45309', bar: '#d97706' }
     };
@@ -12195,7 +12195,7 @@ class AttendanceApp {
           <div style="display:flex; gap:0.55rem; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-secondary" onclick="app.closeStudentLevelCountModal()">Close</button>
             <button type="button" id="levelCountSendTelegramBtn" class="btn btn-primary"
-              style="background:linear-gradient(135deg, #0088cc, #0284c7); border:none; font-weight:700; box-shadow:0 4px 12px rgba(0,136,204,0.24);"
+              style="background:linear-gradient(135deg, #0088cc, #d2302c); border:none; font-weight:700; box-shadow:0 4px 12px rgba(0,136,204,0.24);"
               onclick="app.sendStudentLevelCountTelegram()"
               title="Send this student level count summary as a text message to Telegram">
               Send to Telegram
@@ -12924,7 +12924,7 @@ class AttendanceApp {
       const isAct = t.id === activeSub;
       return `
         <button type="button" class="st-subtab-btn ${isAct ? 'active' : ''}" onclick="app.switchSettingsSubTab('${t.id}')"
-          style="padding:0.52rem 1rem; border-radius:999px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:all 0.18s ease; border:1px solid ${isAct ? 'transparent' : '#e2e8f0'}; background:${isAct ? 'linear-gradient(135deg, #4b5efa, #3446ea)' : '#ffffff'}; color:${isAct ? '#ffffff' : '#475569'}; box-shadow:${isAct ? '0 6px 16px rgba(67,85,249,0.28)' : '0 2px 8px rgba(15,23,42,0.04)'};">
+          style="padding:0.52rem 1rem; border-radius:999px; font-size:0.8rem; font-weight:700; cursor:pointer; transition:all 0.18s ease; border:1px solid ${isAct ? 'transparent' : '#e2e8f0'}; background:${isAct ? 'linear-gradient(135deg, #e0413d, #d2302c)' : '#ffffff'}; color:${isAct ? '#ffffff' : '#475569'}; box-shadow:${isAct ? '0 6px 16px rgba(210, 48, 44,0.28)' : '0 2px 8px rgba(15,23,42,0.04)'};">
           <span class="st-tab-icon" aria-hidden="true">${t.icon}</span>
           <span class="st-tab-label">${t.label}</span>
         </button>
@@ -12962,7 +12962,7 @@ class AttendanceApp {
                 </div>
                 <input type="checkbox" class="st-switch-input" id="settingsAllDaysCheckinToggle" ${prefs.weekendOnlyCheckin === false ? 'checked' : ''}
                   onchange="app.toggleAllDaysCheckin(this.checked)"
-                  style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
+                  style="width:18px; height:18px; accent-color:#d2302c; cursor:pointer;" />
               </label>
 
               <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
@@ -12974,7 +12974,7 @@ class AttendanceApp {
                   <div style="font-size:0.73rem; color:#64748b;">OFF = 24-hour check-in. Turn ON to lock check-in outside the time window below</div>
                 </div>
                 <input type="checkbox" class="st-switch-input" id="settingsEnforceHoursToggle" ${prefs.enforceCheckinHours === true ? 'checked' : ''}
-                  style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
+                  style="width:18px; height:18px; accent-color:#d2302c; cursor:pointer;" />
               </label>
 
               <div class="st-time-row" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.65rem;">
@@ -13035,7 +13035,7 @@ class AttendanceApp {
                   <div style="font-size:0.73rem; color:#64748b;">Play confirmation chime on scan, ID check-in, and save</div>
                 </div>
                 <input type="checkbox" class="st-switch-input" id="settingsSoundToggle" ${prefs.soundEnabled !== false ? 'checked' : ''}
-                  style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
+                  style="width:18px; height:18px; accent-color:#d2302c; cursor:pointer;" />
               </label>
 
               <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
@@ -13047,7 +13047,7 @@ class AttendanceApp {
                   <div style="font-size:0.73rem; color:#64748b;">Generate end-of-session weekend attendance summaries</div>
                 </div>
                 <input type="checkbox" class="st-switch-input" id="settingsAutoReportToggle" ${prefs.autoReport !== false ? 'checked' : ''}
-                  style="width:18px; height:18px; accent-color:#4355f9; cursor:pointer;" />
+                  style="width:18px; height:18px; accent-color:#d2302c; cursor:pointer;" />
               </label>
 
               <button type="button" class="btn btn-primary st-save-rules-btn" onclick="app.saveAttendanceSettings()" style="width:100%; font-weight:700; padding:0.65rem; display:inline-flex; align-items:center; justify-content:center; gap:0.45rem;">
@@ -13293,7 +13293,7 @@ class AttendanceApp {
                 </select>
               </div>
 
-              <div style="padding:0.75rem 0.9rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:14px; font-size:0.76rem; color:#1e3a8a; line-height:1.45;">
+              <div style="padding:0.75rem 0.9rem; background:#fef2f2; border:1px solid #fecaca; border-radius:14px; font-size:0.76rem; color:#7f1d1d; line-height:1.45;">
                 <b>Active Protections:</b> Head Administrator live session control (LUN RAKSA), login brute-force lockout (5 attempts / 60s), signed HttpOnly API sessions, rate-limited endpoints, and XSS output escaping.
               </div>
 
@@ -13308,14 +13308,14 @@ class AttendanceApp {
       const nextIdPreview = this.getNextUniqueStudentId();
       const branchBadges = branches.map(b => `
         <span style="display:inline-flex; align-items:center; gap:0.35rem; background:#f3f5fa; border:1px solid #e2e8f0; color:#1e293b; font-size:0.78rem; font-weight:700; padding:0.32rem 0.72rem; border-radius:999px;">
-          <span style="width:7px; height:7px; border-radius:50%; background:#4355f9;"></span>
+          <span style="width:7px; height:7px; border-radius:50%; background:#d2302c;"></span>
           ${this.escapeHtml(b)}
         </span>
       `).join('');
 
       const levelList = (courses && Array.isArray(courses.levels)) ? courses.levels : [];
       const levelBadges = levelList.map(l => `
-        <span style="display:inline-flex; align-items:center; gap:0.35rem; background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; font-size:0.76rem; font-weight:700; padding:0.3rem 0.7rem; border-radius:999px;">
+        <span style="display:inline-flex; align-items:center; gap:0.35rem; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:0.76rem; font-weight:700; padding:0.3rem 0.7rem; border-radius:999px;">
           ${this.escapeHtml(l.name || l.id)}
         </span>
       `).join('');
@@ -13430,7 +13430,7 @@ class AttendanceApp {
                 <button type="button" class="btn btn-secondary" onclick="app.testTelegramFromSettings()" style="flex:1; font-weight:700; font-size:0.78rem;">
                   Test Connection
                 </button>
-                <button type="button" class="btn btn-primary" onclick="app.saveTelegramConfigFromSettings()" style="flex:1.2; font-weight:700; font-size:0.78rem; background:linear-gradient(135deg, #0088cc, #0284c7); border:none;">
+                <button type="button" class="btn btn-primary" onclick="app.saveTelegramConfigFromSettings()" style="flex:1.2; font-weight:700; font-size:0.78rem; background:linear-gradient(135deg, #0088cc, #d2302c); border:none;">
                   Save Telegram Settings
                 </button>
               </div>
@@ -13478,7 +13478,7 @@ class AttendanceApp {
                 </div>
               </div>
 
-              <button type="button" class="btn btn-primary" onclick="app.sendStudentLevelCountTelegram()" style="width:100%; font-weight:700; font-size:0.8rem; background:linear-gradient(135deg, #0088cc, #0284c7); border:none;">
+              <button type="button" class="btn btn-primary" onclick="app.sendStudentLevelCountTelegram()" style="width:100%; font-weight:700; font-size:0.8rem; background:linear-gradient(135deg, #0088cc, #d2302c); border:none;">
                 Send Student Level Count (By Branch) to Telegram
               </button>
 
@@ -13545,7 +13545,7 @@ class AttendanceApp {
                   <span style="font-weight:800; color:#0f172a;">${storageKB} KB / 5,120 KB (${storagePct}%)</span>
                 </div>
                 <div style="height:6px; border-radius:999px; background:#e2e8f0; overflow:hidden;">
-                  <div style="height:100%; width:${Math.max(3, storagePct)}%; border-radius:999px; background:${storagePct > 80 ? '#ef4444' : '#4355f9'};"></div>
+                  <div style="height:100%; width:${Math.max(3, storagePct)}%; border-radius:999px; background:${storagePct > 80 ? '#ef4444' : '#d2302c'};"></div>
                 </div>
               </div>
             </div>
