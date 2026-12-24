@@ -6872,9 +6872,15 @@ class AttendanceApp {
   }
 
   // Compress oversized base64 data URLs before writing to Cloud Firestore & Firebase RTDB
-  compressImageDataUrl(dataUrl, maxDim = 256, quality = 0.8) {
+  // Automatically preserves alpha transparency (WebP/PNG) for background-removed cutout images!
+  compressImageDataUrl(dataUrl, maxDim = 256, quality = 0.8, options = {}) {
     return new Promise((resolve) => {
-      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image') || dataUrl.length <= 40000) {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+        resolve(dataUrl);
+        return;
+      }
+      const isAlphaFormat = /^data:image\/(png|webp|gif)/i.test(dataUrl);
+      if (dataUrl.length <= 40000 && !options.forceProcess) {
         resolve(dataUrl);
         return;
       }
@@ -6888,7 +6894,35 @@ class AttendanceApp {
           c.width = w;
           c.height = h;
           const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
+
+          let hasTransparency = !!options.preserveTransparency && isAlphaFormat;
+          if (!hasTransparency && isAlphaFormat) {
+            try {
+              const pixels = ctx.getImageData(0, 0, w, h).data;
+              for (let i = 3; i < pixels.length; i += 16) {
+                if (pixels[i] < 245) {
+                  hasTransparency = true;
+                  break;
+                }
+              }
+            } catch (alphaErr) {
+              hasTransparency = true;
+            }
+          }
+
+          if (hasTransparency) {
+            // Export as transparent WebP (small & crisp alpha), with PNG fallback if browser lacks WebP encode
+            const webpOut = c.toDataURL('image/webp', Math.min(0.92, quality + 0.06));
+            if (webpOut && webpOut.startsWith('data:image/webp')) {
+              resolve(webpOut);
+              return;
+            }
+            resolve(c.toDataURL('image/png'));
+            return;
+          }
+
           resolve(c.toDataURL('image/jpeg', quality));
         } catch (e) {
           resolve(dataUrl);
@@ -14190,6 +14224,7 @@ class AttendanceApp {
     const photoSrc = (data.photo && typeof data.photo === 'string' && data.photo !== '[object Object]')
       ? data.photo
       : 'assets/lun_raksa.jpg';
+    const isTransparentPortrait = /^data:image\/(png|webp|svg\+xml|gif)/i.test(photoSrc) || /\.(png|webp|svg)(\?.*)?$/i.test(photoSrc);
 
     const teacherSelectOptions = Array.from(teacherOptionsMap.entries())
       .sort((a, b) => (a[0] === 'lunraksa' ? -1 : b[0] === 'lunraksa' ? 1 : a[1].localeCompare(b[1])))
@@ -14366,8 +14401,8 @@ class AttendanceApp {
             <div class="tp-hero-watermark" aria-hidden="true">AAA</div>
 
             <div class="tp-portrait-wrap">
-              <div class="tp-portrait-frame">
-                <img id="tpHeroPhotoImg" class="tp-portrait-img" src="${this.escapeHtml(photoSrc)}"
+              <div class="tp-portrait-frame ${isTransparentPortrait ? 'is-cutout' : 'is-solid'}">
+                <img id="tpHeroPhotoImg" class="tp-portrait-img ${isTransparentPortrait ? 'is-cutout' : 'is-solid'}" src="${this.escapeHtml(photoSrc)}"
                   alt="${safeFirst} ${safeLast}" onerror="this.src='assets/default_robot_avatar.svg'" />
                 ${isEditing ? `
                   <button type="button" class="tp-photo-overlay-btn" onclick="app.triggerPortfolioHeroPhotoUpload()">
@@ -14712,7 +14747,7 @@ class AttendanceApp {
     }
     const reader = new FileReader();
     reader.onload = async (e) => {
-      const compressed = await this.compressImageDataUrl(e.target.result, 420, 0.82);
+      const compressed = await this.compressImageDataUrl(e.target.result, 480, 0.86, { preserveTransparency: true });
       const d = this.syncPortfolioDraftFromDom();
       d.photo = compressed;
       this.renderTeacherPortfolioTab();
