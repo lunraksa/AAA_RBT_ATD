@@ -16915,6 +16915,22 @@ html[lang="km"] pre {
   border-color: #fca5a5;
 }
 
+.tp-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 36px;
+  padding: 0 0.88rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+}
+
 .tp-edit-banner {
   display: flex;
   align-items: center;

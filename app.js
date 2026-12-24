@@ -5005,6 +5005,14 @@ class AttendanceApp {
       console.warn('[Session] applyRolePermissions notice:', permErr);
     }
 
+    // Reset active Teacher Portfolio view to the newly signed-in teacher's own portfolio
+    this.selectedPortfolioTeacherKey = null;
+    this.portfolioEditMode = false;
+    this.portfolioDraft = null;
+    if (this.currentTab === 'portfolio' && typeof this.renderTeacherPortfolioTab === 'function') {
+      this.renderTeacherPortfolioTab();
+    }
+
     // Keep real-time multi-admin presence alive across page reloads
     if (window.firebaseClient && typeof window.firebaseClient.setActiveAdmin === 'function') {
       try {
@@ -14083,21 +14091,52 @@ class AttendanceApp {
     return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
   }
 
+  getCanonicalPortfolioKey(rawKey) {
+    const clean = String(rawKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!clean) return '';
+    if (!window.storageManager) return clean;
+    const aliases = typeof window.storageManager.getAdminAliasUsernames === 'function'
+      ? window.storageManager.getAdminAliasUsernames(clean)
+      : [clean];
+    const uniqueAdmins = window.storageManager.getUniqueAdmins ? window.storageManager.getUniqueAdmins() : [];
+    const match = uniqueAdmins.find(a => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return u === clean || aliases.includes(u) || (Array.isArray(a.aliases) && a.aliases.includes(clean));
+    });
+    return match ? String(match.username || clean).toLowerCase().replace(/[^a-z0-9]/g, '') : clean;
+  }
+
+  getOwnPortfolioTeacherKey() {
+    const sess = window.storageManager ? window.storageManager.getSession() : null;
+    if (!sess) return '';
+    const raw = sess.username || sess.name || '';
+    return this.getCanonicalPortfolioKey(raw);
+  }
+
   getActivePortfolioTeacherKey() {
     if (this.selectedPortfolioTeacherKey) return this.selectedPortfolioTeacherKey;
-    const sess = window.storageManager ? window.storageManager.getSession() : null;
-    const sessUser = sess ? String(sess.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') : '';
-    this.selectedPortfolioTeacherKey = sessUser || 'lunraksa';
+    const ownKey = this.getOwnPortfolioTeacherKey();
+    this.selectedPortfolioTeacherKey = ownKey || 'lunraksa';
     return this.selectedPortfolioTeacherKey;
   }
 
+  // Strict Self-Only Ownership: every teacher can edit ONLY their own portfolio (never another teacher's)
   canEditTeacherPortfolio(teacherKey) {
-    if (!this.isAdmin) return false;
-    if (this.isHeadAdmin()) return true;
-    const sess = window.storageManager ? window.storageManager.getSession() : null;
-    const sessUser = sess ? String(sess.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    if (!this.isAdmin || !window.storageManager) return false;
+    const sess = window.storageManager.getSession();
+    if (!sess || !sess.isAdmin) return false;
+    const sessUser = String(sess.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanTarget = String(teacherKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    return !sessUser || sessUser === cleanTarget;
+    if (!sessUser || !cleanTarget) return false;
+
+    const ownCanonical = this.getCanonicalPortfolioKey(sessUser);
+    const targetCanonical = this.getCanonicalPortfolioKey(cleanTarget);
+    if (ownCanonical && targetCanonical && ownCanonical === targetCanonical) return true;
+
+    const ownAliases = typeof window.storageManager.getAdminAliasUsernames === 'function'
+      ? window.storageManager.getAdminAliasUsernames(sessUser)
+      : [sessUser];
+    return ownAliases.includes(cleanTarget) || ownAliases.includes(targetCanonical);
   }
 
   renderTeacherPortfolioTab() {
@@ -14129,12 +14168,13 @@ class AttendanceApp {
       teacherOptionsMap.set(currentKey, `${fallback.firstName} ${fallback.lastName}`.trim());
     }
 
-    const isEditing = !!this.portfolioEditMode;
+    const canEdit = this.canEditTeacherPortfolio(currentKey);
+    const isEditing = !!this.portfolioEditMode && canEdit;
+    const ownKey = this.getOwnPortfolioTeacherKey();
+    const isOwnPortfolio = !!ownKey && this.getCanonicalPortfolioKey(currentKey) === ownKey;
     const data = isEditing && this.portfolioDraft
       ? this.portfolioDraft
       : window.storageManager.getTeacherPortfolio(currentKey);
-
-    const canEdit = this.canEditTeacherPortfolio(currentKey);
     const skillOpts = this.getPortfolioSkillOptions();
     const safeFirst = this.escapeHtml(data.firstName || '');
     const safeLast = this.escapeHtml(data.lastName || '');
@@ -14276,9 +14316,9 @@ class AttendanceApp {
               ${teacherSelectOptions}
             </select>
 
-            ${this.isAdmin ? `
-              <button type="button" class="tp-btn tp-btn-ghost" onclick="app.addNewTeacherPortfolio()" title="Create a new teacher portfolio">
-                + New Teacher
+            ${(this.isAdmin && ownKey && !isOwnPortfolio) ? `
+              <button type="button" class="tp-btn tp-btn-ghost" onclick="app.selectTeacherPortfolio('${this.escapeHtml(ownKey)}')" title="Jump back to your own editable portfolio">
+                My Portfolio
               </button>
             ` : ''}
           </div>
@@ -14294,7 +14334,12 @@ class AttendanceApp {
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   <span>Edit Portfolio</span>
                 </button>
-              ` : ''}
+              ` : `
+                <span class="tp-readonly-pill" title="Teachers can only edit their own portfolio">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <span>View Only</span>
+                </span>
+              `}
             ` : `
               <button type="button" class="tp-btn tp-btn-ghost" onclick="app.cancelPortfolioEdit()">Cancel</button>
               <button type="button" class="tp-btn tp-btn-save" onclick="app.saveTeacherPortfolioEdits()">
@@ -14548,7 +14593,7 @@ class AttendanceApp {
   togglePortfolioEditMode(enable) {
     const key = this.getActivePortfolioTeacherKey();
     if (enable && !this.canEditTeacherPortfolio(key)) {
-      this.showToast('Edit Restricted', 'Only this teacher or Head Administrator LUN RAKSA can edit this portfolio.', 'warning');
+      this.showToast('View Only', 'You can only edit your own portfolio. Other teachers’ portfolios are read-only.', 'warning');
       return;
     }
     this.portfolioEditMode = !!enable;
@@ -14615,6 +14660,11 @@ class AttendanceApp {
   }
 
   portfolioAddItem(section) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) {
+      this.showToast('View Only', 'You can only edit your own portfolio.', 'warning');
+      return;
+    }
     const d = this.syncPortfolioDraftFromDom();
     if (section === 'qualifications') {
       d.qualifications = [...(d.qualifications || []), 'New Qualification'];
@@ -14629,6 +14679,11 @@ class AttendanceApp {
   }
 
   portfolioRemoveItem(section, index) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) {
+      this.showToast('View Only', 'You can only edit your own portfolio.', 'warning');
+      return;
+    }
     const d = this.syncPortfolioDraftFromDom();
     if (Array.isArray(d[section])) {
       d[section].splice(index, 1);
@@ -14637,6 +14692,11 @@ class AttendanceApp {
   }
 
   triggerPortfolioHeroPhotoUpload() {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) {
+      this.showToast('View Only', 'You can only edit your own portfolio.', 'warning');
+      return;
+    }
     const input = document.getElementById('tpHeroPhotoInput');
     if (input) input.click();
   }
@@ -14644,6 +14704,8 @@ class AttendanceApp {
   async handlePortfolioHeroPhotoUpload(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = '';
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
     if (!file || !file.type.startsWith('image/')) {
       this.showToast('Invalid File', 'Please select a valid image file (JPG, PNG, WEBP).', 'warning');
       return;
@@ -14660,6 +14722,11 @@ class AttendanceApp {
   }
 
   triggerPortfolioHighlightPhotoUpload(index) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) {
+      this.showToast('View Only', 'You can only edit your own portfolio.', 'warning');
+      return;
+    }
     this._pendingPortfolioHighlightIndex = index;
     const input = document.getElementById('tpHighlightPhotoInput');
     if (input) input.click();
@@ -14668,6 +14735,8 @@ class AttendanceApp {
   async handlePortfolioHighlightPhotoUpload(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = '';
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
     const idx = Number(this._pendingPortfolioHighlightIndex);
     if (!file || !file.type.startsWith('image/') || Number.isNaN(idx)) return;
     const reader = new FileReader();
@@ -14686,7 +14755,7 @@ class AttendanceApp {
   saveTeacherPortfolioEdits() {
     const key = this.getActivePortfolioTeacherKey();
     if (!this.canEditTeacherPortfolio(key)) {
-      this.showToast('Edit Restricted', 'You do not have permission to edit this portfolio.', 'warning');
+      this.showToast('View Only', 'You can only edit your own portfolio.', 'warning');
       return;
     }
     const draft = this.syncPortfolioDraftFromDom();

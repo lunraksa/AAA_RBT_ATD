@@ -72,6 +72,8 @@
     'courses': 'មេរៀន',
     'logbook': 'សៀវភៅតាមដាន',
     'teacher portfolio': 'ប្រវត្តិគ្រូបង្រៀន',
+    'my portfolio': 'ប្រវត្តិរបស់ខ្ញុំ',
+    'view only': 'មើលបានតែប៉ុណ្ណោះ',
     'edit portfolio': 'កែប្រែប្រវត្តិគ្រូ',
     'save portfolio': 'រក្សាទុកប្រវត្តិគ្រូ',
     '+ new teacher': '+ បន្ថែមគ្រូថ្មី',
