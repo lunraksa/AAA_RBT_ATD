@@ -485,6 +485,7 @@ class AttendanceApp {
         examcontrol: '<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
         course: '<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
         logbook: '<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+        portfolio: '<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
         settings: '<svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
       };
 
@@ -1457,6 +1458,9 @@ class AttendanceApp {
         }).catch(() => { });
       }
       this.renderStudentLogbookView();
+    }
+    if (tabId === 'portfolio') {
+      this.renderTeacherPortfolioTab();
     }
     if (tabId === 'settings') {
       this.renderSettingsTab();
@@ -5553,6 +5557,10 @@ class AttendanceApp {
     } else if (type === 'studentLogbook') {
       if (this.currentTab === 'logbook' && typeof this.renderStudentLogbookTab === 'function') {
         this.renderStudentLogbookTab();
+      }
+    } else if (type === 'teacherPortfolios') {
+      if (this.currentTab === 'portfolio' && !this.portfolioEditMode && typeof this.renderTeacherPortfolioTab === 'function') {
+        this.renderTeacherPortfolioTab();
       }
     } else if (type === 'trash') {
       if (typeof this.renderTrashModal === 'function') {
@@ -13927,6 +13935,7 @@ class AttendanceApp {
         const sysSettings = window.storageManager.getSystemSettings ? window.storageManager.getSystemSettings() : {};
         const logbook = window.storageManager.getLogbookEntries ? window.storageManager.getLogbookEntries() : [];
         const studentLogbooks = window.storageManager.getAllStudentLogbooks ? window.storageManager.getAllStudentLogbooks() : {};
+        const teacherPortfolios = window.storageManager.getTeacherPortfolios ? window.storageManager.getTeacherPortfolios() : {};
         const trash = window.storageManager.getDeletedStudents ? window.storageManager.getDeletedStudents() : [];
         await Promise.allSettled([
           branches.length ? window.firebaseClient.saveAppState('branches', { list: branches, branches }) : Promise.resolve(),
@@ -13934,6 +13943,7 @@ class AttendanceApp {
           window.firebaseClient.saveAppState('system_settings', { preferences: sysSettings.preferences || window.storageManager.getSystemPreferences(), telegram: sysSettings.telegram || null }),
           window.firebaseClient.saveAppState('class_logbook', { entries: logbook }),
           window.firebaseClient.saveAppState('student_logbook', { records: studentLogbooks }),
+          Object.keys(teacherPortfolios).length ? window.firebaseClient.saveAppState('teacher_portfolios', { records: teacherPortfolios }) : Promise.resolve(),
           window.firebaseClient.saveAppState('trash_students', { items: trash })
         ]);
       }
@@ -13946,6 +13956,777 @@ class AttendanceApp {
     } catch (e) {
       this.showToast('Firestore Sync Failed', e.message || 'Could not write to Cloud Firestore.', 'error');
     }
+  }
+
+  // =========================================================================
+  // TEACHER PORTFOLIO MODULE — EDITABLE SHOWCASE (AAA RED #d2302c)
+  // =========================================================================
+
+  getPortfolioSkillOptions() {
+    return [
+      { value: 'python', label: 'Python' },
+      { value: 'java', label: 'Java' },
+      { value: 'robotics', label: 'Robotics' },
+      { value: 'web', label: 'Web Dev' },
+      { value: 'ai', label: 'AI & ML' },
+      { value: '3d', label: '3D Design' },
+      { value: 'arduino', label: 'Arduino / IoT' },
+      { value: 'scratch', label: 'Scratch' },
+      { value: 'cpp', label: 'C / C++' },
+      { value: 'stem', label: 'STEM' },
+      { value: 'electronics', label: 'Electronics' },
+      { value: 'logic', label: 'Algorithms' }
+    ];
+  }
+
+  getPortfolioSkillSvg(iconKey) {
+    const k = String(iconKey || 'robotics').toLowerCase();
+    const icons = {
+      python: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <path fill="#3776AB" d="M23.8 6c-7.8 0-7.3 3.4-7.3 3.4v3.6h7.5v1.1H13.5S8 13.5 8 21.8s4.8 8 4.8 8h2.9v-3.8s-.2-4.8 4.7-4.8h8.1s4.5.1 4.5-4.4V10.6S33.7 6 23.8 6zm-4.5 2.7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+        <path fill="#FFD43B" d="M24.2 42c7.8 0 7.3-3.4 7.3-3.4v-3.6H24v-1.1h10.5S40 34.5 40 26.2s-4.8-8-4.8-8h-2.9V22s.2 4.8-4.7 4.8h-8.1s-4.5-.1-4.5 4.4v6.2S14.3 42 24.2 42zm4.5-2.7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+      </svg>`,
+      java: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <path d="M18 33c-4 1.3 2.2 3.8 10.6 1.5M16 37.5c6.5 2.2 17.5 1.5 19.5-1.6" stroke="#d2302c" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M15 22h16v6a8 8 0 0 1-16 0v-6z" fill="#d2302c" fill-opacity="0.14" stroke="#d2302c" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M31 23.5h2.5a3.5 3.5 0 0 1 0 7H31" stroke="#d2302c" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M21 17c-1.5-2 2-3.8 0-6.5M26 17.5c-1.5-1.8 2-3.4.3-5.8" stroke="#b52420" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`,
+      robotics: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <rect x="11" y="36" width="20" height="4.5" rx="2.2" fill="#d2302c"/>
+        <path d="M17 36v-6l9-9 7 4" stroke="#d2302c" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="17" cy="30" r="3.6" fill="#ffffff" stroke="#d2302c" stroke-width="2.6"/>
+        <circle cx="26" cy="21" r="3.6" fill="#ffffff" stroke="#d2302c" stroke-width="2.6"/>
+        <path d="M34 21l4.5-2.5M34 25.5l4.5 2.5" stroke="#d2302c" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+      web: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <rect x="10" y="12" width="28" height="20" rx="3" fill="#d2302c"/>
+        <rect x="7" y="33.5" width="34" height="3.2" rx="1.6" fill="#b52420"/>
+        <path d="M20 19l-3.5 3 3.5 3M28 19l3.5 3-3.5 3M25.2 18l-2.4 8" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      ai: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <rect x="14" y="14" width="20" height="20" rx="4" fill="#d2302c"/>
+        <path d="M19 8v6M29 8v6M19 34v6M29 34v6M8 19h6M8 29h6M34 19h6M34 29h6" stroke="#d2302c" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="24" y="28" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800" font-family="sans-serif">AI</text>
+      </svg>`,
+      '3d': `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <polygon points="24,8 39,16.5 39,33.5 24,42 9,33.5 9,16.5" fill="#d2302c" fill-opacity="0.14" stroke="#d2302c" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M24 25V42M24 25L9 16.5M24 25L39 16.5" stroke="#d2302c" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+      arduino: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <circle cx="16.5" cy="24" r="8.5" stroke="#d2302c" stroke-width="3"/>
+        <circle cx="31.5" cy="24" r="8.5" stroke="#d2302c" stroke-width="3"/>
+        <path d="M13 24h7M28 24h7M31.5 20.5v7" stroke="#d2302c" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`,
+      scratch: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <path d="M12 13h10l2.5 3h11.5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H24.5L22 33H12a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2z" fill="#d2302c"/>
+        <circle cx="19" cy="22" r="2.3" fill="#ffffff"/>
+        <circle cx="29" cy="22" r="2.3" fill="#ffffff"/>
+      </svg>`,
+      cpp: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="16" fill="#d2302c"/>
+        <text x="24" y="28.5" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="900" font-family="sans-serif">C++</text>
+      </svg>`,
+      stem: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="4" fill="#d2302c"/>
+        <ellipse cx="24" cy="24" rx="16" ry="6.5" stroke="#d2302c" stroke-width="2.4"/>
+        <ellipse cx="24" cy="24" rx="16" ry="6.5" transform="rotate(60 24 24)" stroke="#d2302c" stroke-width="2.4"/>
+        <ellipse cx="24" cy="24" rx="16" ry="6.5" transform="rotate(120 24 24)" stroke="#d2302c" stroke-width="2.4"/>
+      </svg>`,
+      electronics: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <path d="M27 8L13 26h10l-2 14 14-18H25l2-14z" fill="#d2302c" stroke="#b52420" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>`,
+      logic: `<svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+        <rect x="18" y="8" width="12" height="8" rx="2" fill="#d2302c"/>
+        <rect x="8" y="32" width="12" height="8" rx="2" fill="#d2302c"/>
+        <rect x="28" y="32" width="12" height="8" rx="2" fill="#d2302c"/>
+        <path d="M24 16v8M14 32v-8h20v8" stroke="#d2302c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`
+    };
+    return icons[k] || icons.robotics;
+  }
+
+  getDefaultHighlightPreview(index, title) {
+    const cleanTitle = String(title || 'Teaching Highlight').replace(/[<>&"]/g, '');
+    const themes = [
+      {
+        bg1: '#fef2f2', bg2: '#fee2e2', accent: '#d2302c',
+        icon: '<rect x="115" y="42" width="90" height="62" rx="14" fill="#d2302c"/><circle cx="144" cy="70" r="8" fill="#ffffff"/><circle cx="176" cy="70" r="8" fill="#ffffff"/><rect x="142" y="87" width="36" height="6" rx="3" fill="#ffffff"/><path d="M160 28v14M104 68h11M205 68h11" stroke="#b52420" stroke-width="5" stroke-linecap="round"/>',
+        badge: 'AAA ROBOTICS LAB'
+      },
+      {
+        bg1: '#fff7ed', bg2: '#ffedd5', accent: '#d2302c',
+        icon: '<rect x="92" y="34" width="136" height="84" rx="10" fill="#ffffff" stroke="#d2302c" stroke-width="4"/><text x="160" y="74" text-anchor="middle" fill="#d2302c" font-size="24" font-weight="900" font-family="sans-serif">STEM</text><path d="M116 94h88" stroke="#fca5a5" stroke-width="6" stroke-linecap="round"/><path d="M160 118v18M136 136h48" stroke="#b52420" stroke-width="5" stroke-linecap="round"/>',
+        badge: 'CLASSROOM WORKSHOP'
+      },
+      {
+        bg1: '#f8fafc', bg2: '#e2e8f0', accent: '#d2302c',
+        icon: '<rect x="96" y="40" width="128" height="74" rx="10" fill="#1e293b"/><path d="M138 66l-14 11 14 11M182 66l14 11-14 11M165 62l-10 30" stroke="#f87171" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="82" y="118" width="156" height="9" rx="4.5" fill="#d2302c"/>',
+        badge: 'CODING & 3D STUDIO'
+      }
+    ];
+    const t = themes[index % themes.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${t.bg1}"/>
+          <stop offset="100%" stop-color="${t.bg2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="320" height="200" fill="url(#g)"/>
+      <polygon points="0,0 78,0 0,68" fill="#d2302c" opacity="0.12"/>
+      <polygon points="320,200 230,200 320,126" fill="#d2302c" opacity="0.16"/>
+      ${t.icon}
+      <rect x="92" y="158" width="136" height="22" rx="11" fill="#d2302c"/>
+      <text x="160" y="173" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif" letter-spacing="1">${t.badge}</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  }
+
+  getActivePortfolioTeacherKey() {
+    if (this.selectedPortfolioTeacherKey) return this.selectedPortfolioTeacherKey;
+    const sess = window.storageManager ? window.storageManager.getSession() : null;
+    const sessUser = sess ? String(sess.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    this.selectedPortfolioTeacherKey = sessUser || 'lunraksa';
+    return this.selectedPortfolioTeacherKey;
+  }
+
+  canEditTeacherPortfolio(teacherKey) {
+    if (!this.isAdmin) return false;
+    if (this.isHeadAdmin()) return true;
+    const sess = window.storageManager ? window.storageManager.getSession() : null;
+    const sessUser = sess ? String(sess.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const cleanTarget = String(teacherKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return !sessUser || sessUser === cleanTarget;
+  }
+
+  renderTeacherPortfolioTab() {
+    const container = document.getElementById('teacherPortfolioContainer');
+    if (!container || !window.storageManager) return;
+
+    const currentKey = this.getActivePortfolioTeacherKey();
+    const savedMap = window.storageManager.getTeacherPortfolios();
+    const admins = window.storageManager.getUniqueAdmins ? window.storageManager.getUniqueAdmins() : window.storageManager.getAdmins();
+
+    // Build dropdown list combining all registered admins + any custom added teacher portfolios
+    const teacherOptionsMap = new Map();
+    admins.forEach(a => {
+      const k = String(a.username || a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!k) return;
+      const saved = savedMap[k];
+      const displayName = saved
+        ? `${saved.firstName || ''} ${saved.lastName || ''}`.trim() || a.name
+        : (a.name || k);
+      teacherOptionsMap.set(k, displayName);
+    });
+    Object.entries(savedMap).forEach(([k, v]) => {
+      if (!k || !v) return;
+      const displayName = `${v.firstName || ''} ${v.lastName || ''}`.trim() || k;
+      teacherOptionsMap.set(k, displayName);
+    });
+    if (!teacherOptionsMap.has(currentKey)) {
+      const fallback = window.storageManager.getTeacherPortfolio(currentKey);
+      teacherOptionsMap.set(currentKey, `${fallback.firstName} ${fallback.lastName}`.trim());
+    }
+
+    const isEditing = !!this.portfolioEditMode;
+    const data = isEditing && this.portfolioDraft
+      ? this.portfolioDraft
+      : window.storageManager.getTeacherPortfolio(currentKey);
+
+    const canEdit = this.canEditTeacherPortfolio(currentKey);
+    const skillOpts = this.getPortfolioSkillOptions();
+    const safeFirst = this.escapeHtml(data.firstName || '');
+    const safeLast = this.escapeHtml(data.lastName || '');
+    const safeRole = this.escapeHtml(data.role || '');
+    const safeQuote = this.escapeHtml(data.quote || '');
+    const safeEmail = this.escapeHtml(data.email || '');
+    const safePhone = this.escapeHtml(data.phone || '');
+    const safeLocation = this.escapeHtml(data.location || '');
+    const safeAbout = this.escapeHtml(data.about || '');
+    const safeContactText = this.escapeHtml(data.contactText || '');
+    const safeContactBtn = this.escapeHtml(data.contactButtonText || 'Send Message');
+    const safeContactLink = this.escapeHtml(data.contactLink || '');
+    const photoSrc = (data.photo && typeof data.photo === 'string' && data.photo !== '[object Object]')
+      ? data.photo
+      : 'assets/lun_raksa.jpg';
+
+    const teacherSelectOptions = Array.from(teacherOptionsMap.entries())
+      .sort((a, b) => (a[0] === 'lunraksa' ? -1 : b[0] === 'lunraksa' ? 1 : a[1].localeCompare(b[1])))
+      .map(([k, label]) => `<option value="${this.escapeHtml(k)}" ${k === currentKey ? 'selected' : ''}>${this.escapeHtml(label)}</option>`)
+      .join('');
+
+    // Qualifications HTML
+    const qualifications = Array.isArray(data.qualifications) ? data.qualifications : [];
+    const qualificationsHtml = isEditing
+      ? `<div style="display:flex; flex-direction:column; gap:0.5rem;">
+          ${qualifications.map((item, idx) => `
+            <div class="tp-edit-row">
+              <input type="text" class="tp-input tp-qual-input" data-idx="${idx}" value="${this.escapeHtml(item)}" placeholder="e.g. Bachelor of Computer Science" />
+              <button type="button" class="tp-del-mini-btn" onclick="app.portfolioRemoveItem('qualifications', ${idx})" title="Remove item">✕</button>
+            </div>
+          `).join('')}
+          ${qualifications.length === 0 ? '<div style="font-size:0.8rem; color:#64748b;">No qualifications yet. Click + Add above.</div>' : ''}
+        </div>`
+      : `<ul class="tp-check-list">
+          ${qualifications.map(item => `
+            <li class="tp-check-item">
+              <span class="tp-check-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>${this.escapeHtml(item)}</span>
+            </li>
+          `).join('')}
+        </ul>`;
+
+    // Experience HTML
+    const experience = Array.isArray(data.experience) ? data.experience : [];
+    const experienceHtml = isEditing
+      ? `<div style="display:flex; flex-direction:column; gap:0.5rem;">
+          ${experience.map((item, idx) => `
+            <div class="tp-edit-row">
+              <input type="text" class="tp-input tp-exp-input" data-idx="${idx}" value="${this.escapeHtml(item)}" placeholder="e.g. Robotics Instructor – AAA Academy" />
+              <button type="button" class="tp-del-mini-btn" onclick="app.portfolioRemoveItem('experience', ${idx})" title="Remove item">✕</button>
+            </div>
+          `).join('')}
+          ${experience.length === 0 ? '<div style="font-size:0.8rem; color:#64748b;">No experience items yet. Click + Add above.</div>' : ''}
+        </div>`
+      : `<ul class="tp-check-list">
+          ${experience.map(item => `
+            <li class="tp-check-item">
+              <span class="tp-check-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span>${this.escapeHtml(item)}</span>
+            </li>
+          `).join('')}
+        </ul>`;
+
+    // Skills HTML
+    const skills = Array.isArray(data.skills) ? data.skills : [];
+    const skillsHtml = isEditing
+      ? `<div class="tp-skill-edit-grid">
+          ${skills.map((sk, idx) => `
+            <div class="tp-skill-edit-row">
+              <select class="tp-select-sm tp-skill-icon-select" data-idx="${idx}">
+                ${skillOpts.map(opt => `<option value="${opt.value}" ${(sk.icon || 'robotics') === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+              </select>
+              <input type="text" class="tp-input tp-skill-name-input" data-idx="${idx}" value="${this.escapeHtml(sk.name || '')}" placeholder="Skill name" />
+              <button type="button" class="tp-del-mini-btn" onclick="app.portfolioRemoveItem('skills', ${idx})" title="Remove skill">✕</button>
+            </div>
+          `).join('')}
+          ${skills.length === 0 ? '<div style="font-size:0.8rem; color:#64748b;">No skills added. Click + Add above.</div>' : ''}
+        </div>`
+      : `<div class="tp-skills-grid">
+          ${skills.map(sk => `
+            <div class="tp-skill-tile">
+              <div class="tp-skill-circle">${this.getPortfolioSkillSvg(sk.icon)}</div>
+              <div class="tp-skill-label">${this.escapeHtml(sk.name || '')}</div>
+            </div>
+          `).join('')}
+        </div>`;
+
+    // Teaching Highlights HTML
+    const highlights = Array.isArray(data.highlights) ? data.highlights : [];
+    const highlightsHtml = `<div class="tp-highlights-grid">
+      ${highlights.map((hl, idx) => {
+        const imgSrc = (hl && hl.image && typeof hl.image === 'string' && hl.image.trim())
+          ? hl.image
+          : this.getDefaultHighlightPreview(idx, hl && hl.title);
+        return `
+          <div class="tp-highlight-card">
+            <div class="tp-highlight-thumb">
+              <img src="${this.escapeHtml(imgSrc)}" alt="${this.escapeHtml((hl && hl.title) || 'Highlight')}" onerror="this.src='${this.getDefaultHighlightPreview(idx, 'Highlight')}'" />
+              ${isEditing ? `
+                <div class="tp-highlight-edit-actions">
+                  <button type="button" class="tp-hl-upload-btn" onclick="app.triggerPortfolioHighlightPhotoUpload(${idx})">Upload Photo</button>
+                </div>
+                <button type="button" class="tp-hl-del-btn" onclick="app.portfolioRemoveItem('highlights', ${idx})" title="Remove highlight">✕</button>
+              ` : ''}
+            </div>
+            ${isEditing ? `
+              <input type="text" class="tp-input tp-hl-title-input" data-idx="${idx}" value="${this.escapeHtml((hl && hl.title) || '')}" placeholder="Highlight caption" />
+            ` : `
+              <div class="tp-highlight-caption">
+                <span class="tp-highlight-bar" aria-hidden="true"></span>
+                <span>${this.escapeHtml((hl && hl.title) || '')}</span>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('')}
+    </div>`;
+
+    container.innerHTML = `
+      <div class="tp-wrapper">
+        <!-- Toolbar -->
+        <div class="tp-toolbar no-print">
+          <div class="tp-toolbar-left">
+            <div class="tp-toolbar-title-wrap">
+              <span class="tp-toolbar-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              </span>
+              <div>
+                <div class="tp-toolbar-title">Teacher Portfolio</div>
+                <div class="tp-toolbar-sub">AAA Academy Educator Showcase • Editable &amp; Cloud Synced</div>
+              </div>
+            </div>
+
+            <select id="tpTeacherSelect" class="tp-teacher-select" onchange="app.selectTeacherPortfolio(this.value)" title="Switch Teacher Portfolio">
+              ${teacherSelectOptions}
+            </select>
+
+            ${this.isAdmin ? `
+              <button type="button" class="tp-btn tp-btn-ghost" onclick="app.addNewTeacherPortfolio()" title="Create a new teacher portfolio">
+                + New Teacher
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="tp-toolbar-actions">
+            ${!isEditing ? `
+              <button type="button" class="tp-btn tp-btn-ghost" onclick="app.printTeacherPortfolio()" title="Print or Save Portfolio as PDF">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print / PDF</span>
+              </button>
+              ${canEdit ? `
+                <button type="button" class="tp-btn tp-btn-red" onclick="app.togglePortfolioEditMode(true)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  <span>Edit Portfolio</span>
+                </button>
+              ` : ''}
+            ` : `
+              <button type="button" class="tp-btn tp-btn-ghost" onclick="app.cancelPortfolioEdit()">Cancel</button>
+              <button type="button" class="tp-btn tp-btn-save" onclick="app.saveTeacherPortfolioEdits()">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Save Portfolio</span>
+              </button>
+            `}
+          </div>
+        </div>
+
+        ${isEditing ? `
+          <div class="tp-edit-banner no-print">
+            <span>Editing Mode Active — Update photo, name, bio, qualifications, experience, skills, highlights, or contact details below, then click <strong>Save Portfolio</strong>.</span>
+          </div>
+        ` : ''}
+
+        <!-- Main Reference-Design Portfolio Canvas -->
+        <div id="teacherPortfolioSheet" class="tp-sheet">
+          <!-- HERO HEADER -->
+          <div class="tp-hero">
+            <div class="tp-hero-ribbon-tl" aria-hidden="true"></div>
+            <div class="tp-hero-ribbon-bl" aria-hidden="true"></div>
+            <div class="tp-hero-ribbon-br" aria-hidden="true"></div>
+            <div class="tp-hero-watermark" aria-hidden="true">AAA</div>
+
+            <div class="tp-portrait-wrap">
+              <div class="tp-portrait-frame">
+                <img id="tpHeroPhotoImg" class="tp-portrait-img" src="${this.escapeHtml(photoSrc)}"
+                  alt="${safeFirst} ${safeLast}" onerror="this.src='assets/default_robot_avatar.svg'" />
+                ${isEditing ? `
+                  <button type="button" class="tp-photo-overlay-btn" onclick="app.triggerPortfolioHeroPhotoUpload()">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Change Photo</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="tp-hero-info">
+              ${isEditing ? `
+                <div class="tp-edit-name-grid">
+                  <div>
+                    <label class="tp-field-label">First Name</label>
+                    <input type="text" id="tpInputFirstName" class="tp-input tp-input-name" value="${safeFirst}" placeholder="First Name" />
+                  </div>
+                  <div>
+                    <label class="tp-field-label">Last Name (Red Accent)</label>
+                    <input type="text" id="tpInputLastName" class="tp-input tp-input-name tp-input-name-red" value="${safeLast}" placeholder="Last Name" />
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.55rem; margin-bottom:0.55rem; max-width:560px;">
+                  <div>
+                    <label class="tp-field-label">Role / Position</label>
+                    <input type="text" id="tpInputRole" class="tp-input" value="${safeRole}" placeholder="Computer Science Teacher" />
+                  </div>
+                  <div>
+                    <label class="tp-field-label">Personal Motto / Quote</label>
+                    <input type="text" id="tpInputQuote" class="tp-input" value="${safeQuote}" placeholder="Learn today, Lead tomorrow" />
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.55rem; max-width:640px;">
+                  <div>
+                    <label class="tp-field-label">Email Address</label>
+                    <input type="email" id="tpInputEmail" class="tp-input" value="${safeEmail}" placeholder="teacher@aaa.edu.kh" />
+                  </div>
+                  <div>
+                    <label class="tp-field-label">Phone Number</label>
+                    <input type="text" id="tpInputPhone" class="tp-input" value="${safePhone}" placeholder="+855 12 345 678" />
+                  </div>
+                  <div>
+                    <label class="tp-field-label">Location</label>
+                    <input type="text" id="tpInputLocation" class="tp-input" value="${safeLocation}" placeholder="Phnom Penh, Cambodia" />
+                  </div>
+                </div>
+              ` : `
+                <h1 class="tp-name-heading">
+                  <span>${safeFirst}</span>
+                  ${safeLast ? `<span class="tp-name-accent">${safeLast}</span>` : ''}
+                </h1>
+                <div class="tp-role-subtitle">${safeRole}</div>
+                ${safeQuote ? `<div class="tp-quote-text">&ldquo;${safeQuote}&rdquo;</div>` : ''}
+                <div class="tp-contact-strip">
+                  ${safeEmail ? `
+                    <div class="tp-contact-item">
+                      <span class="tp-contact-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                      </span>
+                      <span>${safeEmail}</span>
+                    </div>
+                  ` : ''}
+                  ${safePhone ? `
+                    <div class="tp-contact-item">
+                      <span class="tp-contact-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                      </span>
+                      <span>${safePhone}</span>
+                    </div>
+                  ` : ''}
+                  ${safeLocation ? `
+                    <div class="tp-contact-item">
+                      <span class="tp-contact-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                      </span>
+                      <span>${safeLocation}</span>
+                    </div>
+                  ` : ''}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- MAIN CONTENT CARDS -->
+          <div class="tp-body">
+            <!-- Middle 3-Column Bento Grid -->
+            <div class="tp-mid-grid">
+              <!-- About Me Card -->
+              <div class="tp-card">
+                <div class="tp-card-head-row">
+                  <div class="tp-card-pill">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.33 0-8 2.17-8 5v1h16v-1c0-2.83-3.67-5-8-5z"/></svg>
+                    <span>About Me</span>
+                  </div>
+                </div>
+                ${isEditing
+                  ? `<textarea id="tpInputAbout" class="tp-textarea" placeholder="Write your teaching philosophy and bio...">${safeAbout}</textarea>`
+                  : `<p class="tp-about-text">${safeAbout}</p>`}
+              </div>
+
+              <!-- Middle Column: Qualifications + Experience Stacked -->
+              <div class="tp-mid-stack">
+                <div class="tp-card">
+                  <div class="tp-card-head-row">
+                    <div class="tp-card-pill">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                      <span>Qualifications</span>
+                    </div>
+                    ${isEditing ? `<button type="button" class="tp-add-mini-btn" onclick="app.portfolioAddItem('qualifications')">+ Add</button>` : ''}
+                  </div>
+                  ${qualificationsHtml}
+                </div>
+
+                <div class="tp-card">
+                  <div class="tp-card-head-row">
+                    <div class="tp-card-pill">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                      <span>Experience</span>
+                    </div>
+                    ${isEditing ? `<button type="button" class="tp-add-mini-btn" onclick="app.portfolioAddItem('experience')">+ Add</button>` : ''}
+                  </div>
+                  ${experienceHtml}
+                </div>
+              </div>
+
+              <!-- Skills Card -->
+              <div class="tp-card tp-skills-card">
+                <div class="tp-card-head-row">
+                  <div class="tp-card-pill">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Skills</span>
+                  </div>
+                  ${isEditing ? `<button type="button" class="tp-add-mini-btn" onclick="app.portfolioAddItem('skills')">+ Add</button>` : ''}
+                </div>
+                ${skillsHtml}
+              </div>
+            </div>
+
+            <!-- Bottom 2-Column Row -->
+            <div class="tp-bottom-grid">
+              <!-- Teaching Highlights Card -->
+              <div class="tp-card">
+                <div class="tp-card-head-row">
+                  <div class="tp-card-pill">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Teaching Highlights</span>
+                  </div>
+                  ${isEditing ? `<button type="button" class="tp-add-mini-btn" onclick="app.portfolioAddItem('highlights')">+ Add</button>` : ''}
+                </div>
+                ${highlightsHtml}
+              </div>
+
+              <!-- Contact Me Card -->
+              <div class="tp-card tp-contact-card">
+                <div>
+                  <div class="tp-card-head-row">
+                    <div class="tp-card-pill">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                      <span>Contact Me</span>
+                    </div>
+                  </div>
+                  ${isEditing ? `
+                    <div style="display:flex; flex-direction:column; gap:0.55rem;">
+                      <div>
+                        <label class="tp-field-label">Contact Message</label>
+                        <textarea id="tpInputContactText" class="tp-textarea" style="min-height:74px;">${safeContactText}</textarea>
+                      </div>
+                      <div>
+                        <label class="tp-field-label">Button Text</label>
+                        <input type="text" id="tpInputContactBtn" class="tp-input" value="${safeContactBtn}" placeholder="Send Message" />
+                      </div>
+                      <div>
+                        <label class="tp-field-label">Telegram / Contact Link (Optional)</label>
+                        <input type="text" id="tpInputContactLink" class="tp-input" value="${safeContactLink}" placeholder="https://t.me/username or mailto:..." />
+                      </div>
+                    </div>
+                  ` : `
+                    <p class="tp-contact-desc">${safeContactText}</p>
+                  `}
+                </div>
+                ${!isEditing ? `
+                  <button type="button" class="tp-send-msg-btn" onclick="app.openPortfolioContactAction()">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <span>${safeContactBtn}</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  selectTeacherPortfolio(teacherKey) {
+    this.selectedPortfolioTeacherKey = String(teacherKey || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '') || 'lunraksa';
+    this.portfolioEditMode = false;
+    this.portfolioDraft = null;
+    this.renderTeacherPortfolioTab();
+  }
+
+  addNewTeacherPortfolio() {
+    if (!this.checkAdminPermission('create a teacher portfolio')) return;
+    const rawName = prompt('Enter New Teacher Full Name (e.g., Sok Dara):');
+    if (!rawName || !rawName.trim()) return;
+    const cleanName = rawName.trim();
+    const key = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!key) return;
+    const words = cleanName.split(/\s+/).filter(Boolean);
+    const firstName = words.length > 1 ? words.slice(0, -1).join(' ') : words[0];
+    const lastName = words.length > 1 ? words[words.length - 1] : '';
+    const base = window.storageManager.buildDefaultTeacherPortfolio(key);
+    base.firstName = firstName;
+    base.lastName = lastName;
+    window.storageManager.saveTeacherPortfolio(key, base);
+    this.selectedPortfolioTeacherKey = key;
+    this.portfolioEditMode = true;
+    this.portfolioDraft = JSON.parse(JSON.stringify(base));
+    this.renderTeacherPortfolioTab();
+    this.showToast('Portfolio Created', `${cleanName}'s portfolio is ready to edit!`, 'success');
+  }
+
+  togglePortfolioEditMode(enable) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (enable && !this.canEditTeacherPortfolio(key)) {
+      this.showToast('Edit Restricted', 'Only this teacher or Head Administrator LUN RAKSA can edit this portfolio.', 'warning');
+      return;
+    }
+    this.portfolioEditMode = !!enable;
+    if (this.portfolioEditMode) {
+      this.portfolioDraft = JSON.parse(JSON.stringify(window.storageManager.getTeacherPortfolio(key)));
+    } else {
+      this.portfolioDraft = null;
+    }
+    this.renderTeacherPortfolioTab();
+  }
+
+  cancelPortfolioEdit() {
+    this.portfolioEditMode = false;
+    this.portfolioDraft = null;
+    this.renderTeacherPortfolioTab();
+  }
+
+  syncPortfolioDraftFromDom() {
+    if (!this.portfolioDraft) {
+      const key = this.getActivePortfolioTeacherKey();
+      this.portfolioDraft = JSON.parse(JSON.stringify(window.storageManager.getTeacherPortfolio(key)));
+    }
+    const d = this.portfolioDraft;
+    const val = (id, fallback) => {
+      const el = document.getElementById(id);
+      return el ? el.value : fallback;
+    };
+    d.firstName = val('tpInputFirstName', d.firstName).trim();
+    d.lastName = val('tpInputLastName', d.lastName).trim();
+    d.role = val('tpInputRole', d.role).trim();
+    d.quote = val('tpInputQuote', d.quote).trim();
+    d.email = val('tpInputEmail', d.email).trim();
+    d.phone = val('tpInputPhone', d.phone).trim();
+    d.location = val('tpInputLocation', d.location).trim();
+    d.about = val('tpInputAbout', d.about).trim();
+    d.contactText = val('tpInputContactText', d.contactText).trim();
+    d.contactButtonText = val('tpInputContactBtn', d.contactButtonText).trim() || 'Send Message';
+    d.contactLink = val('tpInputContactLink', d.contactLink).trim();
+
+    const qualEls = document.querySelectorAll('.tp-qual-input');
+    if (qualEls.length > 0 || document.getElementById('tpInputAbout')) {
+      d.qualifications = Array.from(qualEls).map(el => el.value.trim()).filter(Boolean);
+    }
+    const expEls = document.querySelectorAll('.tp-exp-input');
+    if (expEls.length > 0 || document.getElementById('tpInputAbout')) {
+      d.experience = Array.from(expEls).map(el => el.value.trim()).filter(Boolean);
+    }
+    const skillNames = document.querySelectorAll('.tp-skill-name-input');
+    const skillIcons = document.querySelectorAll('.tp-skill-icon-select');
+    if (skillNames.length > 0 || document.getElementById('tpInputAbout')) {
+      d.skills = Array.from(skillNames).map((el, i) => ({
+        name: el.value.trim() || 'Skill',
+        icon: (skillIcons[i] && skillIcons[i].value) || 'robotics'
+      }));
+    }
+    const hlTitles = document.querySelectorAll('.tp-hl-title-input');
+    if (hlTitles.length > 0) {
+      d.highlights = Array.from(hlTitles).map((el, i) => ({
+        title: el.value.trim() || `Highlight ${i + 1}`,
+        image: (d.highlights && d.highlights[i] && d.highlights[i].image) || ''
+      }));
+    }
+    return d;
+  }
+
+  portfolioAddItem(section) {
+    const d = this.syncPortfolioDraftFromDom();
+    if (section === 'qualifications') {
+      d.qualifications = [...(d.qualifications || []), 'New Qualification'];
+    } else if (section === 'experience') {
+      d.experience = [...(d.experience || []), 'New Teaching Experience – AAA Academy'];
+    } else if (section === 'skills') {
+      d.skills = [...(d.skills || []), { name: 'New Skill', icon: 'stem' }];
+    } else if (section === 'highlights') {
+      d.highlights = [...(d.highlights || []), { title: 'New Classroom Highlight', image: '' }];
+    }
+    this.renderTeacherPortfolioTab();
+  }
+
+  portfolioRemoveItem(section, index) {
+    const d = this.syncPortfolioDraftFromDom();
+    if (Array.isArray(d[section])) {
+      d[section].splice(index, 1);
+    }
+    this.renderTeacherPortfolioTab();
+  }
+
+  triggerPortfolioHeroPhotoUpload() {
+    const input = document.getElementById('tpHeroPhotoInput');
+    if (input) input.click();
+  }
+
+  async handlePortfolioHeroPhotoUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file || !file.type.startsWith('image/')) {
+      this.showToast('Invalid File', 'Please select a valid image file (JPG, PNG, WEBP).', 'warning');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const compressed = await this.compressImageDataUrl(e.target.result, 420, 0.82);
+      const d = this.syncPortfolioDraftFromDom();
+      d.photo = compressed;
+      this.renderTeacherPortfolioTab();
+      this.showToast('Photo Updated', 'Teacher portrait updated. Click Save Portfolio to sync.', 'info');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  triggerPortfolioHighlightPhotoUpload(index) {
+    this._pendingPortfolioHighlightIndex = index;
+    const input = document.getElementById('tpHighlightPhotoInput');
+    if (input) input.click();
+  }
+
+  async handlePortfolioHighlightPhotoUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    const idx = Number(this._pendingPortfolioHighlightIndex);
+    if (!file || !file.type.startsWith('image/') || Number.isNaN(idx)) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const compressed = await this.compressImageDataUrl(e.target.result, 560, 0.78);
+      const d = this.syncPortfolioDraftFromDom();
+      if (Array.isArray(d.highlights) && d.highlights[idx]) {
+        d.highlights[idx].image = compressed;
+      }
+      this.renderTeacherPortfolioTab();
+      this.showToast('Highlight Photo Updated', 'Click Save Portfolio to keep your changes.', 'info');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  saveTeacherPortfolioEdits() {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) {
+      this.showToast('Edit Restricted', 'You do not have permission to edit this portfolio.', 'warning');
+      return;
+    }
+    const draft = this.syncPortfolioDraftFromDom();
+    window.storageManager.saveTeacherPortfolio(key, draft);
+    this.portfolioEditMode = false;
+    this.portfolioDraft = null;
+    this.renderTeacherPortfolioTab();
+    try { this.playSound('success'); } catch (e) { }
+    const fullName = `${draft.firstName || ''} ${draft.lastName || ''}`.trim() || 'Teacher';
+    this.showToast('Portfolio Saved!', `${fullName}'s portfolio has been saved and synced across all devices.`, 'success');
+  }
+
+  openPortfolioContactAction() {
+    const key = this.getActivePortfolioTeacherKey();
+    const data = window.storageManager.getTeacherPortfolio(key);
+    const link = String(data.contactLink || '').trim();
+    if (link && (link.startsWith('http://') || link.startsWith('https://') || link.startsWith('mailto:') || link.startsWith('tel:'))) {
+      window.open(link, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const email = String(data.email || '').trim();
+    const phone = String(data.phone || '').trim();
+    const fullName = `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'Teacher';
+    if (email) {
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Message for ' + fullName + ' — AAA Academy')}`;
+      this.showToast('Opening Email', `Contacting ${fullName} (${email})`, 'info');
+    } else if (phone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(phone).catch(() => { });
+      }
+      this.showToast('Contact Info Copied', `${fullName}: ${phone}`, 'success');
+    } else {
+      this.showToast('No Contact Set', 'Click Edit Portfolio to add an email, phone, or Telegram link.', 'info');
+    }
+  }
+
+  printTeacherPortfolio() {
+    const sheet = document.getElementById('teacherPortfolioSheet');
+    if (!sheet) return;
+    window.print();
   }
 }
 

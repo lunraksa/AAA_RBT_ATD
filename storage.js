@@ -17,7 +17,8 @@ const STORAGE_KEYS = {
   BRANCHES: 'face_attendance_branches',
   COURSES: 'face_attendance_courses',
   LOGBOOK: 'face_attendance_logbook',
-  STUDENT_LOGBOOK: 'face_attendance_student_logbook'
+  STUDENT_LOGBOOK: 'face_attendance_student_logbook',
+  TEACHER_PORTFOLIOS: 'face_attendance_teacher_portfolios'
 };
 
 // Default Pre-Configured Branches Directory
@@ -1831,7 +1832,44 @@ class StorageManager {
               }
             }
           }
+
+          // G. Teacher Portfolios (Synced across all devices in realtime)
+          if (stateMap.teacher_portfolios && stateMap.teacher_portfolios.records && typeof stateMap.teacher_portfolios.records === 'object') {
+            this._teacherPortfoliosCache = { ...(this._teacherPortfoliosCache || {}), ...stateMap.teacher_portfolios.records };
+            this.safeSetItem(STORAGE_KEYS.TEACHER_PORTFOLIOS, JSON.stringify(this._teacherPortfoliosCache));
+            if (window.app && typeof window.app.onRealtimeSync === 'function') {
+              window.app.onRealtimeSync('teacherPortfolios', this._teacherPortfoliosCache);
+            }
+          }
         });
+      }
+
+      // Also listen to RTDB admin_profile/teacher_portfolios as a fast backup mirror
+      if (window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('admin_profile/teacher_portfolios').on('value', (snap) => {
+            const data = snap.val();
+            if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+              const localMap = this.getTeacherPortfolios();
+              let changed = false;
+              Object.entries(data).forEach(([k, remoteItem]) => {
+                if (!remoteItem || typeof remoteItem !== 'object') return;
+                const localItem = localMap[k];
+                if (!localItem || Number(remoteItem.updatedAt || 0) > Number(localItem.updatedAt || 0)) {
+                  localMap[k] = remoteItem;
+                  changed = true;
+                }
+              });
+              if (changed) {
+                this._teacherPortfoliosCache = localMap;
+                this.safeSetItem(STORAGE_KEYS.TEACHER_PORTFOLIOS, JSON.stringify(localMap));
+                if (window.app && typeof window.app.onRealtimeSync === 'function') {
+                  window.app.onRealtimeSync('teacherPortfolios', localMap);
+                }
+              }
+            }
+          });
+        } catch (e) { }
       }
     }, 300);
   }
@@ -4469,7 +4507,7 @@ class StorageManager {
       if (res.ok) {
         const data = await res.json();
         if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-          localStorage.setItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
+          this.safeSetItem(STORAGE_KEYS.STUDENT_LOGBOOK, JSON.stringify(data));
           return data;
         }
       }
@@ -4477,6 +4515,183 @@ class StorageManager {
       console.warn('[Storage] Student logbook cloud sync notice:', e);
     }
     return this.getAllStudentLogbooks();
+  }
+
+  // =========================================================================
+  // TEACHER PORTFOLIO STORAGE & REALTIME CLOUD SYNC
+  // =========================================================================
+
+  getTeacherPortfolios() {
+    try {
+      if (this._teacherPortfoliosCache && typeof this._teacherPortfoliosCache === 'object') {
+        return { ...this._teacherPortfoliosCache };
+      }
+      const raw = localStorage.getItem(STORAGE_KEYS.TEACHER_PORTFOLIOS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          this._teacherPortfoliosCache = parsed;
+          return { ...parsed };
+        }
+      }
+    } catch (e) { }
+    return {};
+  }
+
+  buildDefaultTeacherPortfolio(teacherKey) {
+    const cleanKey = String(teacherKey || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '') || 'lunraksa';
+    const admins = this.getUniqueAdmins ? this.getUniqueAdmins() : this.getAdmins();
+    const matched = admins.find(a => {
+      const u = String(a.username || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const n = String(a.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return u === cleanKey || n === cleanKey || (Array.isArray(a.aliases) && a.aliases.includes(cleanKey));
+    }) || null;
+
+    if (cleanKey === 'lunraksa' || cleanKey === 'raksa') {
+      const photo = (matched && this.isValidAdminPhoto(matched.photo)) ? matched.photo : 'assets/lun_raksa.jpg';
+      return {
+        key: 'lunraksa',
+        firstName: 'Lun',
+        lastName: 'RakSa',
+        role: 'Computer Science Teacher',
+        quote: 'Learn today, Lead tomorrow',
+        email: (matched && matched.email && !matched.email.includes('robotics.edu')) ? matched.email : 'lun.raksa@aaa.edu.kh',
+        phone: (matched && matched.phone) || '+855 12 345 678',
+        location: 'Phnom Penh, Cambodia',
+        photo,
+        about: 'I am a dedicated and passionate Computer Science Teacher at AAA Academy. I believe in creating an engaging, supportive, and innovative learning environment where every student can explore, question, and grow.',
+        qualifications: [
+          'Bachelor of Computer Science',
+          'Royal University of Phnom Penh (2015 – 2019)'
+        ],
+        experience: [
+          'Computer Science Teacher – AAA Academy',
+          'Robotics Instructor – AAA Academy',
+          'STEM Education Facilitator'
+        ],
+        skills: [
+          { name: 'Python', icon: 'python' },
+          { name: 'Java', icon: 'java' },
+          { name: 'Robotics', icon: 'robotics' },
+          { name: 'Web Development', icon: 'web' }
+        ],
+        highlights: [
+          { title: 'Robotics & AI for Kids', image: '' },
+          { title: 'STEM Education', image: '' },
+          { title: 'Coding & 3D Design', image: '' }
+        ],
+        contactText: "Let's connect! Feel free to reach out for collaboration or any inquiries.",
+        contactButtonText: 'Send Message',
+        contactLink: '',
+        updatedAt: 0
+      };
+    }
+
+    const fullName = matched ? String(matched.name || cleanKey).trim() : cleanKey;
+    const toTitle = (s) => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const words = toTitle(fullName).split(/\s+/).filter(Boolean);
+    const firstName = words.length > 1 ? words.slice(0, -1).join(' ') : (words[0] || 'Teacher');
+    const lastName = words.length > 1 ? words[words.length - 1] : '';
+    const photo = (matched && this.isValidAdminPhoto(matched.photo)) ? matched.photo : 'assets/default_robot_avatar.svg';
+
+    return {
+      key: cleanKey,
+      firstName,
+      lastName,
+      role: (matched && matched.role && matched.role !== 'Administrator') ? matched.role : 'Robotics & STEM Teacher',
+      quote: 'Inspiring young innovators every day',
+      email: (matched && matched.email) || `${cleanKey}@aaa.edu.kh`,
+      phone: (matched && matched.phone) || '+855 12 888 999',
+      location: 'Phnom Penh, Cambodia',
+      photo,
+      about: `I am a dedicated Robotics & STEM Educator at AAA Academy, focused on hands-on engineering, programming, and creative problem-solving for students across all levels.`,
+      qualifications: [
+        'Bachelor of Computer Science / Engineering',
+        'Certified STEM & Robotics Educator'
+      ],
+      experience: [
+        'Robotics Instructor – AAA Academy',
+        'STEM Education Facilitator'
+      ],
+      skills: [
+        { name: 'Python', icon: 'python' },
+        { name: 'Robotics', icon: 'robotics' },
+        { name: 'Arduino / IoT', icon: 'arduino' },
+        { name: 'Web Development', icon: 'web' }
+      ],
+      highlights: [
+        { title: 'Robotics & AI for Kids', image: '' },
+        { title: 'STEM Education', image: '' },
+        { title: 'Coding & 3D Design', image: '' }
+      ],
+      contactText: "Let's connect! Feel free to reach out for collaboration or any inquiries.",
+      contactButtonText: 'Send Message',
+      contactLink: '',
+      updatedAt: 0
+    };
+  }
+
+  getTeacherPortfolio(teacherKey) {
+    const cleanKey = String(teacherKey || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '') || 'lunraksa';
+    const all = this.getTeacherPortfolios();
+    const defaults = this.buildDefaultTeacherPortfolio(cleanKey);
+    const saved = all[cleanKey];
+    if (!saved || typeof saved !== 'object') return defaults;
+    return {
+      ...defaults,
+      ...saved,
+      key: cleanKey,
+      qualifications: Array.isArray(saved.qualifications) ? saved.qualifications : defaults.qualifications,
+      experience: Array.isArray(saved.experience) ? saved.experience : defaults.experience,
+      skills: Array.isArray(saved.skills) ? saved.skills : defaults.skills,
+      highlights: Array.isArray(saved.highlights) ? saved.highlights : defaults.highlights
+    };
+  }
+
+  saveTeacherPortfolio(teacherKey, portfolioData) {
+    const cleanKey = String(teacherKey || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '') || 'lunraksa';
+    const all = this.getTeacherPortfolios();
+    const record = {
+      ...this.buildDefaultTeacherPortfolio(cleanKey),
+      ...portfolioData,
+      key: cleanKey,
+      updatedAt: Date.now()
+    };
+    all[cleanKey] = record;
+    this._teacherPortfoliosCache = all;
+    this.safeSetItem(STORAGE_KEYS.TEACHER_PORTFOLIOS, JSON.stringify(all));
+
+    if (window.firebaseClient) {
+      if (typeof window.firebaseClient.saveAppState === 'function') {
+        window.firebaseClient.saveAppState('teacher_portfolios', { records: all });
+      }
+      if (window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('admin_profile/teacher_portfolios/' + cleanKey).set(record).catch(() => { });
+        } catch (e) { }
+      }
+    }
+    return record;
+  }
+
+  deleteTeacherPortfolio(teacherKey) {
+    const cleanKey = String(teacherKey || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!cleanKey) return false;
+    const all = this.getTeacherPortfolios();
+    delete all[cleanKey];
+    this._teacherPortfoliosCache = all;
+    this.safeSetItem(STORAGE_KEYS.TEACHER_PORTFOLIOS, JSON.stringify(all));
+    if (window.firebaseClient) {
+      if (typeof window.firebaseClient.saveAppState === 'function') {
+        window.firebaseClient.saveAppState('teacher_portfolios', { records: all });
+      }
+      if (window.firebaseClient.db) {
+        try {
+          window.firebaseClient.db.ref('admin_profile/teacher_portfolios/' + cleanKey).remove().catch(() => { });
+        } catch (e) { }
+      }
+    }
+    return true;
   }
 }
 
