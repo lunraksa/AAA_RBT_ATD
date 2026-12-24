@@ -4559,6 +4559,9 @@ class StorageManager {
         phone: (matched && matched.phone) || '+855 12 345 678',
         location: 'Phnom Penh, Cambodia',
         photo,
+        photoScale: 100,
+        photoOffsetX: 0,
+        photoOffsetY: 0,
         about: 'I am a dedicated and passionate Computer Science Teacher at AAA Academy. I believe in creating an engaging, supportive, and innovative learning environment where every student can explore, question, and grow.',
         qualifications: [
           'Bachelor of Computer Science',
@@ -4604,6 +4607,9 @@ class StorageManager {
       phone: (matched && matched.phone) || '+855 12 888 999',
       location: 'Phnom Penh, Cambodia',
       photo,
+      photoScale: 100,
+      photoOffsetX: 0,
+      photoOffsetY: 0,
       about: `I am a dedicated Robotics & STEM Educator at AAA Academy, focused on hands-on engineering, programming, and creative problem-solving for students across all levels.`,
       qualifications: [
         'Bachelor of Computer Science / Engineering',

@@ -14225,6 +14225,10 @@ class AttendanceApp {
       ? data.photo
       : 'assets/lun_raksa.jpg';
     const isTransparentPortrait = /^data:image\/(png|webp|svg\+xml|gif)/i.test(photoSrc) || /\.(png|webp|svg)(\?.*)?$/i.test(photoSrc);
+    const photoScale = Math.min(200, Math.max(50, Number(data.photoScale) || 100));
+    const photoOffsetX = Math.min(80, Math.max(-80, Number(data.photoOffsetX) || 0));
+    const photoOffsetY = Math.min(80, Math.max(-80, Number(data.photoOffsetY) || 0));
+    const portraitTransformStyle = `transform: translate(${photoOffsetX}px, ${photoOffsetY}px) scale(${(photoScale / 100).toFixed(2)}); transform-origin: center bottom;`;
 
     const teacherSelectOptions = Array.from(teacherOptionsMap.entries())
       .sort((a, b) => (a[0] === 'lunraksa' ? -1 : b[0] === 'lunraksa' ? 1 : a[1].localeCompare(b[1])))
@@ -14403,6 +14407,7 @@ class AttendanceApp {
             <div class="tp-portrait-wrap">
               <div class="tp-portrait-frame ${isTransparentPortrait ? 'is-cutout' : 'is-solid'}">
                 <img id="tpHeroPhotoImg" class="tp-portrait-img ${isTransparentPortrait ? 'is-cutout' : 'is-solid'}" src="${this.escapeHtml(photoSrc)}"
+                  style="${portraitTransformStyle}"
                   alt="${safeFirst} ${safeLast}" onerror="this.src='assets/default_robot_avatar.svg'" />
                 ${isEditing ? `
                   <button type="button" class="tp-photo-overlay-btn" onclick="app.triggerPortfolioHeroPhotoUpload()">
@@ -14411,6 +14416,24 @@ class AttendanceApp {
                   </button>
                 ` : ''}
               </div>
+              ${isEditing ? `
+                <div class="tp-photo-adjust-bar no-print">
+                  <div class="tp-adjust-zoom-row">
+                    <button type="button" class="tp-adj-btn" onclick="app.stepPortfolioPhotoScale(-10)" title="Make photo smaller">−</button>
+                    <input type="range" id="tpPhotoScaleSlider" class="tp-adj-slider" min="50" max="200" step="5" value="${photoScale}"
+                      oninput="app.updatePortfolioPhotoScale(this.value)" title="Adjust profile picture size" />
+                    <button type="button" class="tp-adj-btn" onclick="app.stepPortfolioPhotoScale(10)" title="Make photo bigger">+</button>
+                    <span id="tpPhotoScaleLabel" class="tp-adj-pct">${photoScale}%</span>
+                  </div>
+                  <div class="tp-adjust-nudge-row">
+                    <button type="button" class="tp-adj-nudge" onclick="app.nudgePortfolioPhoto(-6, 0)" title="Move left">←</button>
+                    <button type="button" class="tp-adj-nudge" onclick="app.nudgePortfolioPhoto(0, -6)" title="Move up">↑</button>
+                    <button type="button" class="tp-adj-nudge" onclick="app.nudgePortfolioPhoto(0, 6)" title="Move down">↓</button>
+                    <button type="button" class="tp-adj-nudge" onclick="app.nudgePortfolioPhoto(6, 0)" title="Move right">→</button>
+                    <button type="button" class="tp-adj-reset" onclick="app.resetPortfolioPhotoAdjust()" title="Reset photo size and position">Reset</button>
+                  </div>
+                </div>
+              ` : ''}
             </div>
 
             <div class="tp-hero-info">
@@ -14667,6 +14690,12 @@ class AttendanceApp {
     d.contactText = val('tpInputContactText', d.contactText).trim();
     d.contactButtonText = val('tpInputContactBtn', d.contactButtonText).trim() || 'Send Message';
     d.contactLink = val('tpInputContactLink', d.contactLink).trim();
+    const scaleSlider = document.getElementById('tpPhotoScaleSlider');
+    if (scaleSlider) {
+      d.photoScale = Math.min(200, Math.max(50, Number(scaleSlider.value) || 100));
+    }
+    d.photoOffsetX = Math.min(80, Math.max(-80, Number(d.photoOffsetX) || 0));
+    d.photoOffsetY = Math.min(80, Math.max(-80, Number(d.photoOffsetY) || 0));
 
     const qualEls = document.querySelectorAll('.tp-qual-input');
     if (qualEls.length > 0 || document.getElementById('tpInputAbout')) {
@@ -14724,6 +14753,62 @@ class AttendanceApp {
       d[section].splice(index, 1);
     }
     this.renderTeacherPortfolioTab();
+  }
+
+  applyLivePortfolioPhotoTransform() {
+    if (!this.portfolioDraft) return;
+    const scale = Math.min(200, Math.max(50, Number(this.portfolioDraft.photoScale) || 100));
+    const ox = Math.min(80, Math.max(-80, Number(this.portfolioDraft.photoOffsetX) || 0));
+    const oy = Math.min(80, Math.max(-80, Number(this.portfolioDraft.photoOffsetY) || 0));
+    this.portfolioDraft.photoScale = scale;
+    this.portfolioDraft.photoOffsetX = ox;
+    this.portfolioDraft.photoOffsetY = oy;
+
+    const img = document.getElementById('tpHeroPhotoImg');
+    if (img) {
+      img.style.transform = `translate(${ox}px, ${oy}px) scale(${(scale / 100).toFixed(2)})`;
+      img.style.transformOrigin = 'center bottom';
+    }
+    const slider = document.getElementById('tpPhotoScaleSlider');
+    if (slider && Number(slider.value) !== scale) slider.value = String(scale);
+    const lbl = document.getElementById('tpPhotoScaleLabel');
+    if (lbl) lbl.textContent = `${scale}%`;
+  }
+
+  updatePortfolioPhotoScale(rawVal) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
+    if (!this.portfolioDraft) this.syncPortfolioDraftFromDom();
+    this.portfolioDraft.photoScale = Math.min(200, Math.max(50, Number(rawVal) || 100));
+    this.applyLivePortfolioPhotoTransform();
+  }
+
+  stepPortfolioPhotoScale(delta) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
+    if (!this.portfolioDraft) this.syncPortfolioDraftFromDom();
+    const cur = Number(this.portfolioDraft.photoScale) || 100;
+    this.portfolioDraft.photoScale = Math.min(200, Math.max(50, cur + Number(delta || 0)));
+    this.applyLivePortfolioPhotoTransform();
+  }
+
+  nudgePortfolioPhoto(dx, dy) {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
+    if (!this.portfolioDraft) this.syncPortfolioDraftFromDom();
+    this.portfolioDraft.photoOffsetX = Math.min(80, Math.max(-80, (Number(this.portfolioDraft.photoOffsetX) || 0) + Number(dx || 0)));
+    this.portfolioDraft.photoOffsetY = Math.min(80, Math.max(-80, (Number(this.portfolioDraft.photoOffsetY) || 0) + Number(dy || 0)));
+    this.applyLivePortfolioPhotoTransform();
+  }
+
+  resetPortfolioPhotoAdjust() {
+    const key = this.getActivePortfolioTeacherKey();
+    if (!this.canEditTeacherPortfolio(key)) return;
+    if (!this.portfolioDraft) this.syncPortfolioDraftFromDom();
+    this.portfolioDraft.photoScale = 100;
+    this.portfolioDraft.photoOffsetX = 0;
+    this.portfolioDraft.photoOffsetY = 0;
+    this.applyLivePortfolioPhotoTransform();
   }
 
   triggerPortfolioHeroPhotoUpload() {
