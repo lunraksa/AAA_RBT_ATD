@@ -1579,6 +1579,68 @@ class AttendanceApp {
       }
     });
 
+    // Helper: Canonical time signature so duplicate time labels (e.g. "Session 1" / "8:30AM - 10:00AM" and "8:30 AM - 10:00 AM") ALWAYS merge into ONE single student list!
+    const getCanonicalTimeSig = (sessKey, dayKeyForLookup = 'all') => {
+      const lowerKey = String(sessKey || 'Session 1').trim().toLowerCase();
+      const customObj = dayKeyForLookup === 'all'
+        ? (customListByKey.get(`saturday__${lowerKey}`) || customListByKey.get(`sunday__${lowerKey}`) || null)
+        : (customListByKey.get(`${dayKeyForLookup}__${lowerKey}`) || null);
+      const meta = getSessionSlotMeta(sessKey);
+      const displayTitle = (rsCfg[`time_${meta.safeSessKey}`] && rsCfg[`time_${meta.safeSessKey}`].trim())
+        || (customObj && customObj.timeTitle)
+        || meta.title;
+      const sig = (window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function')
+        ? window.storageManager.normalizeStudyTimeSignature(displayTitle)
+        : displayTitle.toLowerCase().replace(/\s+/g, '');
+      return { sig: sig || lowerKey, displayTitle, customObj, meta };
+    };
+
+    const mergeIntoSingleTimeGroups = (rowsList, extraCustomLists, dayKeyForLookup = 'all') => {
+      const bySig = new Map();
+      const ensureBucket = (rawSess, extraCustomObj = null) => {
+        const clean = String(rawSess || 'Session 1').trim();
+        const info = getCanonicalTimeSig(clean, dayKeyForLookup);
+        const isBuiltIn = /^session\s*[1-4]$/i.test(clean);
+        let bucket = bySig.get(info.sig);
+        if (!bucket) {
+          bucket = {
+            primaryKey: clean,
+            primaryIsBuiltIn: isBuiltIn,
+            rows: [],
+            seenStudentIds: new Set(),
+            mergedKeys: new Set([clean]),
+            customIds: new Set()
+          };
+          bySig.set(info.sig, bucket);
+        } else {
+          bucket.mergedKeys.add(clean);
+          // Prefer built-in Session 1-4 as the canonical primary key when merging with a duplicate custom list
+          if (isBuiltIn && !bucket.primaryIsBuiltIn) {
+            bucket.primaryKey = clean;
+            bucket.primaryIsBuiltIn = true;
+          }
+        }
+        const cObj = extraCustomObj || info.customObj;
+        if (cObj && cObj.id) bucket.customIds.add(cObj.id);
+        return bucket;
+      };
+
+      rowsList.forEach(row => {
+        const bucket = ensureBucket((row.student && row.student.session) || 'Session 1');
+        const stId = String((row.student && row.student.id) || '').trim().toUpperCase();
+        if (!stId || !bucket.seenStudentIds.has(stId)) {
+          if (stId) bucket.seenStudentIds.add(stId);
+          bucket.rows.push(row);
+        }
+      });
+
+      extraCustomLists.forEach(item => {
+        if (item && item.sessionKey) ensureBucket(item.sessionKey, item);
+      });
+
+      return Array.from(bySig.values());
+    };
+
     const getGroupSortMeta = (sessKey, dayKeyForLookup = 'all') => {
       const lowerKey = String(sessKey || '').trim().toLowerCase();
       const customObj = dayKeyForLookup === 'all'
@@ -1811,33 +1873,17 @@ class AttendanceApp {
           totalStudentsRendered += combinedRows.length;
           totalPresentStudents += combinedRows.filter(r => r.presentCount > 0).length;
 
-          const groupsMap = new Map();
-          const groupKeyLookup = new Map();
-          const ensureGroup = (rawSess) => {
-            const clean = String(rawSess || 'Session 1').trim();
-            const lower = clean.toLowerCase();
-            if (!groupKeyLookup.has(lower)) {
-              groupKeyLookup.set(lower, clean);
-              groupsMap.set(clean, []);
-            }
-            return groupKeyLookup.get(lower);
-          };
+          const mergedBuckets = mergeIntoSingleTimeGroups(combinedRows, branchCustomLists, 'all');
 
-          combinedRows.forEach(row => {
-            const key = ensureGroup((row.student && row.student.session) || 'Session 1');
-            groupsMap.get(key).push(row);
-          });
-
-          branchCustomLists.forEach(item => {
-            if (item && item.sessionKey) ensureGroup(item.sessionKey);
-          });
-
-          const sortedGroups = Array.from(groupsMap.entries())
-            .filter(([sessKey]) => {
-              const norm = String(sessKey).trim().toLowerCase();
-              return !(hiddenSet.has(`saturday__${norm}`) && hiddenSet.has(`sunday__${norm}`));
+          const sortedGroups = mergedBuckets
+            .filter(bucket => {
+              const keys = Array.from(bucket.mergedKeys);
+              return !keys.every(k => {
+                const norm = String(k).trim().toLowerCase();
+                return hiddenSet.has(`saturday__${norm}`) && hiddenSet.has(`sunday__${norm}`);
+              });
             })
-            .sort((a, b) => compareSessionGroups(a, b, 'all'));
+            .sort((a, b) => compareSessionGroups([a.primaryKey, a.rows], [b.primaryKey, b.rows], 'all'));
 
           if (sortedGroups.length > 0) {
             const satSessions = satRes.sessions || [];
@@ -1847,7 +1893,9 @@ class AttendanceApp {
             const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || 'SATURDAY & SUNDAY';
             const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
 
-            const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+            const sessionTablesHtml = sortedGroups.map(bucket => {
+              const sessKey = bucket.primaryKey;
+              const rows = bucket.rows;
               const lowerKey = String(sessKey).toLowerCase();
               const customObj = customListByKey.get(`saturday__${lowerKey}`) || customListByKey.get(`sunday__${lowerKey}`) || null;
               const meta = getSessionSlotMeta(sessKey);
@@ -1902,13 +1950,14 @@ class AttendanceApp {
                 ? bodyRowsHtml
                 : `<tr><td colspan="${satSessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
 
-              const customIdArg = customObj ? customObj.id : '';
+              const customIdArg = Array.from(bucket.customIds || []).join(',');
+              const mergedKeysArg = Array.from(bucket.mergedKeys || [sessKey]).join('||').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
               const adminActionsHtml = this.isAdmin ? `
                 <div class="rs-block-actions no-print">
                   <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', 'saturday')">
                     + Add Student to ${this.escapeHtml(displayTitle)}
                   </button>
-                  <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('all', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
+                  <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('all', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}', '${mergedKeysArg}')">
                     Remove List
                   </button>
                 </div>
@@ -1983,25 +2032,13 @@ class AttendanceApp {
         totalStudentsRendered += matrixData.length;
         totalPresentStudents += matrixData.filter(r => r.presentCount > 0).length;
 
-        // Group rows by student's Session (Session 1, Session 2, ... or custom "3:30PM - 5:00PM")
-        const groupsMap = new Map();
-        matrixData.forEach(row => {
-          const sessKey = String((row.student && row.student.session) || 'Session 1').trim();
-          if (!groupsMap.has(sessKey)) groupsMap.set(sessKey, []);
-          groupsMap.get(sessKey).push({ ...row, _dayKey: dayKey });
-        });
+        // Group & auto-merge rows by canonical time signature so identical times ALWAYS merge into ONE single student list!
+        const dayRows = matrixData.map(row => ({ ...row, _dayKey: dayKey }));
+        const mergedBuckets = mergeIntoSingleTimeGroups(dayRows, dayCustomLists, dayKey);
 
-        // Ensure every custom session list for this day/branch appears even if it starts empty!
-        dayCustomLists.forEach(item => {
-          const matchKey = Array.from(groupsMap.keys()).find(k => k.toLowerCase() === String(item.sessionKey).toLowerCase());
-          if (!matchKey) {
-            groupsMap.set(item.sessionKey, []);
-          }
-        });
-
-        const sortedGroups = Array.from(groupsMap.entries())
-          .filter(([sessKey]) => !hiddenSet.has(`${dayKey}__${String(sessKey).trim().toLowerCase()}`))
-          .sort((a, b) => compareSessionGroups(a, b, dayKey));
+        const sortedGroups = mergedBuckets
+          .filter(bucket => !Array.from(bucket.mergedKeys).every(k => hiddenSet.has(`${dayKey}__${String(k).trim().toLowerCase()}`)))
+          .sort((a, b) => compareSessionGroups([a.primaryKey, a.rows], [b.primaryKey, b.rows], dayKey));
         if (sortedGroups.length === 0) return;
 
         const dayTitleKey = `sheetDay_${dayKey}_${safeBranchKey}`;
@@ -2009,7 +2046,9 @@ class AttendanceApp {
         const sheetDayVal = (rsCfg[dayTitleKey] && rsCfg[dayTitleKey].trim()) || dayKey.toUpperCase();
         const sheetSubVal = (rsCfg[subTitleKey] && rsCfg[subTitleKey].trim()) || `ROBOTICS CLASS ${termTitlePart} ${branchTitlePart}`;
 
-        const sessionTablesHtml = sortedGroups.map(([sessKey, rows]) => {
+        const sessionTablesHtml = sortedGroups.map(bucket => {
+          const sessKey = bucket.primaryKey;
+          const rows = bucket.rows;
           const customObj = customListByKey.get(`${dayKey}__${String(sessKey).toLowerCase()}`) || null;
           const meta = getSessionSlotMeta(sessKey);
           const timeFieldKey = `time_${meta.safeSessKey}`;
@@ -2060,13 +2099,14 @@ class AttendanceApp {
             ? bodyRowsHtml
             : `<tr><td colspan="${sessions.length + 4}" class="rs-empty-row">No students in this session yet — click <strong>+ Add Student</strong> below to add or assign students.</td></tr>`;
 
-          const customIdArg = customObj ? customObj.id : '';
+          const customIdArg = Array.from(bucket.customIds || []).join(',');
+          const mergedKeysArg = Array.from(bucket.mergedKeys || [sessKey]).join('||').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const adminActionsHtml = this.isAdmin ? `
             <div class="rs-block-actions no-print">
               <button type="button" class="rs-action-pill" onclick="app.openQuickAddRollStudentModal('${safeSessKeyJs}', '${safeTitleJs}', '${dayKey}')">
                 + Add Student to ${this.escapeHtml(displayTitle)}
               </button>
-              <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('${dayKey}', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}')">
+              <button type="button" class="rs-action-pill danger" onclick="app.removeRollSheetSession('${dayKey}', '${safeSessKeyJs}', '${safeTitleJs}', '${customIdArg}', '${mergedKeysArg}')">
                 Remove List
               </button>
             </div>
@@ -2572,6 +2612,18 @@ class AttendanceApp {
   updateRollSheetField(fieldKey, value) {
     if (!this.checkAdminPermission('edit Student List headers, times, or dates')) return;
     if (window.storageManager && typeof window.storageManager.saveRollSheetField === 'function') {
+      if (String(fieldKey || '').startsWith('time_') && typeof window.storageManager.findExistingRollSheetByTime === 'function') {
+        const cleanVal = String(value || '').trim();
+        const ownSafeKey = String(fieldKey).slice(5);
+        if (cleanVal) {
+          const conflict = window.storageManager.findExistingRollSheetByTime(cleanVal, 'all', ownSafeKey);
+          if (conflict) {
+            this.render11WeekMatrix();
+            this.showToast('Duplicate Time Blocked', `"${conflict.title}" already exists! Cannot have two lists with the same time.`, 'warning');
+            return;
+          }
+        }
+      }
       window.storageManager.saveRollSheetField(fieldKey, value);
       if (String(fieldKey || '').startsWith('time_')) {
         this.render11WeekMatrix();
@@ -2631,14 +2683,22 @@ class AttendanceApp {
     const customLists = window.storageManager.getCustomRollSheetSessions();
     const regSession = document.getElementById('regSession');
     if (!regSession) return;
+    const normSig = (v) => (window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function')
+      ? window.storageManager.normalizeStudyTimeSignature(window.storageManager.resolveSessionDisplayTitle ? window.storageManager.resolveSessionDisplayTitle(v) : v)
+      : String(v || '').toLowerCase().replace(/\s+/g, '');
     const existing = new Set(Array.from(regSession.options).map(o => o.value.toLowerCase()));
+    const existingSigs = new Set(Array.from(regSession.options).map(o => normSig(o.textContent || o.value)).filter(Boolean));
     customLists.forEach(item => {
-      if (item && item.sessionKey && !existing.has(item.sessionKey.toLowerCase())) {
+      if (!item || !item.sessionKey) return;
+      const title = item.timeTitle || item.sessionKey;
+      const sig = normSig(title);
+      if (!existing.has(item.sessionKey.toLowerCase()) && (!sig || !existingSigs.has(sig))) {
         const opt = document.createElement('option');
         opt.value = item.sessionKey;
-        opt.textContent = item.timeTitle || item.sessionKey;
+        opt.textContent = title;
         regSession.appendChild(opt);
         existing.add(item.sessionKey.toLowerCase());
+        if (sig) existingSigs.add(sig);
       }
     });
   }
@@ -2684,7 +2744,12 @@ class AttendanceApp {
 
     const res = window.storageManager.addCustomRollSheetSession({ timeTitle, subtitle, day, branch });
     if (!res || !res.success) {
-      this.showToast('Notice', (res && res.error) || 'Could not create session list.', 'warning');
+      if (res && res.duplicate) {
+        this.render11WeekMatrix();
+        this.showToast('Same Time Already Exists', res.error || `"${timeTitle}" already exists. All students for this time belong in that single list.`, 'warning');
+      } else {
+        this.showToast('Notice', (res && res.error) || 'Could not create session list.', 'warning');
+      }
       return;
     }
     if (window.storageManager.unhideRollSheetSession) {
@@ -2732,21 +2797,28 @@ class AttendanceApp {
     }
   }
 
-  removeRollSheetSession(dayKey, sessionKey, displayTitle, customListId = '') {
+  removeRollSheetSession(dayKey, sessionKey, displayTitle, customListId = '', mergedKeysCsv = '') {
     if (!this.checkAdminPermission('remove a session list')) return;
     const label = displayTitle || sessionKey;
     const dayLabel = dayKey === 'all' ? 'SATURDAY & SUNDAY' : String(dayKey || '').toUpperCase();
     if (!confirm(`Remove "${label}" (${dayLabel}) from Attendance?\n\nStudents themselves will stay safely in Student Management, and you can restore the list anytime.`)) return;
-    if (customListId && window.storageManager.deleteCustomRollSheetSession) {
-      window.storageManager.deleteCustomRollSheetSession(customListId);
+    const customIds = String(customListId || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (window.storageManager.deleteCustomRollSheetSession) {
+      customIds.forEach(cid => window.storageManager.deleteCustomRollSheetSession(cid));
     }
+    const keysToHide = Array.from(new Set([
+      sessionKey,
+      ...String(mergedKeysCsv || '').split('||').map(s => s.trim()).filter(Boolean)
+    ]));
     if (window.storageManager.hideRollSheetSession) {
-      if (dayKey === 'all') {
-        window.storageManager.hideRollSheetSession('saturday', sessionKey);
-        window.storageManager.hideRollSheetSession('sunday', sessionKey);
-      } else {
-        window.storageManager.hideRollSheetSession(dayKey, sessionKey);
-      }
+      keysToHide.forEach(k => {
+        if (dayKey === 'all') {
+          window.storageManager.hideRollSheetSession('saturday', k);
+          window.storageManager.hideRollSheetSession('sunday', k);
+        } else {
+          window.storageManager.hideRollSheetSession(dayKey, k);
+        }
+      });
     }
     this.render11WeekMatrix();
     this.playSound('scan');
@@ -3003,9 +3075,19 @@ class AttendanceApp {
       return defaults[clean.toLowerCase()] || clean;
     };
 
+    const targetSig = (window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function')
+      ? window.storageManager.normalizeStudyTimeSignature(resolveTimeText(this._qaTargetSessionKey || ''))
+      : '';
     const isStudentInTargetSlot = (s) => {
-      return String(s.session || '').trim().toLowerCase() === String(this._qaTargetSessionKey || '').trim().toLowerCase()
-        && String(s.department || 'Saturday').trim().toLowerCase() === String(this._qaTargetDay || 'Saturday').trim().toLowerCase();
+      const sameDay = String(s.department || 'Saturday').trim().toLowerCase() === String(this._qaTargetDay || 'Saturday').trim().toLowerCase();
+      if (!sameDay) return false;
+      const rawSame = String(s.session || '').trim().toLowerCase() === String(this._qaTargetSessionKey || '').trim().toLowerCase();
+      if (rawSame) return true;
+      if (targetSig && window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function') {
+        const stuSig = window.storageManager.normalizeStudyTimeSignature(resolveTimeText(s.session || ''));
+        return !!stuSig && stuSig === targetSig;
+      }
+      return false;
     };
 
     const allStudents = window.storageManager.getStudents() || [];
@@ -7349,12 +7431,18 @@ class AttendanceApp {
 
     const options = [];
     const seenKeys = new Set();
+    const seenTimeSigs = new Set();
+    const getTimeSig = (lbl) => (window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function')
+      ? window.storageManager.normalizeStudyTimeSignature(lbl)
+      : String(lbl || '').toLowerCase().replace(/\s+/g, '');
 
     baseSlots.forEach(slot => {
       const safeKey = slot.key.replace(/[^a-zA-Z0-9]/g, '_');
       const label = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || slot.fallback;
-      options.push({ value: slot.key, label, isBuiltIn: true });
+      const sig = getTimeSig(label);
+      options.push({ value: slot.key, label, sig, isBuiltIn: true });
       seenKeys.add(slot.key.toLowerCase());
+      if (sig) seenTimeSigs.add(sig);
     });
 
     customLists.forEach(item => {
@@ -7366,18 +7454,24 @@ class AttendanceApp {
         return;
       }
       const keyLower = rawKey.toLowerCase();
-      if (seenKeys.has(keyLower)) return;
       const label = (item.timeTitle && item.timeTitle.trim()) || (item.timeLabel && item.timeLabel.trim()) || rawKey;
-      options.push({ value: rawKey, label: label.toUpperCase(), isBuiltIn: false });
+      const sig = getTimeSig(label);
+      if (seenKeys.has(keyLower) || (sig && seenTimeSigs.has(sig))) return;
+      options.push({ value: rawKey, label: label.toUpperCase(), sig, isBuiltIn: false });
       seenKeys.add(keyLower);
+      if (sig) seenTimeSigs.add(sig);
     });
 
     const cleanSelected = String(includeValue || '').trim();
     if (cleanSelected && !seenKeys.has(cleanSelected.toLowerCase())) {
       const safeKey = cleanSelected.replace(/[^a-zA-Z0-9]/g, '_');
       const customLbl = (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) || cleanSelected;
-      options.push({ value: cleanSelected, label: customLbl, isBuiltIn: /^session\s*\d+$/i.test(cleanSelected) });
-      seenKeys.add(cleanSelected.toLowerCase());
+      const selSig = getTimeSig(customLbl);
+      if (!selSig || !seenTimeSigs.has(selSig)) {
+        options.push({ value: cleanSelected, label: customLbl, sig: selSig, isBuiltIn: /^session\s*\d+$/i.test(cleanSelected) });
+        seenKeys.add(cleanSelected.toLowerCase());
+        if (selSig) seenTimeSigs.add(selSig);
+      }
     }
 
     options.sort((a, b) => {
@@ -7410,7 +7504,12 @@ class AttendanceApp {
 
     const options = this.getStudyTimeOptionsList(dayStr, selectedValue);
     const cleanSelected = String(selectedValue || 'Session 1').trim();
-    const matched = options.find(o => o.value.toLowerCase() === cleanSelected.toLowerCase()) || options[0];
+    const selSig = (window.storageManager && typeof window.storageManager.normalizeStudyTimeSignature === 'function')
+      ? window.storageManager.normalizeStudyTimeSignature(window.storageManager.resolveSessionDisplayTitle ? window.storageManager.resolveSessionDisplayTitle(cleanSelected, dayStr) : cleanSelected)
+      : '';
+    const matched = options.find(o => o.value.toLowerCase() === cleanSelected.toLowerCase())
+      || (selSig ? options.find(o => o.sig && o.sig === selSig) : null)
+      || options[0];
 
     select.innerHTML = options.map(o =>
       `<option value="${this.escapeHtml(o.value)}">${this.escapeHtml(o.label)}</option>`
@@ -7547,16 +7646,27 @@ class AttendanceApp {
     const dayStr = document.getElementById('regDept')?.value || 'Saturday';
 
     if (isBuiltIn) {
+      if (window.storageManager && typeof window.storageManager.findExistingRollSheetByTime === 'function') {
+        const conflict = window.storageManager.findExistingRollSheetByTime(newLabel, 'all', oldValueKey);
+        if (conflict) {
+          this.showToast('Duplicate Time Blocked', `"${conflict.title}" already exists! Choose a different time.`, 'warning');
+          return;
+        }
+      }
       const safeKey = String(oldValueKey).replace(/[^a-zA-Z0-9]/g, '_');
-      if (window.storageManager && window.storageManager.saveRollSheetConfig) {
-        window.storageManager.saveRollSheetConfig(`time_${safeKey}`, newLabel);
+      if (window.storageManager && window.storageManager.saveRollSheetField) {
+        window.storageManager.saveRollSheetField(`time_${safeKey}`, newLabel);
       }
       this._stmEditingStudyTimeKey = null;
       this.populateStudentStudyTimeOptions(wasSelected ? oldValueKey : (select ? select.value : 'Session 1'), dayStr, false);
       this.toggleStudentStudyTimePicker(true);
     } else {
       if (window.storageManager && window.storageManager.updateCustomRollSheetSession) {
-        window.storageManager.updateCustomRollSheetSession(oldValueKey, newLabel);
+        const res = window.storageManager.updateCustomRollSheetSession(oldValueKey, newLabel);
+        if (res && !res.success) {
+          this.showToast('Duplicate Time Blocked', res.error || 'That study time already exists.', 'warning');
+          return;
+        }
       }
       this._stmEditingStudyTimeKey = null;
       this.populateStudentStudyTimeOptions(wasSelected ? newLabel : (select ? select.value : 'Session 1'), dayStr, false);
@@ -7578,16 +7688,28 @@ class AttendanceApp {
     }
 
     const dayStr = document.getElementById('regDept')?.value || 'Saturday';
+    let targetVal = rawTime;
     if (window.storageManager && window.storageManager.addCustomRollSheetSession) {
-      window.storageManager.addCustomRollSheetSession({
+      const res = window.storageManager.addCustomRollSheetSession({
         timeTitle: rawTime,
         subtitle: 'ALL LEVELS',
         day: String(dayStr).toLowerCase(),
         branch: 'all'
       });
+      if (res && !res.success) {
+        if (res.duplicate && res.existingKey) {
+          if (inp) inp.value = '';
+          this.populateStudentStudyTimeOptions(res.existingKey, dayStr, false);
+          this.render11WeekMatrix();
+          this.showToast('Time Already Exists', `"${res.existingTitle}" already exists — selected the existing single list!`, 'warning');
+          return;
+        }
+        this.showToast('Notice', res.error || 'Could not add study time.', 'warning');
+        return;
+      }
     }
     if (inp) inp.value = '';
-    this.populateStudentStudyTimeOptions(rawTime, dayStr, false);
+    this.populateStudentStudyTimeOptions(targetVal, dayStr, false);
     this.render11WeekMatrix();
     try { this.playSound('success'); } catch (e) { }
     this.showToast('Study Time Added', `Added "${rawTime}" and selected it.`, 'success');

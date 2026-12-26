@@ -2494,6 +2494,124 @@ class StorageManager {
     }
   }
 
+  // Parse & normalize any study time range (e.g. "8:30 AM - 10:00 AM" / "08:30am-10:00am") to a canonical signature (e.g. "510-600")
+  normalizeStudyTimeSignature(rawLabel) {
+    const raw = String(rawLabel || '').trim();
+    if (!raw) return '';
+    const timeRegex = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/gi;
+    const matches = [];
+    let m;
+    while ((m = timeRegex.exec(raw)) !== null) {
+      const hour = parseInt(m[1], 10);
+      const min = m[2] !== undefined ? parseInt(m[2], 10) : 0;
+      const meridiem = m[3] ? m[3].toUpperCase() : null;
+      if (m[2] === undefined && !meridiem) continue;
+      if (hour < 0 || hour > 24 || min < 0 || min > 59) continue;
+      matches.push({ hour, min, meridiem });
+      if (matches.length >= 2) break;
+    }
+    if (matches.length > 0) {
+      const toMinutes = (tok, inferredMeridiem = null) => {
+        let h = tok.hour;
+        const mer = tok.meridiem || inferredMeridiem;
+        if (mer === 'AM') {
+          if (h === 12) h = 0;
+        } else if (mer === 'PM') {
+          if (h < 12) h += 12;
+        } else if (h >= 1 && h <= 6) {
+          h += 12;
+        }
+        return h * 60 + tok.min;
+      };
+      const startTok = matches[0];
+      const endTok = matches[1] || null;
+      let startInferred = null;
+      if (!startTok.meridiem && endTok && endTok.meridiem && startTok.hour <= 12) {
+        if (endTok.meridiem === 'AM') {
+          startInferred = 'AM';
+        } else if (endTok.meridiem === 'PM') {
+          startInferred = endTok.hour === 12
+            ? (startTok.hour === 12 ? 'PM' : 'AM')
+            : ((startTok.hour === 12 || startTok.hour <= endTok.hour) ? 'PM' : 'AM');
+        }
+      }
+      const startMin = toMinutes(startTok, startInferred);
+      let endMin = endTok ? toMinutes(endTok, endTok.meridiem || startInferred) : (startMin + 90);
+      if (endMin < startMin && endMin + 720 <= 1440) endMin += 720;
+      return `T:${startMin}-${endMin}`;
+    }
+    return `K:${raw.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+  }
+
+  // Resolve any session key ("Session 1", "8:30 AM - 10:00 AM", etc.) to its effective display time title
+  resolveSessionDisplayTitle(sessionKey, dayKey = 'all') {
+    const clean = String(sessionKey || 'Session 1').trim();
+    if (!clean) return '8:30AM - 10:00AM';
+    const rsCfg = this.getRollSheetConfig();
+    const safeKey = clean.replace(/[^a-zA-Z0-9]/g, '_');
+    if (rsCfg[`time_${safeKey}`] && rsCfg[`time_${safeKey}`].trim()) {
+      return rsCfg[`time_${safeKey}`].trim();
+    }
+    const defaults = {
+      'session 1': '8:30AM - 10:00AM',
+      'session 2': '10:00AM - 11:30AM',
+      'session 3': '1:30PM - 3:00PM',
+      'session 4': '3:00PM - 4:30PM'
+    };
+    const low = clean.toLowerCase();
+    if (defaults[low]) return defaults[low];
+
+    const customLists = this.getCustomRollSheetSessions();
+    const targetDay = String(dayKey || 'all').toLowerCase();
+    const found = customLists.find(item =>
+      item &&
+      String(item.sessionKey || item.timeTitle || '').trim().toLowerCase() === low &&
+      (targetDay === 'all' || String(item.day || 'saturday').toLowerCase() === targetDay)
+    ) || customLists.find(item =>
+      item && String(item.sessionKey || item.timeTitle || '').trim().toLowerCase() === low
+    );
+    if (found && found.timeTitle && found.timeTitle.trim()) return found.timeTitle.trim();
+    return clean;
+  }
+
+  // Check if ANY built-in or custom Attendance list already uses the same time slot
+  findExistingRollSheetByTime(timeTitle, day = 'saturday', excludeKey = '') {
+    const targetSig = this.normalizeStudyTimeSignature(timeTitle);
+    if (!targetSig) return null;
+    const cleanDay = String(day || 'all').toLowerCase();
+    const excludeLow = String(excludeKey || '').trim().toLowerCase();
+    const excludeSafe = excludeLow ? String(excludeKey).trim().replace(/[^a-zA-Z0-9]/g, '_').toLowerCase() : '';
+
+    // 1. Check built-in Session 1–4 slots (using their current effective time title)
+    const builtIns = ['Session 1', 'Session 2', 'Session 3', 'Session 4'];
+    for (const bKey of builtIns) {
+      const bSafe = bKey.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+      if (excludeLow && (bKey.toLowerCase() === excludeLow || bSafe === excludeSafe)) continue;
+      const bTitle = this.resolveSessionDisplayTitle(bKey, cleanDay);
+      if (this.normalizeStudyTimeSignature(bTitle) === targetSig) {
+        return { sessionKey: bKey, title: bTitle, isBuiltIn: true, id: '' };
+      }
+    }
+
+    // 2. Check existing custom lists (same day, or any day if day === 'all')
+    const customLists = this.getCustomRollSheetSessions();
+    for (const item of customLists) {
+      if (!item) continue;
+      const itemKey = String(item.sessionKey || item.timeTitle || '').trim();
+      if (!itemKey) continue;
+      const itemSafe = itemKey.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+      if (excludeLow && (itemKey.toLowerCase() === excludeLow || itemSafe === excludeSafe)) continue;
+      const itemDay = String(item.day || 'saturday').toLowerCase();
+      if (cleanDay !== 'all' && itemDay !== cleanDay) continue;
+      const itemTitle = this.resolveSessionDisplayTitle(itemKey, itemDay);
+      if (this.normalizeStudyTimeSignature(itemTitle) === targetSig || this.normalizeStudyTimeSignature(itemKey) === targetSig) {
+        return { sessionKey: itemKey, title: itemTitle, isBuiltIn: false, id: item.id || '' };
+      }
+    }
+
+    return null;
+  }
+
   // Custom editable labels/times/dates/titles for the Student List Roll Sheet (synced to RTDB)
   getRollSheetConfig() {
     try {
@@ -2562,16 +2680,24 @@ class StorageManager {
     const cleanSub = String(subtitle || 'ALL LEVELS').trim() || 'ALL LEVELS';
     const cleanDay = String(day || 'saturday').toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
     const cleanBranch = String(branch || 'all').trim() || 'all';
+
+    // Strict Single-List Rule: block duplicate time slots (including built-in Session 1-4 & spacing variants like "8:30 AM - 10:00 AM" vs "8:30AM - 10:00AM")
+    const existingMatch = this.findExistingRollSheetByTime(cleanTitle, cleanDay);
+    if (existingMatch) {
+      if (typeof this.unhideRollSheetSession === 'function') {
+        this.unhideRollSheetSession(cleanDay, existingMatch.sessionKey);
+      }
+      return {
+        success: false,
+        duplicate: true,
+        existingKey: existingMatch.sessionKey,
+        existingTitle: existingMatch.title,
+        error: `A student list for "${existingMatch.title}" already exists! All students for this time belong in that single list.`
+      };
+    }
+
     const list = this.getCustomRollSheetSessions();
     const sessionKey = cleanTitle;
-    const exists = list.find(item =>
-      String(item.sessionKey || '').toLowerCase() === sessionKey.toLowerCase() &&
-      String(item.day || '').toLowerCase() === cleanDay &&
-      String(item.branch || 'all').toLowerCase() === cleanBranch.toLowerCase()
-    );
-    if (exists) {
-      return { success: false, error: `"${cleanTitle}" already exists for this day/branch.` };
-    }
     const newEntry = {
       id: 'RSLIST-' + Date.now(),
       sessionKey,
@@ -2606,6 +2732,17 @@ class StorageManager {
     const oldClean = String(oldSessionKey || '').trim();
     const newClean = String(newTimeTitle || '').trim().toUpperCase();
     if (!oldClean || !newClean) return { success: false, error: 'Study time cannot be empty.' };
+
+    const conflict = this.findExistingRollSheetByTime(newClean, 'all', oldClean);
+    if (conflict) {
+      return {
+        success: false,
+        duplicate: true,
+        existingKey: conflict.sessionKey,
+        existingTitle: conflict.title,
+        error: `"${conflict.title}" already exists! Cannot create two lists with the same time.`
+      };
+    }
 
     const list = this.getCustomRollSheetSessions();
     let changed = false;
