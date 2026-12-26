@@ -26,7 +26,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261226_fast_checkin_finder">
+  <link rel="stylesheet" href="styles.css?v=20261226_logbook_finder">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1255,37 +1255,85 @@
                 </div>
               </div>
 
-              <!-- Student Navigation & Search Toolbar -->
-              <div class="student-log-nav-bar">
-                <button type="button" class="btn btn-secondary btn-sm lb-nav-prev"
-                  onclick="app.navigateStudentLogbook(-1)" title="Previous Student">
-                  ← Previous
-                </button>
+              <!-- Smart Student Finder & Class Filter Bar -->
+              <div class="lb-finder-panel">
+                <div class="lb-finder-top-row">
+                  <div class="lb-search-autocomplete-wrap">
+                    <span class="lb-search-ico" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </span>
+                    <input type="text" id="studentLogSearchInput" class="lb-finder-search-input"
+                      placeholder="Find student by Name or ID (e.g. Sok Serey, Vannroth, or 001)..."
+                      autocomplete="off"
+                      oninput="app.onLogbookSearchInput(this.value)"
+                      onfocus="app.onLogbookSearchFocus()"
+                      onkeydown="app.onLogbookSearchKeydown(event)" />
+                    <button type="button" id="studentLogSearchClearBtn" class="lb-search-clear-btn" style="display:none;"
+                      onclick="app.clearLogbookSearch()" title="Clear search" aria-label="Clear search">✕</button>
+                    <div id="lbLiveSuggestions" class="ci-suggest-dropdown lb-suggest-dropdown" role="listbox" aria-label="Matching students"></div>
+                  </div>
 
-                <div class="lb-nav-select-wrap"
-                  style="flex:1; min-width:240px; display:flex; gap:0.5rem; align-items:center;">
-                  <label for="studentLogbookSelect" class="lb-nav-select-label"
-                    style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); white-space:nowrap;">Select
-                    Student:</label>
-                  <select id="studentLogbookSelect" class="form-select lb-nav-select"
-                    style="font-weight:700; font-size:0.85rem; flex:1;"
-                    onchange="app.onStudentLogbookSelectChange(this.value)">
-                  </select>
+                  <div class="qt-day-pills lb-day-pills" id="studentLogDayPills" role="group" aria-label="Filter by day">
+                    <button type="button" class="qt-day-pill active" data-day="all" onclick="app.setLogbookDayFilter('all')">All Days</button>
+                    <button type="button" class="qt-day-pill" data-day="Saturday" onclick="app.setLogbookDayFilter('Saturday')">Saturday</button>
+                    <button type="button" class="qt-day-pill" data-day="Sunday" onclick="app.setLogbookDayFilter('Sunday')">Sunday</button>
+                  </div>
+
+                  <div class="lb-step-nav">
+                    <button type="button" class="btn btn-secondary btn-sm lb-nav-prev"
+                      onclick="app.navigateStudentLogbook(-1)" title="Previous Student">
+                      ← Previous
+                    </button>
+                    <span id="lbPositionPill" class="lb-pos-pill">1 / 1</span>
+                    <button type="button" class="btn btn-secondary btn-sm lb-nav-next"
+                      onclick="app.navigateStudentLogbook(1)" title="Next Student">
+                      Next →
+                    </button>
+                  </div>
                 </div>
 
-                <div class="lb-nav-filters" style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
-                  <input type="text" id="studentLogSearchInput" class="form-input lb-nav-search"
-                    style="font-size:0.8rem; padding:0.35rem 0.65rem; width:150px;" placeholder="Search student..."
-                    oninput="app.filterStudentLogbookDropdown()" title="Search by student name or ID" />
-                  <select id="studentLogBranchFilter" class="form-select lb-nav-branch"
-                    style="font-size:0.8rem; padding:0.3rem 0.6rem;" onchange="app.filterStudentLogbookDropdown()"
-                    title="Filter by Campus">
-                    <option value="all">All Campuses</option>
-                  </select>
-                  <button type="button" class="btn btn-secondary btn-sm lb-nav-next"
-                    onclick="app.navigateStudentLogbook(1)" title="Next Student">
-                    Next →
-                  </button>
+                <div class="lb-finder-filters-row">
+                  <div class="lb-filter-cell">
+                    <label for="studentLogBranchFilter">Campus</label>
+                    <select id="studentLogBranchFilter" class="form-select lb-filter-select"
+                      onchange="app.filterStudentLogbookDropdown()" title="Filter by Campus">
+                      <option value="all">All Campuses</option>
+                    </select>
+                  </div>
+                  <div class="lb-filter-cell">
+                    <label for="studentLogTimeFilter">Study Time</label>
+                    <select id="studentLogTimeFilter" class="form-select lb-filter-select"
+                      onchange="app.filterStudentLogbookDropdown()" title="Filter by Study Time">
+                      <option value="all">All Study Times</option>
+                    </select>
+                  </div>
+                  <div class="lb-filter-cell">
+                    <label for="studentLogLevelFilter">Level</label>
+                    <select id="studentLogLevelFilter" class="form-select lb-filter-select"
+                      onchange="app.filterStudentLogbookDropdown()" title="Filter by Level">
+                      <option value="all">All Levels</option>
+                    </select>
+                  </div>
+                  <div class="lb-filter-cell lb-filter-select-student">
+                    <label for="studentLogbookSelect">Quick Jump Dropdown</label>
+                    <select id="studentLogbookSelect" class="form-select lb-filter-select lb-nav-select"
+                      onchange="app.onStudentLogbookSelectChange(this.value)">
+                    </select>
+                  </div>
+                  <div class="lb-filter-actions-cell">
+                    <button type="button" id="lbResetFiltersBtn" class="qt-reset-link" style="display:none;"
+                      onclick="app.resetLogbookFilters()">Reset Filters</button>
+                  </div>
+                </div>
+
+                <!-- 1-Click Visual Student Strip for Instant Switching -->
+                <div class="lb-quick-strip-wrap">
+                  <div class="lb-quick-strip-head">
+                    <span id="lbQuickStripCount" class="lb-quick-strip-title">Students in View (0)</span>
+                    <button type="button" id="lbToggleStripExpandBtn" class="lb-strip-expand-btn"
+                      onclick="app.toggleLogbookStripExpanded()">Show All Cards ▾</button>
+                  </div>
+                  <div id="studentLogbookQuickStrip" class="lb-quick-strip"></div>
                 </div>
               </div>
 
@@ -3105,12 +3153,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261226_fast_checkin_finder"></script>
+  <script src="firebase-client.js?v=20261226_logbook_finder"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261226_fast_checkin_finder"></script>
-  <script src="app.js?v=20261226_fast_checkin_finder"></script>
-  <script src="i18n.js?v=20261226_fast_checkin_finder"></script>
+  <script src="storage.js?v=20261226_logbook_finder"></script>
+  <script src="app.js?v=20261226_logbook_finder"></script>
+  <script src="i18n.js?v=20261226_logbook_finder"></script>
 </body>
 
 </html>

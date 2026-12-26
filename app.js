@@ -11908,11 +11908,202 @@ class AttendanceApp {
     if (pane) pane.scrollIntoView({ behavior: 'smooth' });
   }
 
+  setLogbookDayFilter(dayVal) {
+    this._lbDayFilter = dayVal || 'all';
+    document.querySelectorAll('#studentLogDayPills .qt-day-pill').forEach(btn => {
+      btn.classList.toggle('active', String(btn.dataset.day) === String(this._lbDayFilter));
+    });
+    this.filterStudentLogbookDropdown();
+  }
+
+  toggleLogbookStripExpanded() {
+    this._lbStripExpanded = !this._lbStripExpanded;
+    const strip = document.getElementById('studentLogbookQuickStrip');
+    const btn = document.getElementById('lbToggleStripExpandBtn');
+    if (strip) strip.classList.toggle('expanded', !!this._lbStripExpanded);
+    if (btn) btn.textContent = this._lbStripExpanded ? 'Compact Row ▴' : 'Show All Cards ▾';
+  }
+
+  resetLogbookFilters() {
+    this._lbDayFilter = 'all';
+    this.studentLogBranchFilter = 'all';
+    const searchInp = document.getElementById('studentLogSearchInput');
+    if (searchInp) searchInp.value = '';
+    const clearBtn = document.getElementById('studentLogSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+    const branchSel = document.getElementById('studentLogBranchFilter');
+    if (branchSel) branchSel.value = 'all';
+    const timeSel = document.getElementById('studentLogTimeFilter');
+    if (timeSel) timeSel.value = 'all';
+    const levelSel = document.getElementById('studentLogLevelFilter');
+    if (levelSel) levelSel.value = 'all';
+    document.querySelectorAll('#studentLogDayPills .qt-day-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.day === 'all');
+    });
+    this.closeLogbookSuggestions();
+    this.filterStudentLogbookDropdown();
+  }
+
+  clearLogbookSearch() {
+    const searchInp = document.getElementById('studentLogSearchInput');
+    if (searchInp) {
+      searchInp.value = '';
+      searchInp.focus();
+    }
+    const clearBtn = document.getElementById('studentLogSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+    this.closeLogbookSuggestions();
+    this.filterStudentLogbookDropdown();
+  }
+
+  closeLogbookSuggestions() {
+    const box = document.getElementById('lbLiveSuggestions');
+    if (box) {
+      box.classList.remove('open');
+      box.innerHTML = '';
+    }
+    this._lbSuggestMatches = [];
+    this._lbSuggestIdx = 0;
+  }
+
+  onLogbookSearchFocus() {
+    const inp = document.getElementById('studentLogSearchInput');
+    if (inp && inp.value.trim()) {
+      this.renderLogbookLiveSuggestions(inp.value);
+    }
+    if (!this._lbOutsideClickBound) {
+      this._lbOutsideClickBound = true;
+      document.addEventListener('click', (e) => {
+        const wrap = document.querySelector('.lb-search-autocomplete-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+          this.closeLogbookSuggestions();
+        }
+      });
+    }
+  }
+
+  onLogbookSearchInput(rawVal) {
+    const clearBtn = document.getElementById('studentLogSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = String(rawVal || '').trim() ? 'inline-flex' : 'none';
+    this.renderLogbookLiveSuggestions(rawVal);
+    this.filterStudentLogbookDropdown();
+  }
+
+  onLogbookSearchKeydown(e) {
+    const list = Array.isArray(this._lbSuggestMatches) ? this._lbSuggestMatches : [];
+    if (e.key === 'ArrowDown' && list.length > 0) {
+      e.preventDefault();
+      this._lbSuggestIdx = ((this._lbSuggestIdx || 0) + 1) % list.length;
+      this.highlightLogbookSuggestionItem();
+    } else if (e.key === 'ArrowUp' && list.length > 0) {
+      e.preventDefault();
+      this._lbSuggestIdx = ((this._lbSuggestIdx || 0) - 1 + list.length) % list.length;
+      this.highlightLogbookSuggestionItem();
+    } else if (e.key === 'Escape') {
+      this.closeLogbookSuggestions();
+    } else if (e.key === 'Enter' && list.length > 0) {
+      e.preventDefault();
+      const idx = typeof this._lbSuggestIdx === 'number' ? this._lbSuggestIdx : 0;
+      const target = list[idx] || list[0];
+      if (target) this.pickLogbookSuggestion(target.id);
+    }
+  }
+
+  highlightLogbookSuggestionItem() {
+    const box = document.getElementById('lbLiveSuggestions');
+    if (!box) return;
+    box.querySelectorAll('.ci-suggest-item').forEach((el, idx) => {
+      const isAct = idx === (this._lbSuggestIdx || 0);
+      el.classList.toggle('active', isAct);
+      if (isAct) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  renderLogbookLiveSuggestions(rawVal) {
+    const box = document.getElementById('lbLiveSuggestions');
+    const q = String(rawVal || '').trim();
+    if (!box || !window.storageManager) return;
+    if (!q) {
+      this.closeLogbookSuggestions();
+      return;
+    }
+
+    const qLow = q.toLowerCase();
+    const qNum = qLow.replace(/^stu-?/i, '').replace(/^0+/, '');
+    const tokens = qLow.split(/\s+/).filter(Boolean);
+    const students = window.storageManager.getStudents() || [];
+    const allLogbooks = window.storageManager.getAllStudentLogbooks ? window.storageManager.getAllStudentLogbooks() : {};
+
+    const scored = [];
+    students.forEach(s => {
+      if (!s) return;
+      const sid = String(s.id || '').toLowerCase();
+      const sNum = sid.replace(/^stu-?/i, '').replace(/^0+/, '');
+      const nameLow = String(s.name || '').toLowerCase();
+      const timeLbl = this.getCheckinStudentTimeLabel(s);
+      const hay = `${sid} ${nameLow} ${(s.branch || '').toLowerCase()} ${(s.class || '').toLowerCase()} ${(s.department || '').toLowerCase()} ${timeLbl.toLowerCase()}`;
+      let score = -1;
+      if (sid === qLow || (qNum && sNum === qNum)) score = 100;
+      else if (nameLow === qLow) score = 95;
+      else if (nameLow.startsWith(qLow)) score = 85;
+      else if (nameLow.split(/\s+/).some(w => w.startsWith(qLow))) score = 75;
+      else if (sid.includes(qLow) || nameLow.includes(qLow)) score = 60;
+      else if (tokens.every(t => hay.includes(t))) score = 40;
+      if (score > 0) scored.push({ student: s, score, timeLbl });
+    });
+
+    scored.sort((a, b) => b.score - a.score || String(a.student.name || '').localeCompare(String(b.student.name || '')));
+    const top = scored.slice(0, 8);
+    this._lbSuggestMatches = top.map(x => x.student);
+    this._lbSuggestIdx = 0;
+
+    if (top.length === 0) {
+      box.innerHTML = `<div class="ci-suggest-empty">No student found matching "<strong>${this.escapeHtml(q)}</strong>"</div>`;
+      box.classList.add('open');
+      return;
+    }
+
+    const defaultAvatar = 'assets/default_robot_avatar.svg';
+    box.innerHTML = top.map(({ student, timeLbl }, idx) => {
+      const recCount = Array.isArray(allLogbooks[student.id]) ? allLogbooks[student.id].length : 0;
+      const safeIdJs = String(student.id || '').replace(/['\\]/g, '\\$&');
+      const dayTag = String(student.department || 'Saturday').slice(0, 3);
+      return `
+        <div class="ci-suggest-item${idx === 0 ? ' active' : ''}" role="option"
+          onmousedown="event.preventDefault(); app.pickLogbookSuggestion('${safeIdJs}')">
+          <img class="ci-sug-avatar" src="${this.escapeHtml(student.photo || defaultAvatar)}" alt="" onerror="this.onerror=null;this.src='${defaultAvatar}';" />
+          <div class="ci-sug-body">
+            <div class="ci-sug-name">${this.escapeHtml(student.name || 'Unknown')}</div>
+            <div class="ci-sug-meta">
+              <code>${this.escapeHtml(student.id || '')}</code>
+              <span>• ${this.escapeHtml(student.class || 'N/A')}</span>
+              <span>• ${this.escapeHtml(student.branch || 'Funmall')}</span>
+              <span>• ${this.escapeHtml(dayTag)} ${this.escapeHtml(timeLbl)}</span>
+            </div>
+          </div>
+          <span class="ci-sug-badge ${recCount > 0 ? 'done' : 'go'}">${recCount}/11</span>
+        </div>
+      `;
+    }).join('');
+    box.classList.add('open');
+  }
+
+  pickLogbookSuggestion(studentId) {
+    if (!studentId) return;
+    this.closeLogbookSuggestions();
+    this.selectedStudentLogId = studentId;
+    this.renderStudentLogbookView(studentId);
+  }
+
   populateStudentLogbookDropdown() {
     const select = document.getElementById('studentLogbookSelect');
     const branchFilter = document.getElementById('studentLogBranchFilter');
+    const timeFilterEl = document.getElementById('studentLogTimeFilter');
+    const levelFilterEl = document.getElementById('studentLogLevelFilter');
     const searchInput = document.getElementById('studentLogSearchInput');
     if (!select || !window.storageManager) return null;
+
+    const students = window.storageManager.getStudents() || [];
 
     if (branchFilter && branchFilter.options.length <= 1) {
       const branches = window.storageManager.getBranches ? window.storageManager.getBranches() : ['Funmall', 'Aeon1', 'Peng Huot', 'Chip Mong 271', 'OCIC'];
@@ -11924,25 +12115,77 @@ class AttendanceApp {
       });
     }
 
-    const students = window.storageManager.getStudents() || [];
-    const filterBranch = this.studentLogBranchFilter || 'all';
-    const searchQuery = (searchInput ? searchInput.value : '').toLowerCase().trim();
-
-    let filteredStudents = filterBranch === 'all'
-      ? students
-      : students.filter(s => (s.branch || '').toLowerCase() === filterBranch.toLowerCase());
-
-    if (searchQuery) {
-      filteredStudents = filteredStudents.filter(s =>
-        (s.name || '').toLowerCase().includes(searchQuery) ||
-        (s.id || '').toLowerCase().includes(searchQuery) ||
-        (s.class || '').toLowerCase().includes(searchQuery)
-      );
+    // Populate Study Time filter dynamically
+    if (timeFilterEl) {
+      const prevTime = timeFilterEl.value || 'all';
+      const timeMap = new Map();
+      students.forEach(s => {
+        if (!s || String(s.session || '').toUpperCase() === '__UNASSIGNED__') return;
+        const lbl = this.getCheckinStudentTimeLabel(s);
+        const sig = window.storageManager.normalizeStudyTimeSignature
+          ? window.storageManager.normalizeStudyTimeSignature(lbl)
+          : lbl.toLowerCase().replace(/\s+/g, '');
+        if (sig && !timeMap.has(sig)) timeMap.set(sig, lbl);
+      });
+      const sortedTimes = Array.from(timeMap.entries()).sort((a, b) => {
+        const pa = this.parseStudyTimeRangeMinutes ? this.parseStudyTimeRangeMinutes(a[1]) : null;
+        const pb = this.parseStudyTimeRangeMinutes ? this.parseStudyTimeRangeMinutes(b[1]) : null;
+        return (pa ? pa.startMin : 9999) - (pb ? pb.startMin : 9999);
+      });
+      timeFilterEl.innerHTML = `<option value="all">All Study Times</option>` +
+        sortedTimes.map(([sig, lbl]) => `<option value="${this.escapeHtml(sig)}">${this.escapeHtml(lbl)}</option>`).join('');
+      if (prevTime !== 'all' && timeMap.has(prevTime)) timeFilterEl.value = prevTime;
     }
+
+    // Populate Level filter dynamically
+    if (levelFilterEl) {
+      const prevLevel = levelFilterEl.value || 'all';
+      const levels = Array.from(new Set(students.map(s => String((s && s.class) || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      levelFilterEl.innerHTML = `<option value="all">All Levels</option>` +
+        levels.map(lv => `<option value="${this.escapeHtml(lv)}">${this.escapeHtml(lv)}</option>`).join('');
+      if (prevLevel !== 'all' && levels.includes(prevLevel)) levelFilterEl.value = prevLevel;
+    }
+
+    const filterBranch = (branchFilter && branchFilter.value) || this.studentLogBranchFilter || 'all';
+    this.studentLogBranchFilter = filterBranch;
+    const filterDay = this._lbDayFilter || 'all';
+    const filterTime = timeFilterEl ? timeFilterEl.value : 'all';
+    const filterLevel = levelFilterEl ? levelFilterEl.value : 'all';
+    const searchQuery = (searchInput ? searchInput.value : '').toLowerCase().trim();
+    const searchTokens = searchQuery ? searchQuery.split(/\s+/).filter(Boolean) : [];
+
+    let filteredStudents = students.filter(s => {
+      if (!s) return false;
+      if (filterBranch !== 'all' && (s.branch || '').toLowerCase() !== filterBranch.toLowerCase()) return false;
+      if (filterDay !== 'all' && String(s.department || 'Saturday').toLowerCase() !== filterDay.toLowerCase()) return false;
+      if (filterLevel !== 'all' && String(s.class || '').trim() !== filterLevel) return false;
+      if (filterTime !== 'all') {
+        const lbl = this.getCheckinStudentTimeLabel(s);
+        const sig = window.storageManager.normalizeStudyTimeSignature
+          ? window.storageManager.normalizeStudyTimeSignature(lbl)
+          : lbl.toLowerCase().replace(/\s+/g, '');
+        if (sig !== filterTime) return false;
+      }
+      if (searchTokens.length > 0) {
+        const lbl = this.getCheckinStudentTimeLabel(s);
+        const hay = `${s.name || ''} ${s.id || ''} ${s.branch || ''} ${s.class || ''} ${s.department || ''} ${lbl}`.toLowerCase();
+        if (!searchTokens.every(tok => hay.includes(tok))) return false;
+      }
+      return true;
+    });
+
+    filteredStudents.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    this._lbFilteredStudents = filteredStudents;
+
+    const resetBtn = document.getElementById('lbResetFiltersBtn');
+    const hasFilter = filterBranch !== 'all' || filterDay !== 'all' || filterTime !== 'all' || filterLevel !== 'all' || !!searchQuery;
+    if (resetBtn) resetBtn.style.display = hasFilter ? 'inline-flex' : 'none';
 
     select.innerHTML = '';
     if (filteredStudents.length === 0) {
       select.innerHTML = '<option value="">No students matching search / filter</option>';
+      this.renderLogbookQuickStrip([], null);
       return null;
     }
 
@@ -11958,7 +12201,64 @@ class AttendanceApp {
     }
 
     select.value = this.selectedStudentLogId;
+    this.renderLogbookQuickStrip(filteredStudents, this.selectedStudentLogId);
     return this.selectedStudentLogId;
+  }
+
+  renderLogbookQuickStrip(filteredStudents, activeId) {
+    const strip = document.getElementById('studentLogbookQuickStrip');
+    const countEl = document.getElementById('lbQuickStripCount');
+    const posPill = document.getElementById('lbPositionPill');
+    const expandBtn = document.getElementById('lbToggleStripExpandBtn');
+    const totalStudents = (window.storageManager && window.storageManager.getStudents) ? (window.storageManager.getStudents() || []).length : filteredStudents.length;
+
+    if (countEl) {
+      countEl.textContent = `Students in View (${filteredStudents.length} / ${totalStudents})`;
+    }
+    const activeIdx = filteredStudents.findIndex(s => s.id === activeId);
+    if (posPill) {
+      posPill.textContent = filteredStudents.length > 0 ? `${Math.max(1, activeIdx + 1)} / ${filteredStudents.length}` : '0 / 0';
+    }
+    if (expandBtn) {
+      expandBtn.style.display = filteredStudents.length > 4 ? 'inline-flex' : 'none';
+    }
+    if (!strip) return;
+
+    if (filteredStudents.length === 0) {
+      strip.innerHTML = `<div class="lb-strip-empty">No students match the current filters. <button type="button" class="qt-reset-link" onclick="app.resetLogbookFilters()">Reset Filters</button></div>`;
+      return;
+    }
+
+    const allLogbooks = (window.storageManager && window.storageManager.getAllStudentLogbooks) ? window.storageManager.getAllStudentLogbooks() : {};
+    const defaultAvatar = 'assets/default_robot_avatar.svg';
+
+    strip.innerHTML = filteredStudents.map(s => {
+      const isAct = s.id === activeId;
+      const recCount = Array.isArray(allLogbooks[s.id]) ? allLogbooks[s.id].length : 0;
+      const safeIdJs = String(s.id || '').replace(/['\\]/g, '\\$&');
+      const timeLbl = this.getCheckinStudentTimeLabel(s);
+      const dayShort = String(s.department || 'Saturday').slice(0, 3);
+      return `
+        <button type="button" class="lb-stu-chip${isAct ? ' active' : ''}" data-student-id="${this.escapeHtml(s.id)}"
+          onclick="app.onStudentLogbookSelectChange('${safeIdJs}')"
+          title="${this.escapeHtml(s.name)} (${this.escapeHtml(s.id)}) • ${this.escapeHtml(s.branch || '')} • ${this.escapeHtml(s.class || '')} • ${this.escapeHtml(dayShort)} ${this.escapeHtml(timeLbl)}">
+          <img class="lb-stu-chip-av" src="${this.escapeHtml(s.photo || defaultAvatar)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${defaultAvatar}';" />
+          <div class="lb-stu-chip-meta">
+            <span class="lb-stu-chip-name">${this.escapeHtml(s.name || 'Student')}</span>
+            <span class="lb-stu-chip-sub">${this.escapeHtml(s.id)} • ${this.escapeHtml(s.class || '')}</span>
+          </div>
+          <span class="lb-stu-chip-prog${recCount >= 11 ? ' full' : (recCount > 0 ? ' has' : '')}">${recCount}/11</span>
+        </button>
+      `;
+    }).join('');
+
+    // Keep the active student pill smoothly scrolled into view in compact strip mode
+    if (!this._lbStripExpanded && activeId) {
+      const activeChip = strip.querySelector('.lb-stu-chip.active');
+      if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+        try { activeChip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) { }
+      }
+    }
   }
 
   filterStudentLogbookDropdown() {
