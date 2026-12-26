@@ -667,47 +667,8 @@ class AttendanceApp {
     }
   }
 
-  playSound(type) {
-    if (window.storageManager) {
-      const prefs = window.storageManager.getSystemPreferences();
-      if (prefs.soundEnabled === false) return;
-    }
-    if (!this.audioCtx) return;
-    if (this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
-    }
-
-    const osc = this.audioCtx.createOscillator();
-    const gain = this.audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(this.audioCtx.destination);
-
-    const now = this.audioCtx.currentTime;
-
-    if (type === 'success') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-      osc.start(now);
-      osc.stop(now + 0.35);
-    } else if (type === 'scan') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.start(now);
-      osc.stop(now + 0.08);
-    } else if (type === 'alert') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(300, now);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    }
+  playSound() {
+    // Sound effects removed per user preference
   }
 
   // Populate all branch dropdowns across Check-in, Filters, and Registration modals
@@ -14919,8 +14880,8 @@ class AttendanceApp {
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><polygon points="10 8 15 10.5 10 13 10 8" fill="currentColor"/></svg>
               </div>
               <div class="st-card-head-text">
-                <h4>Device &amp; Audio Preferences</h4>
-                <p>Default campus for this computer, sound chimes, and auto reports</p>
+                <h4>Device Preferences</h4>
+                <p>Default campus for this computer and auto reports</p>
               </div>
               <span class="dd-pill st-status-pill green"><span class="st-pill-dot"></span>Active</span>
             </div>
@@ -14935,18 +14896,6 @@ class AttendanceApp {
                   <select id="settingsDefaultBranch" class="form-select st-branch-select">${branchOptions}</select>
                 </div>
               </div>
-
-              <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
-                <span class="st-row-icon st-icon-sound" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                </span>
-                <div class="st-row-text">
-                  <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Check-In Sound Effects</div>
-                  <div style="font-size:0.73rem; color:#64748b;">Play confirmation chime on scan, ID check-in, and save</div>
-                </div>
-                <input type="checkbox" class="st-switch-input" id="settingsSoundToggle" ${prefs.soundEnabled !== false ? 'checked' : ''}
-                  style="width:18px; height:18px; accent-color:#d2302c; cursor:pointer;" />
-              </label>
 
               <label class="st-switch-row" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.75rem 0.9rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; cursor:pointer;">
                 <span class="st-row-icon st-icon-report" aria-hidden="true">
@@ -15558,7 +15507,7 @@ class AttendanceApp {
     const endTime = document.getElementById('settingsCheckinEnd')?.value || '23:59';
     const lateMin = Math.max(1, parseInt(document.getElementById('settingsLateThreshold')?.value || '15', 10));
     const defaultBranch = document.getElementById('settingsDefaultBranch')?.value || 'auto';
-    const soundEnabled = document.getElementById('settingsSoundToggle')?.checked !== false;
+    const soundEnabled = false;
     const autoReport = document.getElementById('settingsAutoReportToggle')?.checked !== false;
 
     window.storageManager.saveSystemPreferences({

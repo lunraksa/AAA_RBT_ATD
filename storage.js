@@ -633,7 +633,7 @@ class StorageManager {
     const settings = this.getSystemSettings();
     const defaults = {
       theme: 'default',
-      soundEnabled: true,
+      soundEnabled: false,
       autoReport: true,
       weekendOnlyCheckin: true,
       enforceCheckinHours: false,
