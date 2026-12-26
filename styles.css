@@ -19788,5 +19788,19 @@ html[lang="km"] pre {
   }
 }
 
+/* Lock & blur background workspace whenever user has not signed in yet */
+body.auth-locked {
+  overflow: hidden !important;
+}
+
+body.auth-locked .sidebar,
+body.auth-locked .main-wrapper,
+body.auth-locked .mobile-bottom-nav {
+  filter: blur(8px);
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+
 
 

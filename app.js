@@ -6,6 +6,7 @@
 class AttendanceApp {
   constructor() {
     this.audioCtx = null;
+    this.isAdmin = false;
     this.currentTab = 'checkin';
     this.cameraActive = false;
     this.registrationPhotoData = null;
@@ -262,6 +263,12 @@ class AttendanceApp {
       splash.classList.add('is-hiding');
       setTimeout(() => {
         if (splash && splash.parentNode) splash.remove();
+        if (window.storageManager && !window.storageManager.getSession()) {
+          const loginUserInp = document.getElementById('loginUsername');
+          if (loginUserInp) {
+            try { loginUserInp.focus(); } catch (e) { }
+          }
+        }
       }, 450);
     }, waitMs);
   }
@@ -5195,6 +5202,7 @@ class AttendanceApp {
         role: isHeadSession ? 'Head Administrator' : (isAdmin ? adminRole : 'Standard User (Read-Only)'),
         isAdmin: isHeadSession ? true : isAdmin,
         isHeadAdmin: isHeadSession,
+        explicitLogin: true,
         photo: photoUrl,
         username: cleanUser,
         email: (matchedAdmin && matchedAdmin.email) || '',
@@ -5303,6 +5311,7 @@ class AttendanceApp {
       overlay.style.visibility = 'hidden';
       overlay.style.pointerEvents = 'none';
     }
+    document.body.classList.remove('auth-locked');
     const isHead = this.isHeadAdmin(session);
     if (isHead) {
       session.role = 'Head Administrator';
@@ -5697,24 +5706,12 @@ class AttendanceApp {
     if (!window.storageManager) return;
     let session = window.storageManager.getSession();
     const overlay = document.getElementById('loginOverlay');
-    const isExplicitLogout = localStorage.getItem('face_attendance_logged_out') === 'true';
 
-    // Auto-restore admin session if available in storage or local database so the user isn't unexpectedly locked out
-    if (!session && !isExplicitLogout) {
-      const adminProfile = window.storageManager.getAdminProfile();
-      if (adminProfile && adminProfile.name && adminProfile.name !== 'Guest User') {
-        session = {
-          name: adminProfile.name,
-          role: adminProfile.role || 'Head Administrator',
-          isAdmin: adminProfile.isAdmin !== undefined ? adminProfile.isAdmin : true,
-          photo: adminProfile.photo || 'assets/lun_raksa.jpg',
-          username: adminProfile.username || 'lunraksa',
-          email: adminProfile.email || '',
-          phone: adminProfile.phone || '',
-          bio: adminProfile.bio || ''
-        };
-        window.storageManager.saveSession(session);
-      }
+    // Never auto-login new visitors or auto-restore legacy unauthenticated sessions to lunraksa.
+    // Every new user / device must sign in with valid credentials first.
+    if (session && !session.explicitLogin && !session.loginDate) {
+      window.storageManager.clearSession();
+      session = null;
     }
 
     if (session) {
@@ -5725,8 +5722,11 @@ class AttendanceApp {
         overlay.style.visibility = 'hidden';
         overlay.style.pointerEvents = 'none';
       }
+      document.body.classList.remove('auth-locked');
       this.applySession(session);
     } else {
+      this.isAdmin = false;
+      document.body.classList.add('auth-locked');
       if (overlay) {
         overlay.style.removeProperty('display');
         overlay.style.display = 'flex';
@@ -5826,6 +5826,8 @@ class AttendanceApp {
     if (window.storageManager) {
       window.storageManager.clearSession();
     }
+    this.isAdmin = false;
+    document.body.classList.add('auth-locked');
     try {
       localStorage.setItem('face_attendance_logged_out', 'true');
     } catch (e) { }
