@@ -11565,9 +11565,9 @@ class AttendanceApp {
       { key: 'focus', km: 'ការយកចិត្តទុកដាក់ និងការចូលរួម', en: 'Focus & Class Participation' }
     ];
     const ratingOpts = [
-      { val: 'excellent', label: 'ល្អណាស់ (Excellent)' },
-      { val: 'good', label: 'ល្អ (Good)' },
-      { val: 'needs_work', label: 'គួរកែលម្អ (Needs Work)' }
+      { val: 'excellent', km: 'ល្អណាស់', en: 'Excellent' },
+      { val: 'good', km: 'ល្អ', en: 'Good' },
+      { val: 'needs_work', km: 'គួរកែលម្អ', en: 'Needs Work' }
     ];
 
     const tplOptionsHtml = Object.values(templates).map(t =>
@@ -11652,7 +11652,10 @@ class AttendanceApp {
                   ${ratingOpts.map(opt => `
                     <button type="button" class="rc-soft-pill${d.softSkills[sk.key] === opt.val ? ' active' : ''}"
                       data-sk="${sk.key}" data-val="${opt.val}"
-                      onclick="app.setEvalSoftSkill('${sk.key}', '${opt.val}', this)">${opt.label}</button>
+                      onclick="app.setEvalSoftSkill('${sk.key}', '${opt.val}', this)">
+                      <span class="rc-sp-km">${opt.km}</span>
+                      <span class="rc-sp-en">${opt.en}</span>
+                    </button>
                   `).join('')}
                 </div>
               </div>
@@ -11745,9 +11748,9 @@ class AttendanceApp {
     const summaryBar = document.getElementById('evalLiveSummaryBar');
     if (summaryBar) {
       summaryBar.innerHTML = `
-        <span style="font-size:0.78rem; font-weight:700; color:#475569;">ពិន្ទុសរុប (Total Score):</span>
+        <span style="font-size:0.8rem; font-weight:700; color:#475569;">Total:</span>
         <span class="rc-live-score-big">${grandEarned} / ${grandMax || 100}</span>
-        <span class="rc-live-grade-badge">និទ្ទេស (Grade): ${this._evalDraft.grade}</span>
+        <span class="rc-live-grade-badge">Grade ${this._evalDraft.grade}</span>
       `;
     }
   }

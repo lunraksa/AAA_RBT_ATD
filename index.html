@@ -26,7 +26,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261226_all_level_report_cards">
+  <link rel="stylesheet" href="styles.css?v=20261226_eval_modal_polish">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1999,23 +1999,23 @@
 
     <!-- EXAM RUBRIC TEMPLATE EDITOR MODAL -->
     <div id="examRubricModal" class="modal-overlay">
-      <div class="modal-card rc-modal-card" style="max-width:740px;">
+      <div class="modal-card rc-modal-card" style="max-width:780px;">
         <div class="modal-header rc-modal-header">
           <div>
-            <h3 id="examRubricModalTitle" style="font-size:1.08rem; color:#ffffff; margin:0;">Customize Exam Rubric &amp; Report Card Sections</h3>
-            <p style="font-size:0.76rem; color:rgba(255,255,255,0.85); margin:0.15rem 0 0 0;">Edit evaluation sections, Khmer/English criteria, and point weights (Total = 100 pts)</p>
+            <h3 id="examRubricModalTitle" style="font-size:1.06rem; color:#ffffff; margin:0;">Customize Exam Rubric &amp; Report Card Sections</h3>
+            <p style="font-size:0.75rem; color:rgba(255,255,255,0.85); margin:0.15rem 0 0 0;">Edit evaluation sections, Khmer/English criteria, and point weights (Total = 100 pts)</p>
           </div>
           <button type="button" class="rc-modal-close"
             onclick="document.getElementById('examRubricModal').classList.remove('active');">✕</button>
         </div>
-        <div class="modal-body" id="examRubricModalBody" style="max-height:72vh; overflow-y:auto;"></div>
+        <div class="modal-body rc-modal-scroll-body" id="examRubricModalBody"></div>
         <div class="modal-footer rc-modal-footer">
           <span id="examRubricTotalBadge" class="rc-total-pill">Total: 100 pts</span>
-          <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary" onclick="app.resetExamRubricToDefault()">Reset Default</button>
-            <button type="button" class="btn btn-secondary"
+          <div class="rc-footer-btns">
+            <button type="button" class="btn btn-secondary rc-fbtn" onclick="app.resetExamRubricToDefault()">Reset Default</button>
+            <button type="button" class="btn btn-secondary rc-fbtn"
               onclick="document.getElementById('examRubricModal').classList.remove('active');">Cancel</button>
-            <button type="button" class="btn btn-primary" onclick="app.saveExamRubricModal()">Save Rubric</button>
+            <button type="button" class="btn btn-primary rc-fbtn" onclick="app.saveExamRubricModal()">Save Rubric</button>
           </div>
         </div>
       </div>
@@ -2023,14 +2023,14 @@
 
     <!-- EXAM STUDENT EVALUATION MODAL (RUBRIC SCORES + SOFT SKILLS + COMMENTS) -->
     <div id="examEvaluateModal" class="modal-overlay">
-      <div class="modal-card rc-modal-card" style="max-width:860px;">
+      <div class="modal-card rc-modal-card" style="max-width:980px;">
         <div class="modal-header rc-modal-header">
           <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
             <img id="evalStudentAvatar" src="assets/default_robot_avatar.svg" alt=""
               style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.85); flex-shrink:0;" />
             <div style="min-width:0;">
-              <h3 id="evalStudentTitle" style="font-size:1.06rem; color:#ffffff; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Evaluate Student</h3>
-              <p id="evalStudentSub" style="font-size:0.76rem; color:rgba(255,255,255,0.88); margin:0.1rem 0 0 0;"></p>
+              <h3 id="evalStudentTitle" style="font-size:1.05rem; color:#ffffff; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Evaluate Student</h3>
+              <p id="evalStudentSub" style="font-size:0.75rem; color:rgba(255,255,255,0.88); margin:0.1rem 0 0 0;"></p>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:0.4rem;">
@@ -2040,15 +2040,15 @@
               onclick="document.getElementById('examEvaluateModal').classList.remove('active');">✕</button>
           </div>
         </div>
-        <div class="modal-body" id="examEvaluateModalBody" style="max-height:74vh; overflow-y:auto;"></div>
+        <div class="modal-body rc-modal-scroll-body" id="examEvaluateModalBody"></div>
         <div class="modal-footer rc-modal-footer">
           <div id="evalLiveSummaryBar" class="rc-eval-live-summary"></div>
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary"
+          <div class="rc-footer-btns">
+            <button type="button" class="btn btn-secondary rc-fbtn"
               onclick="document.getElementById('examEvaluateModal').classList.remove('active');">Close</button>
-            <button type="button" class="btn btn-secondary" onclick="app.saveExamEvaluation('preview')">Save &amp; View Report Card</button>
-            <button type="button" class="btn btn-primary" onclick="app.saveExamEvaluation('next')">Save &amp; Next →</button>
-            <button type="button" class="btn btn-primary" onclick="app.saveExamEvaluation('close')">Save</button>
+            <button type="button" class="btn btn-secondary rc-fbtn rc-fbtn-navy" onclick="app.saveExamEvaluation('preview')">Save &amp; Report Card</button>
+            <button type="button" class="btn btn-primary rc-fbtn" onclick="app.saveExamEvaluation('next')">Save &amp; Next →</button>
+            <button type="button" class="btn btn-primary rc-fbtn" onclick="app.saveExamEvaluation('close')">Save</button>
           </div>
         </div>
       </div>
@@ -3227,12 +3227,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261226_all_level_report_cards"></script>
+  <script src="firebase-client.js?v=20261226_eval_modal_polish"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261226_all_level_report_cards"></script>
-  <script src="app.js?v=20261226_all_level_report_cards"></script>
-  <script src="i18n.js?v=20261226_all_level_report_cards"></script>
+  <script src="storage.js?v=20261226_eval_modal_polish"></script>
+  <script src="app.js?v=20261226_eval_modal_polish"></script>
+  <script src="i18n.js?v=20261226_eval_modal_polish"></script>
 </body>
 
 </html>
