@@ -4833,6 +4833,90 @@ class AttendanceApp {
     }
   }
 
+  // ============================================================================
+  // PERSISTENT BRUTE-FORCE GUARD & AUTH HELPERS
+  // ============================================================================
+  getLoginGuardState() {
+    try {
+      const raw = localStorage.getItem('aaa_rbt_login_guard_v1');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        attempts: Number(parsed.attempts) || 0,
+        lockUntil: Number(parsed.lockUntil) || 0,
+        lastAttemptAt: Number(parsed.lastAttemptAt) || 0
+      };
+    } catch (e) {
+      return { attempts: Number(this._failedLoginAttempts) || 0, lockUntil: Number(this._loginLockUntil) || 0, lastAttemptAt: 0 };
+    }
+  }
+
+  saveLoginGuardState(state) {
+    this._failedLoginAttempts = state.attempts;
+    this._loginLockUntil = state.lockUntil;
+    try {
+      localStorage.setItem('aaa_rbt_login_guard_v1', JSON.stringify(state));
+    } catch (e) { }
+  }
+
+  recordFailedLoginAttempt(contextLabel = 'Login') {
+    const now = Date.now();
+    const state = this.getLoginGuardState();
+    // Reset stale attempt counter after 30 minutes of quiet time
+    if (state.lastAttemptAt && (now - state.lastAttemptAt) > 30 * 60 * 1000) {
+      state.attempts = 0;
+    }
+    state.attempts += 1;
+    state.lastAttemptAt = now;
+
+    let lockSec = 0;
+    if (state.attempts >= 12) {
+      lockSec = 15 * 60; // 15 min
+    } else if (state.attempts >= 8) {
+      lockSec = 5 * 60; // 5 min
+    } else if (state.attempts >= 5) {
+      lockSec = 60; // 1 min
+    }
+    if (lockSec > 0) {
+      state.lockUntil = now + lockSec * 1000;
+      if (window.firebaseClient) {
+        try {
+          window.firebaseClient.logAdminActivity(
+            'LOGIN_LOCKOUT',
+            `Brute-force protection locked login for ${lockSec}s after ${state.attempts} failed attempts (${contextLabel}).`,
+            { attempts: state.attempts, lockSeconds: lockSec, status: 'LOCKED' }
+          );
+        } catch (fbErr) { }
+      }
+    }
+    this.saveLoginGuardState(state);
+    return { attempts: state.attempts, lockSec };
+  }
+
+  clearLoginGuard() {
+    this.saveLoginGuardState({ attempts: 0, lockUntil: 0, lastAttemptAt: 0 });
+  }
+
+  getAuthHeaders(extra = {}) {
+    const headers = { ...extra };
+    try {
+      const token = sessionStorage.getItem('aaa_rbt_auth_token');
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    } catch (e) { }
+    return headers;
+  }
+
+  toggleLoginPasswordVisibility() {
+    const inp = document.getElementById('loginPassword');
+    const btn = document.getElementById('toggleLoginPassBtn');
+    if (!inp) return;
+    const isHidden = inp.type === 'password';
+    inp.type = isHidden ? 'text' : 'password';
+    if (btn) {
+      btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      btn.textContent = isHidden ? 'Hide' : 'Show';
+    }
+  }
+
   async handleLoginSubmit(e) {
     if (e) {
       try { e.preventDefault(); } catch (err) { }
@@ -4848,6 +4932,18 @@ class AttendanceApp {
     if (errBox) errBox.style.display = 'none';
     if (usernameInput) usernameInput.style.border = '';
     if (passwordInput) passwordInput.style.border = '';
+
+    // 0. PERSISTENT BRUTE-FORCE LOCKOUT CHECK (survives page refresh, protects Admin & User modes)
+    const guard = this.getLoginGuardState();
+    if (guard.lockUntil && Date.now() < guard.lockUntil) {
+      const waitSec = Math.ceil((guard.lockUntil - Date.now()) / 1000);
+      if (errBox) {
+        errBox.textContent = `Security Lockout: Too many failed attempts. Please wait ${waitSec}s before trying again.`;
+        errBox.style.display = 'block';
+      }
+      this.showToast('Login Temporarily Locked', `Too many failed attempts. Wait ${waitSec}s.`, 'error');
+      return;
+    }
 
     // STRICT VALIDATION: Block access if fields are empty
     if (!rawUsername || !rawPassword) {
@@ -4881,13 +4977,59 @@ class AttendanceApp {
       cleanLower = cleanUser;
 
       if (this.loginRole === 'user') {
-        // User Mode - View Only Access
+        // User Mode - Protected Read-Only Access (Requires registered staff account OR Read-Only Viewer Passcode)
         isAdmin = false;
-        const userText = rawUsername || 'Guest User';
+        const prefs = window.storageManager ? window.storageManager.getSystemPreferences() : {};
+        const storedViewerPass = String(prefs.readOnlyPasscode || 'AAA2026').trim();
+        let staffMatch = (window.storageManager && typeof window.storageManager.findAdmin === 'function')
+          ? window.storageManager.findAdmin(cleanUser)
+          : null;
+        if (staffMatch && (staffMatch.deleted || staffMatch.disabled)) {
+          if (errBox) {
+            errBox.textContent = `Access Denied: Account "${staffMatch.name}" has been disabled.`;
+            errBox.style.display = 'block';
+          }
+          this.showToast('Account Disabled', 'This account cannot sign in.', 'error');
+          return;
+        }
+        const matchesStaffPass = staffMatch && window.storageManager
+          ? await window.storageManager.verifyPasswordSecure(rawPassword, staffMatch.password || '')
+          : false;
+        const matchesViewerPass = window.storageManager
+          ? await window.storageManager.verifyPasswordSecure(rawPassword, storedViewerPass)
+          : (rawPassword === storedViewerPass);
+
+        if (!matchesStaffPass && !matchesViewerPass) {
+          const failInfo = this.recordFailedLoginAttempt(`Read-Only User: ${rawUsername}`);
+          if (passwordInput) {
+            passwordInput.style.border = '2px solid #ef4444';
+            passwordInput.focus();
+          }
+          if (errBox) {
+            errBox.textContent = failInfo.lockSec > 0
+              ? `Too many failed attempts. Login locked for ${failInfo.lockSec}s.`
+              : 'Access Denied: Invalid Read-Only Viewer Passcode or staff credentials.';
+            errBox.style.display = 'block';
+          }
+          this.showToast('Access Denied', 'Invalid Read-Only credentials or viewer passcode.', 'error');
+          if (window.firebaseClient) {
+            try {
+              window.firebaseClient.logAdminActivity(
+                'LOGIN_FAILED',
+                `Invalid Read-Only login attempt for "${rawUsername}".`,
+                { attemptedUsername: rawUsername, status: 'REJECTED' }
+              );
+            } catch (fbErr) { }
+          }
+          return;
+        }
+
+        this.clearLoginGuard();
+        const userText = (staffMatch && staffMatch.name) || rawUsername || 'Viewer';
         displayName = userText.includes('@') ? userText.split('@')[0].toUpperCase() : userText.toUpperCase();
-        photoUrl = 'assets/favicon.svg';
+        photoUrl = (staffMatch && staffMatch.photo) || 'assets/favicon.svg';
       } else {
-        // Admin Mode - STRICT SECURITY (Only authorized administrators can log in)
+        // Admin Mode - STRICT SECURITY (Only authorized administrators in the directory can log in)
         isAdmin = true;
 
         if (window.storageManager && typeof window.storageManager.findAdmin === 'function') {
@@ -4922,126 +5064,17 @@ class AttendanceApp {
           }
         }
 
-        // Direct fallback alias for RUN SOKHENG
-        if (!matchedAdmin && (cleanLower.includes('sokheng') || cleanLower.includes('runsokheng') || cleanLower.includes('heng') || cleanLower === 'run')) {
-          matchedAdmin = {
-            username: 'runsokheng',
-            name: 'RUN SOKHENG',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/run_sokheng.jpg',
-            email: 'runsokheng@robotics.edu',
-            phone: '+855 12 888 999',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for SEAN MONYNEATH
-        if (!matchedAdmin && (cleanLower.includes('monyneath') || cleanLower.includes('seanmonyneath') || cleanLower === 'neath' || cleanLower === 'sean')) {
-          matchedAdmin = {
-            username: 'seanmonyneath',
-            name: 'SEAN MONYNEATH',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/sean_monyneath.jpg',
-            email: 'seanmonyneath@robotics.edu',
-            phone: '+855 12 666 777',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for SRON SOVANNARY
-        if (!matchedAdmin && (cleanLower.includes('sovannary') || cleanLower.includes('sronsovannary') || cleanLower === 'sron' || cleanLower === 'nary')) {
-          matchedAdmin = {
-            username: 'sronsovannary',
-            name: 'SRON SOVANNARY',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/sron_sovannary.jpg',
-            email: 'sronsovannary@robotics.edu',
-            phone: '+855 12 555 888',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for UONG VOLEAK
-        if (!matchedAdmin && (cleanLower.includes('voleak') || cleanLower.includes('uongvoleak') || cleanLower === 'uong')) {
-          matchedAdmin = {
-            username: 'uongvoleak',
-            name: 'UONG VOLEAK',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/uong_voleak.jpg',
-            email: 'voleak.uong@robotics.edu',
-            phone: '+855 12 333 777',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for SREYMECH LY
-        if (!matchedAdmin && (cleanLower.includes('sreymech') || cleanLower.includes('sreymechly') || cleanLower.includes('lysreymech') || cleanLower === 'mech')) {
-          matchedAdmin = {
-            username: 'sreymechly',
-            name: 'SREYMECH LY',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/sreymech_ly.jpg',
-            email: 'sreymech.ly@robotics.edu',
-            phone: '+855 12 444 999',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for CHOU KIMHUOY
-        if (!matchedAdmin && (cleanLower.includes('kimhuoy') || cleanLower.includes('chou') || cleanLower.includes('huoy'))) {
-          matchedAdmin = {
-            username: 'kimhuoy',
-            name: 'CHOU KIMHUOY',
-            role: 'Administrator & Robotics Lead',
-            photo: 'assets/chou_kimhuoy.jpg',
-            email: 'kimhuoy.chou@robotics.edu',
-            phone: '+855 12 777 888',
-            bio: 'Robotics & STEM Department Administrator',
-            password: 'admin123',
-            pin: '1234',
-            isAdmin: true
-          };
-        }
-
-        // Direct fallback alias for generic admin / administrator
-        if (!matchedAdmin && (cleanLower === 'admin' || cleanLower === 'administrator' || cleanLower === 'manager')) {
-          matchedAdmin = (window.storageManager && window.storageManager.getAdmins)
-            ? (window.storageManager.getAdmins().find(a => a.username === 'kimhuoy' || a.username === 'lunraksa') || window.storageManager.getAdmins()[0])
-            : {
-              username: 'kimhuoy',
-              name: 'CHOU KIMHUOY',
-              role: 'Administrator & Robotics Lead',
-              photo: 'assets/chou_kimhuoy.jpg',
-              email: 'kimhuoy.chou@robotics.edu',
-              password: 'admin123',
-              pin: '1234',
-              isAdmin: true
-            };
-        }
-
-        // 1. REJECT if username is not an authorized administrator
+        // 1. REJECT if username is not an authorized administrator (no generic "admin"/"manager" backdoors)
         if (!matchedAdmin) {
+          const failInfo = this.recordFailedLoginAttempt(`Unknown Admin: ${rawUsername}`);
           if (usernameInput) {
             usernameInput.style.border = '2px solid #ef4444';
             usernameInput.focus();
           }
           if (errBox) {
-            errBox.textContent = `Access Denied: "${rawUsername}" is not an authorized administrator.`;
+            errBox.textContent = failInfo.lockSec > 0
+              ? `Too many failed attempts. Login locked for ${failInfo.lockSec}s.`
+              : `Access Denied: "${rawUsername}" is not an authorized administrator.`;
             errBox.style.display = 'block';
           }
           try { this.playSound('error'); } catch (err) { }
@@ -5088,34 +5121,23 @@ class AttendanceApp {
           return;
         }
 
-        // 2. STRICT PASSWORD VALIDATION + BRUTE-FORCE LOCKOUT PROTECTION
-        const nowTs = Date.now();
-        if (this._loginLockUntil && nowTs < this._loginLockUntil) {
-          const waitSec = Math.ceil((this._loginLockUntil - nowTs) / 1000);
-          if (errBox) {
-            errBox.textContent = `Too many failed attempts. Login locked for ${waitSec}s.`;
-            errBox.style.display = 'block';
-          }
-          this.showToast('Login Temporarily Locked', `Please wait ${waitSec} seconds before trying again.`, 'error');
-          return;
-        }
-
+        // 2. STRICT CRYPTOGRAPHIC PASSWORD VALIDATION + PERSISTENT EXPONENTIAL BRUTE-FORCE LOCKOUT
         const expectedPassword = String(matchedAdmin.password || 'admin123').trim();
         const inputPass = rawPassword.trim();
-        const isPasswordValid = (inputPass.length > 0 && inputPass === expectedPassword);
+        const isPasswordValid = (inputPass.length > 0 && window.storageManager && typeof window.storageManager.verifyPasswordSecure === 'function')
+          ? await window.storageManager.verifyPasswordSecure(inputPass, expectedPassword)
+          : (inputPass.length > 0 && inputPass === expectedPassword);
 
         if (!isPasswordValid) {
-          this._failedLoginAttempts = (this._failedLoginAttempts || 0) + 1;
-          if (this._failedLoginAttempts >= 5) {
-            this._loginLockUntil = Date.now() + 60 * 1000;
-            this._failedLoginAttempts = 0;
-          }
+          const failInfo = this.recordFailedLoginAttempt(`Admin: ${matchedAdmin.name}`);
           if (passwordInput) {
             passwordInput.style.border = '2px solid #ef4444';
             passwordInput.focus();
           }
           if (errBox) {
-            errBox.textContent = `Authentication Failed: Incorrect password for administrator ${matchedAdmin.name}.`;
+            errBox.textContent = failInfo.lockSec > 0
+              ? `Security Lockout: Too many wrong passwords. Locked for ${failInfo.lockSec}s.`
+              : `Authentication Failed: Incorrect password for administrator ${matchedAdmin.name}.`;
             errBox.style.display = 'block';
           }
           try { this.playSound('error'); } catch (err) { }
@@ -5132,8 +5154,16 @@ class AttendanceApp {
           }
           return;
         }
-        this._failedLoginAttempts = 0;
-        this._loginLockUntil = 0;
+        this.clearLoginGuard();
+
+        // Silently upgrade legacy plaintext admin password to salted SHA-256 hash on successful login
+        if (!expectedPassword.startsWith('sha256$') && window.storageManager && typeof window.storageManager.hashPasswordSecure === 'function') {
+          window.storageManager.hashPasswordSecure(inputPass).then(hashed => {
+            if (hashed && hashed.startsWith('sha256$')) {
+              window.storageManager.saveAdmin({ ...matchedAdmin, password: hashed }, { silentAudit: true });
+            }
+          }).catch(() => { });
+        }
 
         const savedCustomAvatar = cleanUser ? localStorage.getItem('custom_admin_avatar_' + cleanUser) : null;
         const hasCloudPhoto = matchedAdmin.photo && !String(matchedAdmin.photo).includes('favicon') && !String(matchedAdmin.photo).includes('robot');
@@ -5707,11 +5737,30 @@ class AttendanceApp {
     let session = window.storageManager.getSession();
     const overlay = document.getElementById('loginOverlay');
 
-    // Never auto-login new visitors or auto-restore legacy unauthenticated sessions to lunraksa.
-    // Every new user / device must sign in with valid credentials first.
-    if (session && !session.explicitLogin && !session.loginDate) {
-      window.storageManager.clearSession();
-      session = null;
+    // Strict Session Integrity & Expiration Verification (blocks auto-login, expired, and tampered sessions)
+    if (session) {
+      const check = (typeof window.storageManager.verifySessionIntegrity === 'function')
+        ? window.storageManager.verifySessionIntegrity(session)
+        : { valid: Boolean(session.explicitLogin || session.loginDate), reason: 'unauthenticated' };
+      if (!check.valid) {
+        if (check.reason === 'tampered' && window.firebaseClient) {
+          try {
+            window.firebaseClient.logAdminActivity(
+              'SESSION_TAMPER_BLOCKED',
+              `Tampered local session blocked and cleared for "${session.username || session.name || 'unknown'}".`,
+              { status: 'BLOCKED' }
+            );
+          } catch (fbErr) { }
+        }
+        window.storageManager.clearSession();
+        session = null;
+      } else if (session.isAdmin && !this.isHeadAdmin(session)) {
+        const liveDir = window.storageManager.findAdmin ? window.storageManager.findAdmin(session.username || session.name) : null;
+        if (liveDir && (liveDir.disabled || liveDir.deleted)) {
+          window.storageManager.clearSession();
+          session = null;
+        }
+      }
     }
 
     if (session) {
@@ -6500,13 +6549,13 @@ class AttendanceApp {
   }
 
   // Handle Add New Administrator Form Submission (Head Administrator LUN RAKSA only)
-  handleCreateNewAdmin(event) {
+  async handleCreateNewAdmin(event) {
     event.preventDefault();
     if (!this.requireHeadAdmin('create new administrator accounts')) return;
     const fullName = document.getElementById('newAdminFullName')?.value.trim();
     const username = document.getElementById('newAdminUsername')?.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     const role = document.getElementById('newAdminRole')?.value || 'System Administrator';
-    const password = document.getElementById('newAdminPassword')?.value.trim() || 'admin123';
+    const rawPassword = document.getElementById('newAdminPassword')?.value.trim() || '';
     const pin = document.getElementById('newAdminPin')?.value.trim() || '1234';
     const photo = document.getElementById('newAdminPhotoUrl')?.value.trim() || 'assets/favicon.svg';
 
@@ -6514,13 +6563,21 @@ class AttendanceApp {
       this.showToast('Validation Error', 'Full Name and Username are required!', 'warning');
       return;
     }
+    if (rawPassword.length < 6) {
+      this.showToast('Weak Password', 'Password must be at least 6 characters long.', 'warning');
+      return;
+    }
+
+    const hashedPassword = (window.storageManager && typeof window.storageManager.hashPasswordSecure === 'function')
+      ? await window.storageManager.hashPasswordSecure(rawPassword)
+      : rawPassword;
 
     const adminData = {
       username,
       name: fullName,
       role,
       photo,
-      password,
+      password: hashedPassword,
       pin,
       isAdmin: role !== 'Read-Only Staff',
       createdAt: new Date().toISOString()
@@ -6677,28 +6734,31 @@ class AttendanceApp {
     this.renderSettingsTab();
   }
 
-  headAdminResetPassword(username, displayName) {
+  async headAdminResetPassword(username, displayName) {
     if (!this.requireHeadAdmin('reset administrator passwords')) return;
     if (this.isHeadAdmin({ username, name: displayName })) {
       this.openProfileModal();
       return;
     }
-    const nextPass = prompt(`Enter new password for ${displayName} (@${username}):`, 'admin123');
+    const nextPass = prompt(`Enter new strong password for ${displayName} (@${username}) — min 6 characters:`, '');
     if (nextPass === null) return;
     const cleanPass = String(nextPass).trim();
-    if (cleanPass.length < 4) {
-      this.showToast('Invalid Password', 'Password must be at least 4 characters long.', 'warning');
+    if (cleanPass.length < 6) {
+      this.showToast('Weak Password', 'Password must be at least 6 characters long.', 'warning');
       return;
     }
+    const hashedPass = (window.storageManager && typeof window.storageManager.hashPasswordSecure === 'function')
+      ? await window.storageManager.hashPasswordSecure(cleanPass)
+      : cleanPass;
     if (window.storageManager && window.storageManager.updateAdminControl) {
       window.storageManager.updateAdminControl(
         username,
-        { password: cleanPass },
+        { password: hashedPass, forceLogoutAt: Date.now() },
         'ADMIN_PASSWORD_RESET',
-        `Head Administrator LUN RAKSA reset the password for "${displayName}" (@${username}).`
+        `Head Administrator LUN RAKSA reset the password for "${displayName}" (@${username}) and signed out active sessions.`
       );
     }
-    this.showToast('Password Updated', `New password saved for ${displayName}.`, 'success');
+    this.showToast('Password Updated', `New encrypted password saved for ${displayName}.`, 'success');
   }
 
   headAdminDeleteAdmin(username, displayName) {
@@ -6823,7 +6883,11 @@ class AttendanceApp {
     if (phoneInput) { phoneInput.value = profile.phone || ''; phoneInput.disabled = !this.isAdmin; }
     if (bioInput) { bioInput.value = profile.bio || ''; bioInput.disabled = !this.isAdmin; }
     if (photoUrlInput) { photoUrlInput.value = profile.photo || ''; photoUrlInput.disabled = !this.isAdmin; }
-    if (passInput) { passInput.value = profile.password || ''; passInput.disabled = !this.isAdmin; }
+    if (passInput) {
+      passInput.value = '';
+      passInput.placeholder = 'Leave blank to keep current password (min 6 chars)';
+      passInput.disabled = !this.isAdmin;
+    }
     if (pinInput) { pinInput.value = profile.pin || ''; pinInput.disabled = !this.isAdmin; }
     if (soundToggle) soundToggle.checked = prefs.soundEnabled !== false;
 
@@ -7375,9 +7439,14 @@ class AttendanceApp {
       document.getElementById('modalAdminAvatarPreview')?.src ||
       document.getElementById('tab1AvatarThumb')?.src ||
       'assets/lun_raksa.jpg';
-    const password = document.getElementById('adminProfilePassword')?.value.trim() || 'admin123';
+    const rawNewPass = document.getElementById('adminProfilePassword')?.value.trim() || '';
     const pin = document.getElementById('adminProfilePin')?.value.trim() || '1234';
     const soundEnabled = document.getElementById('adminSoundToggle')?.checked !== false;
+
+    if (rawNewPass && rawNewPass.length < 6) {
+      this.showToast('Weak Password', 'New password must be at least 6 characters long.', 'warning');
+      return;
+    }
 
     if (photo && photo.startsWith('data:image') && photo.length > 40000) {
       photo = await this.compressImageDataUrl(photo, 256, 0.8);
@@ -7385,6 +7454,12 @@ class AttendanceApp {
 
     const activeSess = window.storageManager.getSession() || {};
     const resolvedUsername = String(activeSess.username || name || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const existingAdminRec = window.storageManager.findAdmin ? window.storageManager.findAdmin(resolvedUsername) : null;
+    const finalPassword = rawNewPass
+      ? ((window.storageManager && typeof window.storageManager.hashPasswordSecure === 'function')
+        ? await window.storageManager.hashPasswordSecure(rawNewPass)
+        : rawNewPass)
+      : ((existingAdminRec && existingAdminRec.password) || undefined);
 
     const profileData = {
       username: resolvedUsername,
@@ -7394,7 +7469,7 @@ class AttendanceApp {
       phone,
       bio,
       photo,
-      password,
+      ...(finalPassword ? { password: finalPassword } : {}),
       pin,
       isAdmin: true
     };
@@ -7414,7 +7489,8 @@ class AttendanceApp {
 
     const cleanUser = String(updatedSession.username || resolvedUsername || 'lunraksa').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (window.firebaseClient) {
-      window.firebaseClient.saveProfile({ ...profileData, username: cleanUser });
+      const safePublicProfile = { username: cleanUser, name, role, email, phone, bio, photo, isAdmin: true };
+      window.firebaseClient.saveProfile(safePublicProfile);
       if (typeof window.firebaseClient.setActiveAdmin === 'function') {
         window.firebaseClient.setActiveAdmin({ ...updatedSession, username: cleanUser, photo });
       }
@@ -7422,10 +7498,11 @@ class AttendanceApp {
     const mobNavAvatar = document.getElementById('mobileBottomProfileAvatar');
     if (mobNavAvatar && photo) mobNavAvatar.src = photo;
 
-    // Persist to backend server
+    // Persist to backend server with signed session credentials
     fetch('/api/profile', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         username: cleanUser,
         name,
@@ -15448,20 +15525,44 @@ class AttendanceApp {
               <div>
                 <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Auto-Logout After Inactivity</label>
                 <select id="settingsIdleLogoutSelect" class="form-select" onchange="app.saveSecuritySettings()">
-                  <option value="0" ${Number(prefs.idleLogoutMinutes || 0) === 0 ? 'selected' : ''}>Disabled (Stay Signed In)</option>
                   <option value="15" ${Number(prefs.idleLogoutMinutes) === 15 ? 'selected' : ''}>15 Minutes (Shared Classroom PC)</option>
                   <option value="30" ${Number(prefs.idleLogoutMinutes) === 30 ? 'selected' : ''}>30 Minutes (Recommended)</option>
                   <option value="60" ${Number(prefs.idleLogoutMinutes) === 60 ? 'selected' : ''}>60 Minutes</option>
+                  <option value="0" ${Number(prefs.idleLogoutMinutes || 0) === 0 ? 'selected' : ''}>Disabled (Stay Signed In)</option>
                 </select>
               </div>
 
-              <div style="padding:0.75rem 0.9rem; background:#fef2f2; border:1px solid #fecaca; border-radius:14px; font-size:0.76rem; color:#7f1d1d; line-height:1.45;">
-                <b>Active Protections:</b> Head Administrator live session control (LUN RAKSA), login brute-force lockout (5 attempts / 60s), signed HttpOnly API sessions, rate-limited endpoints, and XSS output escaping.
+              <div>
+                <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Max Session Lifetime</label>
+                <select id="settingsSessionTimeoutSelect" class="form-select" onchange="app.saveSecuritySettings()">
+                  <option value="8" ${Number(prefs.sessionTimeoutHours || 12) === 8 ? 'selected' : ''}>8 Hours (Single Shift)</option>
+                  <option value="12" ${Number(prefs.sessionTimeoutHours || 12) === 12 ? 'selected' : ''}>12 Hours (Recommended)</option>
+                  <option value="24" ${Number(prefs.sessionTimeoutHours || 12) === 24 ? 'selected' : ''}>24 Hours</option>
+                </select>
               </div>
 
-              <button type="button" class="btn btn-secondary" onclick="app.switchTab('logs'); if (typeof app.switchLogsView === 'function') app.switchLogsView('admin');" style="width:100%; font-weight:700;">
-                View Admin Login &amp; Activity Audit Logs
-              </button>
+              ${isHead ? `
+              <div>
+                <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Read-Only Viewer Passcode (User Login)</label>
+                <div style="display:flex; gap:0.5rem;">
+                  <input type="password" id="settingsReadOnlyPasscode" class="form-input" placeholder="Set new viewer passcode (min 6 chars)..." autocomplete="new-password" />
+                  <button type="button" class="btn btn-primary" onclick="app.saveReadOnlyPasscode()" style="white-space:nowrap; font-size:0.76rem; padding:0.45rem 0.85rem;">Update</button>
+                </div>
+              </div>
+              ` : ''}
+
+              <div style="padding:0.75rem 0.9rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:14px; font-size:0.76rem; color:#14532d; line-height:1.5;">
+                <b>Strong Security Shield Active:</b> Salted SHA-256 password hashing, tamper-checked 12h sessions, persistent exponential brute-force lockout (5/8/12 tries), protected Read-Only login passcode, strict CSP &amp; HSTS headers, exact-origin CORS, and live remote session revocation.
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+                <button type="button" class="btn btn-primary" onclick="app.lockScreenNow()" style="font-weight:700;">
+                  Lock Screen Now
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="app.switchTab('logs'); if (typeof app.switchLogsView === 'function') app.switchLogsView('admin');" style="font-weight:700;">
+                  Security Audit Logs
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -15839,10 +15940,31 @@ class AttendanceApp {
   saveSecuritySettings() {
     if (!this.checkAdminPermission('update security settings')) return;
     if (!window.storageManager) return;
-    const idleMinutes = parseInt(document.getElementById('settingsIdleLogoutSelect')?.value || '0', 10) || 0;
-    window.storageManager.saveSystemPreferences({ idleLogoutMinutes: idleMinutes });
+    const idleMinutes = parseInt(document.getElementById('settingsIdleLogoutSelect')?.value || '30', 10) || 0;
+    const sessionTimeoutHours = parseInt(document.getElementById('settingsSessionTimeoutSelect')?.value || '12', 10) || 12;
+    window.storageManager.saveSystemPreferences({ idleLogoutMinutes: idleMinutes, sessionTimeoutHours });
     this.setupIdleLogoutTimer(idleMinutes);
-    this.showToast('Security Updated', idleMinutes > 0 ? `Auto-logout set to ${idleMinutes} minutes.` : 'Auto-logout disabled.', 'success');
+    this.showToast('Security Updated', idleMinutes > 0 ? `Auto-logout: ${idleMinutes} min • Session limit: ${sessionTimeoutHours}h.` : `Session limit: ${sessionTimeoutHours}h (Idle lock off).`, 'success');
+  }
+
+  async saveReadOnlyPasscode() {
+    if (!this.requireHeadAdmin('update the Read-Only viewer passcode')) return;
+    const inp = document.getElementById('settingsReadOnlyPasscode');
+    const raw = (inp && inp.value || '').trim();
+    if (raw.length < 6) {
+      this.showToast('Weak Passcode', 'Viewer passcode must be at least 6 characters long.', 'warning');
+      return;
+    }
+    const hashed = (window.storageManager && typeof window.storageManager.hashPasswordSecure === 'function')
+      ? await window.storageManager.hashPasswordSecure(raw)
+      : raw;
+    window.storageManager.saveSystemPreferences({ readOnlyPasscode: hashed });
+    if (inp) inp.value = '';
+    this.showToast('Viewer Passcode Updated', 'Read-Only User Login now requires your new encrypted passcode.', 'success');
+  }
+
+  lockScreenNow() {
+    this.logoutUser({ confirmed: true, reason: 'Screen locked by administrator.' });
   }
 
   saveBrandingSettings() {

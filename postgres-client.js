@@ -148,7 +148,7 @@ class PostgresClient {
   // Fetch Dashboard Stats from API
   async fetchStats() {
     try {
-      const res = await fetch(`${PG_API_BASE}/stats`);
+      const res = await fetch(`${PG_API_BASE}/stats`, { credentials: 'same-origin', headers: this.getAuthHeaders() });
       if (res.ok) return await res.json();
     } catch (e) {
       console.warn('[PostgresClient] Fetch stats failed:', e.message);

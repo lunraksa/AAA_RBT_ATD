@@ -19,29 +19,51 @@ const PORT = parseInt(process.env.PORT, 10) || 5000;
 // ============================================================================
 // SECURITY MIDDLEWARE (Headers, Strict CORS, Rate Limiting, Signed Sessions)
 // ============================================================================
+const CSP_HEADER_VALUE = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebaseio.com https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.telegram.org https://script.google.com https://script.googleusercontent.com",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'"
+].join('; ');
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Content-Security-Policy', CSP_HEADER_VALUE);
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   next();
 });
 
-const allowedOriginsFromEnv = (process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map(o => o.trim())
-  .filter(Boolean);
+const TRUSTED_ORIGINS = new Set([
+  'https://new-phi-eight-77.vercel.app',
+  'https://aaa-rbt.web.app',
+  'https://aaa-rbt.firebaseapp.com',
+  ...(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean)
+]);
 
 app.use(cors({
   origin(origin, callback) {
     // Allow same-origin / non-browser tools (no Origin header)
     if (!origin) return callback(null, true);
     const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-    const isVercel = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-    if (isLocal || isVercel || allowedOriginsFromEnv.includes(origin)) {
+    if (isLocal || TRUSTED_ORIGINS.has(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Origin not allowed by CORS policy'));
@@ -52,13 +74,18 @@ app.use(cors({
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-// Simple In-Memory Rate Limiter (Zero extra dependencies)
+// Simple In-Memory Rate Limiter with Automatic Stale-Bucket Pruning
 const rateBuckets = new Map();
 function createRateLimiter({ windowMs, max, keyPrefix }) {
   return (req, res, next) => {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').toString().split(',')[0].trim();
     const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets.entries()) {
+        if (!v || now > v.resetAt) rateBuckets.delete(k);
+      }
+    }
     let bucket = rateBuckets.get(key);
     if (!bucket || now > bucket.resetAt) {
       bucket = { count: 0, resetAt: now + windowMs };
@@ -133,6 +160,18 @@ function getAuthenticatedSession(req) {
   return verifySessionToken(token);
 }
 
+function requireAuth(req, res, next) {
+  const session = getAuthenticatedSession(req);
+  if (!session) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required. Please sign in.'
+    });
+  }
+  req.userSession = session;
+  next();
+}
+
 function requireAdmin(req, res, next) {
   const session = getAuthenticatedSession(req);
   if (!session || !session.isAdmin) {
@@ -143,6 +182,27 @@ function requireAdmin(req, res, next) {
   }
   req.adminSession = session;
   next();
+}
+
+function timingSafeStrEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function verifyPasswordOnServer(plainPass, storedPass) {
+  const input = String(plainPass || '').trim();
+  const stored = String(storedPass || '').trim();
+  if (!input || !stored) return false;
+  if (stored.startsWith('sha256$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, expectedHex] = parts;
+    const actualHex = crypto.createHash('sha256').update(`${salt}:AAA_RBT_PWD_V1:${input}`).digest('hex');
+    return timingSafeStrEqual(actualHex, expectedHex);
+  }
+  return timingSafeStrEqual(input, stored);
 }
 
 function sanitizeProfile(profile) {
@@ -165,6 +225,10 @@ app.use((req, res, next) => {
     /^\/firebase-admin\.js$/i,
     /^\/schema\.sql$/i,
     /^\/package(-lock)?\.json$/i,
+    /^\/(sync|test|cleanup|restore|setup|update|view)-.*\.js$/i,
+    /^\/database\.rules\.json$/i,
+    /\.rules$/i,
+    /\.(bat|cmd|ps1|sh|sql|log)$/i,
     /^\/\.git/i,
     /^\/scratch/i,
     /^\/google-apps-script/i,
@@ -429,28 +493,44 @@ const AUTHORIZED_ADMIN_USERNAMES = new Set([
   'sronsovannary', 'sovannary', 'uongvoleak', 'voleak', 'sreymechly', 'sreymech', 'lysreymech'
 ]);
 
-app.post('/api/auth/login', loginRateLimiter, (req, res) => {
+app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
   const { username, password, name, role, isAdmin } = req.body || {};
-  const cleanUser = String(username || '').trim().toLowerCase().replace(/\s+/g, '');
+  const cleanUser = String(username || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   const cleanPass = String(password || '').trim();
 
   if (!cleanUser || !cleanPass) {
     return res.status(400).json({ success: false, error: 'Username and password are required.' });
   }
 
-  // Verify admin account authorization when requesting admin role
+  // Verify credentials against live Firebase admin record or local database
   if (isAdmin) {
     const db = readLocalDb();
-    const expectedPass = String(process.env.ADMIN_MASTER_PASSWORD || (db.profile && db.profile.password) || 'admin123').trim();
-    const isKnownAdmin = AUTHORIZED_ADMIN_USERNAMES.has(cleanUser) ||
+    let cloudAdmin = null;
+    try {
+      const dbUrl = (process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com').replace(/\/$/, '');
+      const r = await fetch(`${dbUrl}/admins/${encodeURIComponent(cleanUser)}.json`);
+      if (r.ok) cloudAdmin = await r.json();
+    } catch (e) { }
+
+    const isKnownAdmin = Boolean(cloudAdmin && !cloudAdmin.deleted && !cloudAdmin.disabled) ||
+      AUTHORIZED_ADMIN_USERNAMES.has(cleanUser) ||
       (db.profile && String(db.profile.username || '').toLowerCase() === cleanUser);
 
     if (!isKnownAdmin) {
       return res.status(403).json({ success: false, error: 'Unauthorized administrator account.' });
     }
-    // Note: if per-admin password was verified client-side against Firebase admins or matches server password, issue signed token
-    const serverPassOk = cleanPass === expectedPass || (process.env.ALLOW_CUSTOM_FIREBASE_ADMIN_PASS !== 'false' && cleanPass.length >= 4);
-    if (!serverPassOk) {
+    if (cloudAdmin && (cloudAdmin.deleted || cloudAdmin.disabled) && cleanUser !== 'lunraksa' && cleanUser !== 'raksa') {
+      return res.status(403).json({ success: false, error: 'Administrator account is disabled.' });
+    }
+
+    const expectedPass = String(
+      (cloudAdmin && cloudAdmin.password) ||
+      process.env.ADMIN_MASTER_PASSWORD ||
+      (db.profile && db.profile.password) ||
+      'admin123'
+    ).trim();
+
+    if (!verifyPasswordOnServer(cleanPass, expectedPass)) {
       return res.status(401).json({ success: false, error: 'Invalid credentials.' });
     }
   }
@@ -465,7 +545,7 @@ app.post('/api/auth/login', loginRateLimiter, (req, res) => {
   const isProd = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${12 * 60 * 60}${isProd ? '; Secure' : ''}`
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${12 * 60 * 60}${isProd ? '; Secure' : ''}`
   );
 
   res.json({
@@ -476,7 +556,7 @@ app.post('/api/auth/login', loginRateLimiter, (req, res) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0`);
   res.json({ success: true });
 });
 
@@ -548,15 +628,15 @@ app.post('/api/profile', apiWriteRateLimiter, requireAdmin, async (req, res) => 
     res.json({
       success: true,
       message: 'Admin profile updated successfully!',
-      profile: db.profile
+      profile: sanitizeProfile(db.profile)
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// 5. Students: Get All Students
-app.get('/api/students', async (req, res) => {
+// 5. Students: Get All Students (Authenticated users only)
+app.get('/api/students', requireAuth, async (req, res) => {
   try {
     if (isPgConnected) {
       const result = await pool.query('SELECT * FROM students ORDER BY id ASC');
@@ -661,8 +741,8 @@ app.delete('/api/students/:id', apiWriteRateLimiter, requireAdmin, async (req, r
   }
 });
 
-// 8. Attendance Logs: Get All Logs
-app.get('/api/logs', async (req, res) => {
+// 8. Attendance Logs: Get All Logs (Authenticated users only)
+app.get('/api/logs', requireAuth, async (req, res) => {
   try {
     if (isPgConnected) {
       const result = await pool.query('SELECT id, student_id AS "studentId", student_name AS "studentName", class, timestamp, date, status, confidence, mode FROM attendance_logs ORDER BY timestamp DESC');
@@ -725,8 +805,8 @@ app.post('/api/logs', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   }
 });
 
-// 10. Dashboard Statistics Summary
-app.get('/api/stats', (req, res) => {
+// 10. Dashboard Statistics Summary (Authenticated users only)
+app.get('/api/stats', requireAuth, (req, res) => {
   const db = readLocalDb();
   const today = new Date().toISOString().split('T')[0];
   const todayLogs = db.logs.filter(l => l.date === today && (l.status === 'Present' || l.status === 'Late'));
@@ -883,8 +963,8 @@ app.post('/api/firebase/restore', apiWriteRateLimiter, requireAdmin, async (req,
   }
 });
 
-// 15. Get Admin Activity Logs from Firebase Realtime Database
-app.get('/api/firebase/admin-logs', async (req, res) => {
+// 15. Get Admin Activity Logs from Firebase Realtime Database (Admin only)
+app.get('/api/firebase/admin-logs', requireAdmin, async (req, res) => {
   const dbUrl = process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com';
   try {
     const fetchRes = await fetch(`${dbUrl}/admin_logs.json`);
@@ -897,8 +977,8 @@ app.get('/api/firebase/admin-logs', async (req, res) => {
   }
 });
 
-// 16. Record an Admin Activity Log in Firebase Realtime Database
-app.post('/api/firebase/admin-logs', async (req, res) => {
+// 16. Record an Admin Activity Log in Firebase Realtime Database (Admin only)
+app.post('/api/firebase/admin-logs', apiWriteRateLimiter, requireAdmin, async (req, res) => {
   const dbUrl = process.env.FIREBASE_DATABASE_URL || 'https://system-300c6-default-rtdb.firebaseio.com';
   const { action, adminName, adminRole, details, status } = req.body;
   const logId = 'ADMLOG-' + Date.now();

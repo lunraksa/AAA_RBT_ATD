@@ -26,7 +26,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261226_require_login">
+  <link rel="stylesheet" href="styles.css?v=20261226_strong_security">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -1758,8 +1758,15 @@
 
           <div class="form-group" style="margin-bottom:1.25rem;">
             <label style="font-weight:600; font-size:0.825rem; color:var(--text-primary);">Password *</label>
-            <input type="password" id="loginPassword" class="form-input" autocomplete="new-password"
-              style="font-size:0.9rem;" placeholder="Enter password..." required />
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="loginPassword" class="form-input" autocomplete="new-password"
+                style="font-size:0.9rem; padding-right:3.6rem; width:100%;" placeholder="Enter password..." required />
+              <button type="button" id="toggleLoginPassBtn" onclick="app.toggleLoginPasswordVisibility()"
+                aria-label="Show password"
+                style="position:absolute; right:8px; background:transparent; border:none; color:#64748b; font-size:0.72rem; font-weight:700; cursor:pointer; padding:0.25rem 0.4rem; border-radius:6px;">
+                Show
+              </button>
+            </div>
           </div>
 
           <div id="loginErrorMsg"
@@ -3227,12 +3234,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261226_require_login"></script>
+  <script src="firebase-client.js?v=20261226_strong_security"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261226_require_login"></script>
-  <script src="app.js?v=20261226_require_login"></script>
-  <script src="i18n.js?v=20261226_require_login"></script>
+  <script src="storage.js?v=20261226_strong_security"></script>
+  <script src="app.js?v=20261226_strong_security"></script>
+  <script src="i18n.js?v=20261226_strong_security"></script>
 </body>
 
 </html>

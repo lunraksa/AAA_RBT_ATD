@@ -408,6 +408,117 @@ class StorageManager {
     return clean;
   }
 
+  // ============================================================================
+  // CRYPTOGRAPHIC PASSWORD HASHING & SESSION INTEGRITY HELPERS
+  // ============================================================================
+  constantTimeEqual(a, b) {
+    const strA = String(a || '');
+    const strB = String(b || '');
+    const maxLen = Math.max(strA.length, strB.length);
+    let diff = strA.length ^ strB.length;
+    for (let i = 0; i < maxLen; i++) {
+      diff |= (strA.charCodeAt(i) || 0) ^ (strB.charCodeAt(i) || 0);
+    }
+    return diff === 0;
+  }
+
+  async sha256Hex(message) {
+    const text = String(message || '');
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const data = new TextEncoder().encode(text);
+      const hashBuf = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuf))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    // Fallback deterministic FNV-1a 64-bit hex if SubtleCrypto unavailable (e.g. non-HTTPS legacy env)
+    let h1 = 0xdeadbeef ^ text.length;
+    let h2 = 0x41c6ce57 ^ text.length;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
+
+  async hashPasswordSecure(plainPassword) {
+    const raw = String(plainPassword || '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('sha256$')) return raw; // Already hashed
+    let salt = '';
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(12);
+      window.crypto.getRandomValues(bytes);
+      salt = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    } else {
+      salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+    const digest = await this.sha256Hex(`${salt}:AAA_RBT_PWD_V1:${raw}`);
+    return `sha256$${salt}$${digest}`;
+  }
+
+  async verifyPasswordSecure(plainPassword, storedPassword) {
+    const input = String(plainPassword || '').trim();
+    const stored = String(storedPassword || '').trim();
+    if (!input || !stored) return false;
+    if (stored.startsWith('sha256$')) {
+      const parts = stored.split('$');
+      if (parts.length !== 3) return false;
+      const [, salt, expectedHex] = parts;
+      const actualHex = await this.sha256Hex(`${salt}:AAA_RBT_PWD_V1:${input}`);
+      return this.constantTimeEqual(actualHex, expectedHex);
+    }
+    return this.constantTimeEqual(input, stored);
+  }
+
+  computeSessionIntegrity(sessionObj) {
+    if (!sessionObj || typeof sessionObj !== 'object') return '';
+    const canonical = [
+      'AAA_RBT_SEC_2026_V2',
+      String(sessionObj.username || '').toLowerCase(),
+      String(sessionObj.name || '').toUpperCase(),
+      String(sessionObj.role || ''),
+      sessionObj.isAdmin ? '1' : '0',
+      sessionObj.isHeadAdmin ? '1' : '0',
+      sessionObj.explicitLogin ? '1' : '0',
+      String(sessionObj.loginTimestamp || 0),
+      String(sessionObj.expiresAt || 0)
+    ].join('|');
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < canonical.length; i++) {
+      const c = canonical.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ (c + i), 2654435761);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
+  }
+
+  verifySessionIntegrity(sessionObj) {
+    if (!sessionObj || typeof sessionObj !== 'object') {
+      return { valid: false, reason: 'missing' };
+    }
+    if (!sessionObj.explicitLogin && !sessionObj.loginDate) {
+      return { valid: false, reason: 'unauthenticated' };
+    }
+    const now = Date.now();
+    if (sessionObj.expiresAt && now > Number(sessionObj.expiresAt)) {
+      return { valid: false, reason: 'expired' };
+    }
+    if (sessionObj.sessionSig) {
+      const expected = this.computeSessionIntegrity(sessionObj);
+      if (!this.constantTimeEqual(sessionObj.sessionSig, expected)) {
+        return { valid: false, reason: 'tampered' };
+      }
+    } else if (sessionObj.loginTimestamp && (now - Number(sessionObj.loginTimestamp)) > 12 * 60 * 60 * 1000) {
+      return { valid: false, reason: 'expired' };
+    }
+    return { valid: true };
+  }
+
   // Authentication & Session Management (Persisted across tabs and refreshes)
   getSession() {
     try {
@@ -428,11 +539,21 @@ class StorageManager {
   saveSession(userSession) {
     const existing = this.getSession() || {};
     const updated = { ...existing, ...userSession };
+    // Never persist raw passwords or PINs inside browser session storage
+    delete updated.password;
+    delete updated.pin;
+    if (!updated.loginTimestamp) updated.loginTimestamp = Date.now();
+    const prefs = this.getSystemPreferences();
+    const timeoutHours = Math.max(1, Math.min(24, Number(prefs.sessionTimeoutHours || 12)));
+    if (!updated.expiresAt) {
+      updated.expiresAt = Number(updated.loginTimestamp) + timeoutHours * 60 * 60 * 1000;
+    }
+    updated.sessionSig = this.computeSessionIntegrity(updated);
     const serialized = JSON.stringify(updated);
-    sessionStorage.setItem(STORAGE_KEYS.AUTH, serialized);
     try {
-      localStorage.setItem(STORAGE_KEYS.AUTH, serialized);
+      sessionStorage.setItem(STORAGE_KEYS.AUTH, serialized);
     } catch (e) { }
+    this.safeSetItem(STORAGE_KEYS.AUTH, serialized);
     return updated;
   }
 
@@ -575,7 +696,7 @@ class StorageManager {
       this.safeSetItem('custom_admin_avatar_' + cleanUser, finalPhoto);
     }
 
-    const updatedSession = {
+    const updatedSession = this.saveSession({
       ...session,
       username: cleanUser || session.username || '',
       name: String(profileData.name || session.name || 'LUN RAKSA').toUpperCase(),
@@ -584,19 +705,15 @@ class StorageManager {
       email: profileData.email !== undefined ? profileData.email : session.email,
       phone: profileData.phone !== undefined ? profileData.phone : session.phone,
       bio: profileData.bio !== undefined ? profileData.bio : session.bio,
-      password: profileData.password || session.password,
-      pin: profileData.pin || session.pin,
       isAdmin: profileData.isAdmin !== undefined ? profileData.isAdmin : true
-    };
-
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
-    } catch (e) { }
-    this.safeSetItem(STORAGE_KEYS.AUTH, JSON.stringify(updatedSession));
+    });
 
     try {
       let settings = this.getSystemSettings();
-      settings.adminProfile = { ...profileData, username: cleanUser || session.username || '', photo: finalPhoto };
+      const safeProfileCopy = { ...profileData, username: cleanUser || session.username || '', photo: finalPhoto };
+      delete safeProfileCopy.password;
+      delete safeProfileCopy.pin;
+      settings.adminProfile = safeProfileCopy;
       this.safeSetItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     } catch (e) { }
 
@@ -612,8 +729,8 @@ class StorageManager {
         email: updatedSession.email,
         phone: updatedSession.phone,
         bio: updatedSession.bio,
-        password: updatedSession.password,
-        pin: updatedSession.pin,
+        password: profileData.password || adminObj.password,
+        pin: profileData.pin || adminObj.pin,
         isAdmin: true
       }, { isProfileUpdate: true });
     }
@@ -645,7 +762,9 @@ class StorageManager {
       schoolName: 'AAA Robotics Attendance',
       brandShortName: 'AAA RBT',
       studentIdPrefix: 'STU-',
-      idleLogoutMinutes: 0,
+      idleLogoutMinutes: 30,
+      sessionTimeoutHours: 12,
+      readOnlyPasscode: 'AAA2026',
       telegramNotifyCheckin: true,
       telegramNotifyLate: true,
       telegramNotifyAutoReport: true
