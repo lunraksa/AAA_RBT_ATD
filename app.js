@@ -10754,29 +10754,53 @@ class AttendanceApp {
         return matchClass && matchExamBranch && matchHeaderFilter;
       });
 
+      const rubric = this.getExamRubric(exam);
+      const rubricMaxTotal = rubric.reduce((sum, sec) => sum + (sec.criteria || []).reduce((s2, c) => s2 + (Number(c.max) || 0), 0), 0) || (exam.maxScore || 100);
+      const examSearchVal = (this._examStudentSearches && this._examStudentSearches[exam.id]) || '';
+      const examSearchLow = examSearchVal.trim().toLowerCase();
+      const visibleStudents = examSearchLow
+        ? eligibleStudents.filter(s => `${s.name || ''} ${s.id || ''} ${s.branch || ''} ${s.class || ''}`.toLowerCase().includes(examSearchLow))
+        : eligibleStudents;
+
       return `
             <div class="ec-exam-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-              <div class="ec-exam-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
+              <div class="ec-exam-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem; padding-bottom:0.75rem; border-bottom:1px solid #f1f5f9;">
                 <div class="ec-exam-header-info">
                   <div class="ec-exam-badges" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     <span class="dash-trend-badge ec-pill-term" style="background:#fef2f2; color:#b82522; border:1px solid #fecaca; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
                     <span class="dash-trend-badge ec-pill-type" style="background:#fef2f2; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
                     ${branchBadgeHtml}
-                    <span class="ec-exam-meta-text" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)}</span>
+                    <span class="ec-exam-meta-text" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)} • Max: ${rubricMaxTotal} pts</span>
                   </div>
                   <h3 class="ec-exam-title" style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0.35rem 0 0 0;">${this.escapeHtml(exam.name)}</h3>
                 </div>
-                <div class="ec-exam-actions" style="display:flex; gap:0.5rem; align-items:center;">
-                  <button class="btn btn-secondary ec-btn-delete" style="font-size:0.775rem; padding:0.4rem 0.65rem; color:#ef4444; border-color:#fca5a5;" onclick="app.handleDeleteExam('${exam.id}')" title="Delete Exam">
+                <div class="ec-exam-actions" style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
+                  <button class="btn btn-secondary" style="font-size:0.76rem; padding:0.4rem 0.68rem;" onclick="app.openExamRubricModal('${exam.id}')" title="Customize Evaluation Sections &amp; Points">
+                    Edit Rubric
+                  </button>
+                  <button class="btn btn-secondary" style="font-size:0.76rem; padding:0.4rem 0.68rem; background:#0e2439; color:#ffffff; border-color:#0e2439;" onclick="app.printAllExamReportCards('${exam.id}')" title="Print All Student A4 Report Cards">
+                    Print All A4 Cards
+                  </button>
+                  <button class="btn btn-secondary ec-btn-delete" style="font-size:0.76rem; padding:0.4rem 0.65rem; color:#ef4444; border-color:#fca5a5;" onclick="app.handleDeleteExam('${exam.id}')" title="Delete Exam">
                     Delete
                   </button>
-                  <button class="btn btn-primary ec-btn-save" style="font-size:0.8rem; padding:0.4rem 0.85rem;" onclick="app.handleSaveExamGrades('${exam.id}')">
+                  <button class="btn btn-primary ec-btn-save" style="font-size:0.78rem; padding:0.4rem 0.85rem;" onclick="app.handleSaveExamGrades('${exam.id}')">
                     Save Exam Grades
                   </button>
                 </div>
               </div>
 
-              <!-- Student Grade Entry Table with Branch Column -->
+              <!-- Quick Student Search inside Exam -->
+              <div class="ec-student-search-bar">
+                <input type="text" class="ec-stu-search-inp" value="${this.escapeHtml(examSearchVal)}"
+                  placeholder="Search student name or ID in this exam..."
+                  oninput="app.filterExamStudentRows('${exam.id}', this.value)" />
+                <div style="font-size:0.76rem; font-weight:700; color:#475569;">
+                  ${visibleStudents.length} / ${eligibleStudents.length} Students • Grading: A(90–100) B(80–89) C(70–79) D(60–69) E(50–59) F(&lt;50)
+                </div>
+              </div>
+
+              <!-- Student Grade Entry Table with Rubric Breakdown & A4 Report Card -->
               <div class="table-responsive ec-table-wrap">
                 <table class="custom-table ec-grade-table" style="font-size:0.825rem;">
                   <thead>
@@ -10785,36 +10809,51 @@ class AttendanceApp {
                       <th>Student Name</th>
                       <th>Branch</th>
                       <th>Class</th>
-                      <th>SCORE</th>
+                      <th>Evaluation Breakdown</th>
+                      <th>Total</th>
                       <th>Grade</th>
-                      <th>Teacher Remarks</th>
+                      <th>Report Card &amp; Evaluate</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${eligibleStudents.length === 0 ? `
-                      <tr><td colspan="7" style="text-align:center; padding:1.25rem; color:var(--text-secondary); font-size:0.825rem;">No enrolled students match this exam's class (${targetClass}) and branch (${examBranch === 'all' ? 'All Branches' : examBranch}).</td></tr>
-                    ` : eligibleStudents.map(s => {
-        const stGrade = grades[s.id] || { score: 85, grade: 'A', remarks: 'Good work.' };
-        const scoreVal = stGrade.score !== undefined ? stGrade.score : 85;
-        const letterGrade = scoreVal >= 93 ? 'A+' : scoreVal >= 85 ? 'A' : scoreVal >= 75 ? 'B' : scoreVal >= 65 ? 'C' : 'F';
-        const gradeColor = letterGrade.startsWith('A') ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#b45309;';
+                    ${visibleStudents.length === 0 ? `
+                      <tr><td colspan="8" style="text-align:center; padding:1.25rem; color:var(--text-secondary); font-size:0.825rem;">No enrolled students match this exam's filters (${this.escapeHtml(targetClass)} • ${this.escapeHtml(examBranch === 'all' ? 'All Branches' : examBranch)}).</td></tr>
+                    ` : visibleStudents.map(s => {
+        const norm = this.normalizeStudentExamGrade(exam, s, grades[s.id]);
+        const scoreVal = norm.totalScore;
+        const letterGrade = norm.grade;
+        const gradeColor = letterGrade === 'A' ? 'background:#dcfce7; color:#15803d;'
+          : letterGrade === 'B' ? 'background:#dbeafe; color:#1d4ed8;'
+            : letterGrade === 'C' ? 'background:#fef3c7; color:#b45309;'
+              : letterGrade === 'D' || letterGrade === 'E' ? 'background:#ffedd5; color:#c2410c;'
+                : 'background:#fee2e2; color:#b91c1c;';
+
+        const secChipsHtml = norm.sectionTotals.map(st =>
+          `<span class="ec-sec-chip" title="${this.escapeHtml(st.title)}: ${st.earned}/${st.max}">${this.escapeHtml(st.shortTitle)}: <b>${st.earned}</b>/${st.max}</span>`
+        ).join('');
 
         return `
                         <tr>
-                          <td class="ec-td-id"><code style="font-weight:700; color:var(--accent-blue);">${s.id}</code></td>
-                          <td class="ec-td-name"><b>${s.name}</b></td>
+                          <td class="ec-td-id"><code style="font-weight:700; color:var(--accent-blue);">${this.escapeHtml(s.id)}</code></td>
+                          <td class="ec-td-name"><b>${this.escapeHtml(s.name)}</b></td>
                           <td class="ec-td-branch">${this.getBranchBadgeHtml(s.branch || 'Funmall')}</td>
-                          <td class="ec-td-class"><span class="dash-trend-badge ec-class-label" style="font-size:0.725rem; padding:0.15rem 0.45rem;">${s.class}</span></td>
-                          <td class="ec-td-score" style="width:130px;">
-                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input ec-score-input" value="${scoreVal}" min="0" max="${exam.maxScore}" style="padding:0.25rem 0.5rem; font-size:0.825rem; font-weight:700;" />
+                          <td class="ec-td-class"><span class="dash-trend-badge ec-class-label" style="font-size:0.725rem; padding:0.15rem 0.45rem;">${this.escapeHtml(s.class)}</span></td>
+                          <td>
+                            <div class="ec-sec-chips">${secChipsHtml}</div>
+                          </td>
+                          <td class="ec-td-score" style="width:92px;">
+                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input ec-score-input" value="${scoreVal}" min="0" max="${rubricMaxTotal}" style="padding:0.25rem 0.45rem; font-size:0.825rem; font-weight:800; text-align:center;" />
                           </td>
                           <td class="ec-td-grade">
-                            <span class="badge-status ec-grade-pill" style="${gradeColor} font-size:0.75rem; padding:0.2rem 0.55rem; font-weight:800;">
+                            <span class="badge-status ec-grade-pill" style="${gradeColor} font-size:0.78rem; padding:0.2rem 0.6rem; font-weight:800;">
                               ${letterGrade}
                             </span>
                           </td>
-                          <td class="ec-td-remark">
-                            <input type="text" id="grade_remark_${exam.id}_${s.id}" class="form-input ec-remark-input" value="${stGrade.remarks || ''}" placeholder="e.g. Excellent project build" style="padding:0.25rem 0.5rem; font-size:0.8rem;" />
+                          <td>
+                            <div class="ec-row-actions">
+                              <button type="button" class="ec-eval-btn" onclick="app.openExamEvaluateModal('${exam.id}', '${s.id}')">Evaluate</button>
+                              <button type="button" class="ec-rc-btn" onclick="app.openExamReportCardModal('${exam.id}', '${s.id}')">Report Card</button>
+                            </div>
                           </td>
                         </tr>
                       `;
@@ -10872,8 +10911,10 @@ class AttendanceApp {
     const targetClass = document.getElementById('examClassInput')?.value || 'all';
     const date = document.getElementById('examDateInput')?.value;
     const maxScore = parseInt(document.getElementById('examMaxScoreInput')?.value, 10) || 100;
-    const type = document.getElementById('examTypeInput')?.value || 'Practical Project';
+    const type = document.getElementById('examTypeInput')?.value || 'Final Evaluation';
+    const courseTitle = document.getElementById('examCourseTitleInput')?.value.trim() || '';
     const separateBranches = document.getElementById('examCreateSeparateBranches')?.checked;
+    const defaultRubric = this.getDefaultExamRubric(targetClass);
 
     if (!name || !date) {
       this.showToast('Incomplete Form', 'Please enter Exam Title and Date.', 'warning');
@@ -10892,9 +10933,11 @@ class AttendanceApp {
           termName,
           targetBranch: b,
           targetClass,
+          courseTitle,
           date,
           maxScore,
           type,
+          rubric: JSON.parse(JSON.stringify(defaultRubric)),
           grades: {}
         };
         window.storageManager.saveExam(branchExam);
@@ -10909,9 +10952,11 @@ class AttendanceApp {
         termName,
         targetBranch,
         targetClass,
+        courseTitle,
         date,
         maxScore,
         type,
+        rubric: JSON.parse(JSON.stringify(defaultRubric)),
         grades: {}
       };
 
@@ -10931,19 +10976,23 @@ class AttendanceApp {
     if (!this.checkAdminPermission('save exam grades')) return;
     if (!window.storageManager) return;
 
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === examId);
+    const existingGrades = (exam && exam.grades) ? exam.grades : {};
     const students = window.storageManager.getStudents();
     const gradesMap = {};
 
     students.forEach(s => {
       const scoreInput = document.getElementById(`grade_score_${examId}_${s.id}`);
-      const remarkInput = document.getElementById(`grade_remark_${examId}_${s.id}`);
-
       if (scoreInput) {
-        const score = parseInt(scoreInput.value, 10) || 0;
-        const letterGrade = score >= 93 ? 'A+' : score >= 85 ? 'A' : score >= 75 ? 'B' : score >= 65 ? 'C' : 'F';
-        const remarks = remarkInput ? remarkInput.value.trim() : '';
-
-        gradesMap[s.id] = { score, grade: letterGrade, remarks };
+        const prev = existingGrades[s.id] || {};
+        const score = Math.max(0, Math.min(Number(exam && exam.maxScore) || 100, parseInt(scoreInput.value, 10) || 0));
+        const letterGrade = this.getOfficialLetterGrade(score);
+        gradesMap[s.id] = {
+          ...prev,
+          score,
+          grade: letterGrade
+        };
       }
     });
 
@@ -10962,6 +11011,1012 @@ class AttendanceApp {
     }
     this.showToast('Exam Deleted', 'Examination record removed successfully.', 'info');
     this.renderExamControlTab();
+  }
+
+  // ==========================================================================
+  // OFFICIAL EXAM RUBRIC EVALUATION & A4 REPORT CARD ENGINE (210mm x 297mm)
+  // ==========================================================================
+
+  getOfficialLetterGrade(score) {
+    const n = Number(score) || 0;
+    if (n >= 90) return 'A';
+    if (n >= 80) return 'B';
+    if (n >= 70) return 'C';
+    if (n >= 60) return 'D';
+    if (n >= 50) return 'E';
+    return 'F';
+  }
+
+  getDefaultExamRubric(targetClass = '') {
+    return [
+      {
+        id: 'sec_build',
+        title: 'LEGO Build',
+        shortTitle: 'Build',
+        criteria: [
+          {
+            id: 'c_build_1',
+            km: 'ការច្នៃប្រឌិតក្នុងការដំឡើង និងរចនា',
+            en: 'Creativity in Build & Design',
+            max: 10
+          },
+          {
+            id: 'c_build_2',
+            km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ',
+            en: 'Following Instructions & Explaining Functionality',
+            max: 10
+          }
+        ]
+      },
+      {
+        id: 'sec_coding',
+        title: 'WeDo Basic Coding',
+        shortTitle: 'Coding',
+        criteria: [
+          {
+            id: 'c_code_1',
+            km: 'ការតភ្ជាប់គ្រឿងបង្គំ និងប្រព័ន្ធកូដ',
+            en: 'Hardware & Software Integration',
+            max: 20
+          },
+          {
+            id: 'c_code_2',
+            km: 'ការយល់ដឹងពីលំហូរកូដ (Logic) និងការពន្យល់',
+            en: 'Logic Understanding & Code Explanation',
+            max: 20
+          }
+        ]
+      },
+      {
+        id: 'sec_typing',
+        title: 'Computer Typing',
+        shortTitle: 'Typing',
+        criteria: [
+          {
+            id: 'c_type_1',
+            km: 'ល្បឿនវាយអក្សរ និងភាពត្រឹមត្រូវ',
+            en: 'Typing Speed & Accuracy',
+            max: 15
+          },
+          {
+            id: 'c_type_2',
+            km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ',
+            en: 'Following Instructions & Explaining Functionality',
+            max: 15
+          }
+        ]
+      },
+      {
+        id: 'sec_attendance',
+        title: 'Attendance',
+        shortTitle: 'Attend',
+        isAttendance: true,
+        criteria: [
+          {
+            id: 'c_att_1',
+            km: 'ភាពទៀងទាត់នៃការចូលរៀន និងការគោរពពេលវេលា',
+            en: 'Regular Attendance & Punctuality',
+            max: 10
+          }
+        ]
+      }
+    ];
+  }
+
+  getExamRubric(exam) {
+    if (exam && Array.isArray(exam.rubric) && exam.rubric.length > 0) {
+      return exam.rubric;
+    }
+    return this.getDefaultExamRubric(exam && exam.targetClass);
+  }
+
+  getDefaultCourseTitleForStudent(exam, student) {
+    if (exam && exam.courseTitle && String(exam.courseTitle).trim()) {
+      return String(exam.courseTitle).trim();
+    }
+    const rawClass = String((student && student.class) || (exam && exam.targetClass) || 'Level 1').trim();
+    const low = rawClass.toLowerCase();
+    const presets = {
+      'level 1': 'Level 1: Logic & Simple Machines',
+      'level 01': 'Level 1: Logic & Simple Machines',
+      'level 2': 'Level 2: Microcontrollers & Sensor Systems',
+      'level 02': 'Level 2: Microcontrollers & Sensor Systems',
+      'level 3': 'Level 3: Autonomous Robotics & Coding',
+      'level 03': 'Level 3: Autonomous Robotics & Coding',
+      'level 4': 'Level 4: Advanced Electronics & Automation',
+      'level 04': 'Level 4: Advanced Electronics & Automation',
+      'level 5': 'Level 5: Smart Engineering & Robotics AI',
+      'level 05': 'Level 5: Smart Engineering & Robotics AI',
+      'python': 'Python: Programming & Algorithmic Logic',
+      'html': 'HTML & Web Design Fundamentals',
+      '3d': '3D Modeling & CAD Engineering',
+      'ai': 'Artificial Intelligence & Smart Systems'
+    };
+    if (presets[low]) return presets[low];
+    const courses = (window.storageManager && window.storageManager.getCourses) ? window.storageManager.getCourses() : null;
+    if (courses && Array.isArray(courses.levels)) {
+      const match = courses.levels.find(l => String(l.name || '').toLowerCase().startsWith(low));
+      if (match && match.name) return match.name;
+    }
+    return rawClass;
+  }
+
+  computeAutoAttendanceScore(student, maxPts = 10) {
+    if (!student || !window.storageManager || typeof window.storageManager.get11WeekMatrix !== 'function') {
+      return maxPts;
+    }
+    try {
+      const termData = window.storageManager.getTermControl ? window.storageManager.getTermControl() : {};
+      const dayKey = String(student.department || 'Saturday').toLowerCase() === 'sunday' ? 'sunday' : 'saturday';
+      const branchStart = (window.storageManager.getBranchTermStartDate && student.branch)
+        ? window.storageManager.getBranchTermStartDate(student.branch)
+        : (termData.startDate || new Date().toISOString().split('T')[0]);
+      const { matrixData } = window.storageManager.get11WeekMatrix(branchStart, dayKey, 'all');
+      const row = (matrixData || []).find(r => r && r.student && String(r.student.id).toUpperCase() === String(student.id).toUpperCase());
+      if (!row || !Array.isArray(row.sessionStatuses) || row.sessionStatuses.length === 0) return maxPts;
+      const todayIso = new Date().toISOString().split('T')[0];
+      const elapsed = row.sessionStatuses.filter(s => s.sessionDate <= todayIso);
+      const denom = Math.max(1, elapsed.length || row.sessionStatuses.length);
+      const attended = (elapsed.length > 0 ? elapsed : row.sessionStatuses).filter(s => s.status === 'present' || s.status === 'makeup' || s.status === 'late').length;
+      return Math.min(maxPts, Math.max(0, Math.round((attended / denom) * maxPts)));
+    } catch (e) {
+      return maxPts;
+    }
+  }
+
+  normalizeStudentExamGrade(exam, student, rawGrade) {
+    const rubric = this.getExamRubric(exam);
+    const saved = (rawGrade && typeof rawGrade === 'object') ? rawGrade : null;
+    const savedCriteria = (saved && saved.criteriaScores && typeof saved.criteriaScores === 'object') ? saved.criteriaScores : null;
+
+    const criteriaScores = {};
+    const sectionTotals = [];
+    let totalScore = 0;
+    let maxTotal = 0;
+
+    rubric.forEach(sec => {
+      let secEarned = 0;
+      let secMax = 0;
+      (sec.criteria || []).forEach(c => {
+        const cMax = Math.max(0, Number(c.max) || 0);
+        secMax += cMax;
+        let val;
+        if (savedCriteria && savedCriteria[c.id] !== undefined && savedCriteria[c.id] !== null && savedCriteria[c.id] !== '') {
+          val = Math.min(cMax, Math.max(0, Number(savedCriteria[c.id]) || 0));
+        } else if (saved && saved.score !== undefined && !savedCriteria) {
+          // Proportionally distribute legacy single-number score across criteria
+          const legacyPct = Math.min(1, Math.max(0, (Number(saved.score) || 0) / (Number(exam && exam.maxScore) || 100)));
+          val = Math.round(cMax * legacyPct);
+        } else if (sec.isAttendance) {
+          val = this.computeAutoAttendanceScore(student, cMax);
+        } else {
+          val = cMax;
+        }
+        criteriaScores[c.id] = val;
+        secEarned += val;
+      });
+      totalScore += secEarned;
+      maxTotal += secMax;
+      sectionTotals.push({
+        id: sec.id,
+        title: sec.title,
+        shortTitle: sec.shortTitle || String(sec.title || '').split(/\s+/)[0] || 'Sec',
+        earned: secEarned,
+        max: secMax
+      });
+    });
+
+    // If user directly edited the quick Total input in the table without opening Evaluate, honor explicit saved.score when no criteriaScores exist
+    if (saved && !savedCriteria && saved.score !== undefined) {
+      totalScore = Math.min(maxTotal || 100, Math.max(0, Number(saved.score) || 0));
+    }
+
+    const grade = this.getOfficialLetterGrade(totalScore);
+    const softSkills = {
+      problemSolving: (saved && saved.softSkills && saved.softSkills.problemSolving) || 'excellent',
+      teamwork: (saved && saved.softSkills && saved.softSkills.teamwork) || 'good',
+      focus: (saved && saved.softSkills && saved.softSkills.focus) || 'excellent'
+    };
+    const activeAdmin = window.storageManager ? window.storageManager.getSession() : null;
+    const defaultTeacherName = (activeAdmin && activeAdmin.name)
+      ? activeAdmin.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+      : 'Lun Raksa';
+
+    return {
+      criteriaScores,
+      sectionTotals,
+      totalScore,
+      maxTotal: maxTotal || 100,
+      grade,
+      softSkills,
+      comments: (saved && (saved.comments !== undefined ? saved.comments : saved.remarks)) || '',
+      teacherName: (saved && saved.teacherName) || defaultTeacherName,
+      courseTitle: (saved && saved.courseTitle) || this.getDefaultCourseTitleForStudent(exam, student)
+    };
+  }
+
+  filterExamStudentRows(examId, val) {
+    if (!this._examStudentSearches) this._examStudentSearches = {};
+    this._examStudentSearches[examId] = String(val || '');
+    this.renderExamControlTab();
+    setTimeout(() => {
+      const inputs = document.querySelectorAll('.ec-stu-search-inp');
+      inputs.forEach(inp => {
+        if (inp.value === this._examStudentSearches[examId]) {
+          inp.focus();
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { }
+        }
+      });
+    }, 10);
+  }
+
+  // ---- EXAM RUBRIC TEMPLATE EDITOR ----
+  openExamRubricModal(examId) {
+    if (!this.checkAdminPermission('customize exam rubric')) return;
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === examId);
+    if (!exam) return;
+
+    this._editingRubricExamId = examId;
+    this._rubricDraft = JSON.parse(JSON.stringify(this.getExamRubric(exam)));
+    this._rubricCourseTitleDraft = exam.courseTitle || '';
+
+    const titleEl = document.getElementById('examRubricModalTitle');
+    if (titleEl) titleEl.textContent = `Customize Rubric — ${exam.name}`;
+    this.renderExamRubricModalBody();
+    document.getElementById('examRubricModal')?.classList.add('active');
+  }
+
+  renderExamRubricModalBody() {
+    const body = document.getElementById('examRubricModalBody');
+    const badge = document.getElementById('examRubricTotalBadge');
+    if (!body || !Array.isArray(this._rubricDraft)) return;
+
+    let grandMax = 0;
+    this._rubricDraft.forEach(sec => (sec.criteria || []).forEach(c => { grandMax += (Number(c.max) || 0); }));
+    if (badge) {
+      badge.textContent = `Total: ${grandMax} pts${grandMax !== 100 ? ' (Recommended: 100 pts)' : ''}`;
+      badge.classList.toggle('warn', grandMax !== 100);
+    }
+
+    body.innerHTML = `
+      <div class="form-group" style="margin-bottom:0.85rem;">
+        <label style="font-size:0.75rem; font-weight:700; color:#475569;">Report Card Course / Level Header Title</label>
+        <input type="text" id="rcRubricCourseTitleInp" class="form-input" value="${this.escapeHtml(this._rubricCourseTitleDraft || '')}"
+          placeholder="e.g. Level 1: Logic &amp; Simple Machines"
+          oninput="app._rubricCourseTitleDraft = this.value" />
+      </div>
+
+      ${this._rubricDraft.map((sec, sIdx) => {
+        const secSum = (sec.criteria || []).reduce((a, c) => a + (Number(c.max) || 0), 0);
+        return `
+          <div class="rc-rubric-sec-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+              <input type="text" class="form-input" style="flex:1; min-width:180px; font-weight:800; font-size:0.86rem;"
+                value="${this.escapeHtml(sec.title)}" placeholder="Section Title (e.g. LEGO Build)"
+                oninput="app._rubricDraft[${sIdx}].title = this.value; app._rubricDraft[${sIdx}].shortTitle = this.value.trim().split(/\\s+/)[0] || 'Sec';" />
+              <span class="ec-sec-chip">Section Max: <b>${secSum}</b> pts</span>
+              <button type="button" class="tp-add-mini-btn" onclick="app.addRubricCriterion(${sIdx})">+ Criterion</button>
+            </div>
+            ${(sec.criteria || []).map((c, cIdx) => `
+              <div class="rc-rubric-crit-grid">
+                <input type="text" class="form-input" style="font-family:'Dangrek','Ruda',sans-serif; font-size:0.8rem;"
+                  value="${this.escapeHtml(c.km || '')}" placeholder="Khmer criterion label"
+                  oninput="app._rubricDraft[${sIdx}].criteria[${cIdx}].km = this.value" />
+                <input type="text" class="form-input" style="font-size:0.78rem;"
+                  value="${this.escapeHtml(c.en || '')}" placeholder="English subtitle"
+                  oninput="app._rubricDraft[${sIdx}].criteria[${cIdx}].en = this.value" />
+                <input type="number" class="form-input" style="text-align:center; font-weight:800; color:#d2302c;"
+                  min="1" max="100" value="${Number(c.max) || 0}"
+                  oninput="app._rubricDraft[${sIdx}].criteria[${cIdx}].max = Math.max(0, parseInt(this.value,10)||0); app.updateRubricTotalBadge();" />
+                <button type="button" class="tp-del-mini-btn" onclick="app.removeRubricCriterion(${sIdx}, ${cIdx})" title="Remove criterion">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('')}
+    `;
+  }
+
+  updateRubricTotalBadge() {
+    const badge = document.getElementById('examRubricTotalBadge');
+    if (!badge || !Array.isArray(this._rubricDraft)) return;
+    let grandMax = 0;
+    this._rubricDraft.forEach(sec => (sec.criteria || []).forEach(c => { grandMax += (Number(c.max) || 0); }));
+    badge.textContent = `Total: ${grandMax} pts${grandMax !== 100 ? ' (Recommended: 100 pts)' : ''}`;
+    badge.classList.toggle('warn', grandMax !== 100);
+  }
+
+  addRubricCriterion(secIdx) {
+    if (!this._rubricDraft || !this._rubricDraft[secIdx]) return;
+    this._rubricDraft[secIdx].criteria.push({
+      id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      km: 'លក្ខណៈវិនិច្ឆ័យថ្មី',
+      en: 'New Criterion',
+      max: 10
+    });
+    this.renderExamRubricModalBody();
+  }
+
+  removeRubricCriterion(secIdx, critIdx) {
+    if (!this._rubricDraft || !this._rubricDraft[secIdx]) return;
+    if (this._rubricDraft[secIdx].criteria.length <= 1) {
+      this.showToast('At Least 1 Criterion', 'Each evaluation section must keep at least 1 criterion.', 'warning');
+      return;
+    }
+    this._rubricDraft[secIdx].criteria.splice(critIdx, 1);
+    this.renderExamRubricModalBody();
+  }
+
+  resetExamRubricToDefault() {
+    this._rubricDraft = this.getDefaultExamRubric();
+    this.renderExamRubricModalBody();
+  }
+
+  saveExamRubricModal() {
+    if (!this.checkAdminPermission('save exam rubric')) return;
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._editingRubricExamId);
+    if (!exam) return;
+    let grandMax = 0;
+    this._rubricDraft.forEach(sec => (sec.criteria || []).forEach(c => { grandMax += (Number(c.max) || 0); }));
+    exam.rubric = JSON.parse(JSON.stringify(this._rubricDraft));
+    exam.maxScore = grandMax || 100;
+    exam.courseTitle = String(this._rubricCourseTitleDraft || '').trim();
+    window.storageManager.saveExam(exam);
+    document.getElementById('examRubricModal')?.classList.remove('active');
+    this.renderExamControlTab();
+    try { this.playSound('success'); } catch (e) { }
+    this.showToast('Rubric Saved!', `Updated evaluation criteria (${exam.maxScore} pts) for ${exam.name}.`, 'success');
+  }
+
+  // ---- INTERACTIVE STUDENT EVALUATION MODAL ----
+  getExamEligibleStudents(exam) {
+    if (!exam || !window.storageManager) return [];
+    const allStudents = window.storageManager.getStudents() || [];
+    const targetClass = exam.targetClass || 'all';
+    const examBranch = exam.targetBranch || 'all';
+    const branchFilter = document.getElementById('examBranchFilter')?.value || 'all';
+    return allStudents.filter(s => {
+      const matchClass = (targetClass === 'all' || s.class === targetClass);
+      const studentBranch = (s.branch || 'Funmall').toLowerCase();
+      const matchExamBranch = (examBranch === 'all' || studentBranch === examBranch.toLowerCase());
+      const matchHeaderFilter = (branchFilter === 'all' || studentBranch === branchFilter.toLowerCase());
+      return matchClass && matchExamBranch && matchHeaderFilter;
+    });
+  }
+
+  openExamEvaluateModal(examId, studentId) {
+    if (!this.checkAdminPermission('evaluate student exam report card')) return;
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === examId);
+    const students = window.storageManager.getStudents() || [];
+    const student = students.find(s => s.id === studentId);
+    if (!exam || !student) return;
+
+    this._evalExamId = examId;
+    this._evalStudentId = studentId;
+    const norm = this.normalizeStudentExamGrade(exam, student, (exam.grades || {})[studentId]);
+    this._evalDraft = JSON.parse(JSON.stringify(norm));
+
+    const avEl = document.getElementById('evalStudentAvatar');
+    const titleEl = document.getElementById('evalStudentTitle');
+    const subEl = document.getElementById('evalStudentSub');
+    if (avEl) avEl.src = student.photo || 'assets/default_robot_avatar.svg';
+    if (titleEl) titleEl.textContent = `${student.name} (${student.id})`;
+    if (subEl) subEl.textContent = `${student.branch || 'Funmall'} • ${student.class || 'Level 1'} • ${exam.name}`;
+
+    this.renderExamEvaluateModalBody(exam, student);
+    document.getElementById('examEvaluateModal')?.classList.add('active');
+  }
+
+  renderExamEvaluateModalBody(exam, student) {
+    const body = document.getElementById('examEvaluateModalBody');
+    if (!body || !this._evalDraft) return;
+    const rubric = this.getExamRubric(exam);
+    const d = this._evalDraft;
+
+    const softSkillRows = [
+      { key: 'problemSolving', km: 'ការដោះស្រាយបញ្ហា និងភាពអត់ធ្មត់', en: 'Problem-Solving & Patience' },
+      { key: 'teamwork', km: 'ការធ្វើការជាក្រុម និងទំនាក់ទំនង', en: 'Teamwork & Communication' },
+      { key: 'focus', km: 'ការយកចិត្តទុកដាក់ និងការចូលរួម', en: 'Focus & Class Participation' }
+    ];
+    const ratingOpts = [
+      { val: 'excellent', label: 'ល្អណាស់ (Excellent)' },
+      { val: 'good', label: 'ល្អ (Good)' },
+      { val: 'needs_work', label: 'គួរកែលម្អ (Needs Work)' }
+    ];
+
+    body.innerHTML = `
+      <div class="rc-eval-layout">
+        <!-- Left: 4 Evaluation Sections -->
+        <div>
+          ${rubric.map((sec, sIdx) => {
+            const secMax = (sec.criteria || []).reduce((a, c) => a + (Number(c.max) || 0), 0);
+            const secEarned = (sec.criteria || []).reduce((a, c) => a + (Number(d.criteriaScores[c.id]) || 0), 0);
+            return `
+              <div class="rc-eval-section-box">
+                <div class="rc-eval-section-head">
+                  <span class="rc-eval-section-title">${this.escapeHtml(sec.title)}</span>
+                  <div style="display:flex; align-items:center; gap:0.4rem;">
+                    ${sec.isAttendance ? `<button type="button" class="tp-add-mini-btn" onclick="app.autoFillEvalAttendance('${sec.id}')">Auto Attendance</button>` : ''}
+                    <span id="evalSecTotal_${sec.id}" class="rc-eval-section-sub">${secEarned} / ${secMax} pts</span>
+                  </div>
+                </div>
+                ${(sec.criteria || []).map(c => `
+                  <div class="rc-eval-crit-row">
+                    <div class="rc-eval-crit-labels">
+                      <div class="rc-eval-crit-km">${this.escapeHtml(c.km || '')}</div>
+                      <div class="rc-eval-crit-en">${this.escapeHtml(c.en || '')}</div>
+                    </div>
+                    <div class="rc-eval-score-box">
+                      <input type="number" id="evalCrit_${c.id}" class="rc-eval-score-inp"
+                        min="0" max="${Number(c.max) || 10}" value="${Number(d.criteriaScores[c.id]) || 0}"
+                        oninput="app.onEvalCriterionInput('${c.id}', ${Number(c.max) || 10}, this.value)" />
+                      <span class="rc-eval-max-lbl">/ ${Number(c.max) || 10} pts</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Right: Teacher Comments, Soft Skills, Signature Info -->
+        <div>
+          <div class="rc-eval-section-box">
+            <div class="rc-eval-section-head">
+              <span class="rc-eval-section-title">Teacher's Comments</span>
+            </div>
+            <textarea id="evalTeacherComments" class="tp-textarea" style="min-height:115px;"
+              placeholder="Write teacher evaluation comments (English or Khmer)..."
+              oninput="app._evalDraft.comments = this.value">${this.escapeHtml(d.comments || '')}</textarea>
+          </div>
+
+          <div class="rc-eval-section-box">
+            <div class="rc-eval-section-head">
+              <span class="rc-eval-section-title">Behavior &amp; Soft Skills</span>
+            </div>
+            ${softSkillRows.map(sk => `
+              <div class="rc-soft-group">
+                <div class="rc-soft-title-km">${sk.km}</div>
+                <div class="rc-soft-title-en">${sk.en}</div>
+                <div class="rc-soft-pills">
+                  ${ratingOpts.map(opt => `
+                    <button type="button" class="rc-soft-pill${d.softSkills[sk.key] === opt.val ? ' active' : ''}"
+                      data-sk="${sk.key}" data-val="${opt.val}"
+                      onclick="app.setEvalSoftSkill('${sk.key}', '${opt.val}', this)">${opt.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="rc-eval-section-box">
+            <div class="rc-eval-section-head">
+              <span class="rc-eval-section-title">Report Card Details</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:0.55rem;">
+              <div>
+                <label class="tp-field-label">Level / Course Title on Report Card</label>
+                <input type="text" id="evalCourseTitle" class="tp-input" value="${this.escapeHtml(d.courseTitle || '')}"
+                  oninput="app._evalDraft.courseTitle = this.value" />
+              </div>
+              <div>
+                <label class="tp-field-label">Teacher Signature Name (ឈ្មោះគ្រូ)</label>
+                <input type="text" id="evalTeacherName" class="tp-input" value="${this.escapeHtml(d.teacherName || '')}"
+                  oninput="app._evalDraft.teacherName = this.value" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    this.updateEvalLiveTotals(exam);
+  }
+
+  onEvalCriterionInput(critId, maxPts, rawVal) {
+    if (!this._evalDraft) return;
+    const clamped = Math.min(maxPts, Math.max(0, Number(rawVal) || 0));
+    this._evalDraft.criteriaScores[critId] = clamped;
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._evalExamId);
+    if (exam) this.updateEvalLiveTotals(exam);
+  }
+
+  setEvalSoftSkill(key, val, btnEl) {
+    if (!this._evalDraft) return;
+    this._evalDraft.softSkills[key] = val;
+    if (btnEl && btnEl.parentElement) {
+      btnEl.parentElement.querySelectorAll('.rc-soft-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.val === val);
+      });
+    }
+  }
+
+  autoFillEvalAttendance(secId) {
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._evalExamId);
+    const students = window.storageManager.getStudents() || [];
+    const student = students.find(s => s.id === this._evalStudentId);
+    if (!exam || !student || !this._evalDraft) return;
+    const rubric = this.getExamRubric(exam);
+    const sec = rubric.find(s => s.id === secId || s.isAttendance);
+    if (!sec) return;
+    (sec.criteria || []).forEach(c => {
+      const autoVal = this.computeAutoAttendanceScore(student, Number(c.max) || 10);
+      this._evalDraft.criteriaScores[c.id] = autoVal;
+      const inp = document.getElementById(`evalCrit_${c.id}`);
+      if (inp) inp.value = String(autoVal);
+    });
+    this.updateEvalLiveTotals(exam);
+    this.showToast('Attendance Calculated', 'Filled attendance score from the 11-session Attendance Matrix.', 'info');
+  }
+
+  updateEvalLiveTotals(exam) {
+    if (!this._evalDraft || !exam) return;
+    const rubric = this.getExamRubric(exam);
+    let grandEarned = 0;
+    let grandMax = 0;
+    rubric.forEach(sec => {
+      let sEarned = 0;
+      let sMax = 0;
+      (sec.criteria || []).forEach(c => {
+        sMax += (Number(c.max) || 0);
+        sEarned += (Number(this._evalDraft.criteriaScores[c.id]) || 0);
+      });
+      grandEarned += sEarned;
+      grandMax += sMax;
+      const badge = document.getElementById(`evalSecTotal_${sec.id}`);
+      if (badge) badge.textContent = `${sEarned} / ${sMax} pts`;
+    });
+    this._evalDraft.totalScore = grandEarned;
+    this._evalDraft.maxTotal = grandMax || 100;
+    this._evalDraft.grade = this.getOfficialLetterGrade(grandEarned);
+
+    const summaryBar = document.getElementById('evalLiveSummaryBar');
+    if (summaryBar) {
+      summaryBar.innerHTML = `
+        <span style="font-size:0.78rem; font-weight:700; color:#475569;">Total Score:</span>
+        <span class="rc-live-score-big">${grandEarned} / ${grandMax || 100}</span>
+        <span class="rc-live-grade-badge">Grade: ${this._evalDraft.grade}</span>
+      `;
+    }
+  }
+
+  saveExamEvaluation(afterAction = 'close') {
+    if (!this.checkAdminPermission('save student evaluation')) return;
+    if (!this._evalExamId || !this._evalStudentId || !this._evalDraft) return;
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._evalExamId);
+    if (!exam) return;
+    this.updateEvalLiveTotals(exam);
+
+    const payload = {
+      score: this._evalDraft.totalScore,
+      grade: this._evalDraft.grade,
+      criteriaScores: { ...this._evalDraft.criteriaScores },
+      softSkills: { ...this._evalDraft.softSkills },
+      comments: String(this._evalDraft.comments || '').trim(),
+      remarks: String(this._evalDraft.comments || '').trim(),
+      teacherName: String(this._evalDraft.teacherName || '').trim(),
+      courseTitle: String(this._evalDraft.courseTitle || '').trim(),
+      updatedAt: Date.now()
+    };
+
+    window.storageManager.saveGrades(exam.id, { [this._evalStudentId]: payload });
+    this.renderExamControlTab();
+
+    try { this.playSound('success'); } catch (e) { }
+
+    if (afterAction === 'preview') {
+      document.getElementById('examEvaluateModal')?.classList.remove('active');
+      this.openExamReportCardModal(exam.id, this._evalStudentId);
+      return;
+    }
+    if (afterAction === 'next') {
+      this.stepExamEvaluateStudent(1, true);
+      return;
+    }
+    document.getElementById('examEvaluateModal')?.classList.remove('active');
+    this.showToast('Evaluation Saved!', `Saved report card marks (${payload.score}/${this._evalDraft.maxTotal} • Grade ${payload.grade}).`, 'success');
+  }
+
+  stepExamEvaluateStudent(delta, alreadySaved = false) {
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._evalExamId);
+    if (!exam) return;
+    if (!alreadySaved && this._evalDraft) {
+      this.updateEvalLiveTotals(exam);
+      window.storageManager.saveGrades(exam.id, {
+        [this._evalStudentId]: {
+          score: this._evalDraft.totalScore,
+          grade: this._evalDraft.grade,
+          criteriaScores: { ...this._evalDraft.criteriaScores },
+          softSkills: { ...this._evalDraft.softSkills },
+          comments: String(this._evalDraft.comments || '').trim(),
+          remarks: String(this._evalDraft.comments || '').trim(),
+          teacherName: String(this._evalDraft.teacherName || '').trim(),
+          courseTitle: String(this._evalDraft.courseTitle || '').trim(),
+          updatedAt: Date.now()
+        }
+      });
+      this.renderExamControlTab();
+    }
+    const list = this.getExamEligibleStudents(exam);
+    if (list.length === 0) return;
+    const curIdx = list.findIndex(s => s.id === this._evalStudentId);
+    const nextIdx = (curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length);
+    this.openExamEvaluateModal(exam.id, list[nextIdx].id);
+  }
+
+  // ---- EXACT A4 PORTRAIT REPORT CARD BUILDER, PRINT & PDF EXPORT ----
+  getReportCardWatermarkSvgUri() {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" stroke="#0e2439" stroke-width="2">
+      <g transform="translate(18 14) rotate(-14 30 30)">
+        <line x1="30" y1="6" x2="30" y2="14"/><circle cx="30" cy="4" r="3"/>
+        <rect x="14" y="14" width="32" height="22" rx="6"/>
+        <circle cx="24" cy="24" r="2.5"/><circle cx="36" cy="24" r="2.5"/>
+        <rect x="18" y="38" width="24" height="20" rx="4"/>
+        <line x1="10" y1="44" x2="18" y2="44"/><line x1="42" y1="44" x2="50" y2="44"/>
+        <line x1="24" y1="58" x2="24" y2="66"/><line x1="36" y1="58" x2="36" y2="66"/>
+      </g>
+      <g transform="translate(92 84) rotate(12 30 30)">
+        <line x1="30" y1="6" x2="30" y2="14"/><circle cx="30" cy="4" r="3"/>
+        <rect x="14" y="14" width="32" height="22" rx="6"/>
+        <circle cx="24" cy="24" r="2.5"/><circle cx="36" cy="24" r="2.5"/>
+        <rect x="18" y="38" width="24" height="20" rx="4"/>
+        <line x1="24" y1="58" x2="24" y2="66"/><line x1="36" y1="58" x2="36" y2="66"/>
+      </g>
+    </svg>`;
+    return `url("data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}")`;
+  }
+
+  getReportCardRobotMascotSvg() {
+    return `<svg viewBox="0 0 110 118" width="76" height="82" fill="none" stroke="#16324f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="55" cy="9" r="4"/>
+      <line x1="55" y1="13" x2="55" y2="23"/>
+      <rect x="27" y="23" width="56" height="27" rx="6" fill="#ffffff"/>
+      <rect x="20" y="31" width="7" height="11" rx="2.5" fill="#ffffff"/>
+      <rect x="83" y="31" width="7" height="11" rx="2.5" fill="#ffffff"/>
+      <circle cx="43" cy="36" r="5" fill="#ffffff"/>
+      <circle cx="67" cy="36" r="5" fill="#ffffff"/>
+      <circle cx="43" cy="36" r="1.8" fill="#16324f"/>
+      <circle cx="67" cy="36" r="1.8" fill="#16324f"/>
+      <rect x="46" y="50" width="18" height="6" fill="#ffffff"/>
+      <rect x="29" y="56" width="52" height="32" rx="5" fill="#ffffff"/>
+      <rect x="36" y="64" width="11" height="10" rx="2" fill="#ffffff"/>
+      <rect x="63" y="64" width="11" height="10" rx="2" fill="#ffffff"/>
+      <line x1="51" y1="67" x2="59" y2="67"/>
+      <line x1="51" y1="72" x2="59" y2="72"/>
+      <path d="M29 63H16v13" />
+      <path d="M12 76v6M20 76v6M12 76h8"/>
+      <path d="M81 63h13v13" />
+      <path d="M90 76v6M98 76v6M90 76h8"/>
+      <rect x="38" y="88" width="9" height="18" fill="#ffffff"/>
+      <rect x="63" y="88" width="9" height="18" fill="#ffffff"/>
+      <rect x="32" y="106" width="18" height="6" rx="2" fill="#ffffff"/>
+      <rect x="60" y="106" width="18" height="6" rx="2" fill="#ffffff"/>
+    </svg>`;
+  }
+
+  buildA4ReportCardHtml(exam, student) {
+    const grades = (exam && exam.grades) || {};
+    const norm = this.normalizeStudentExamGrade(exam, student, grades[student.id]);
+    const rubric = this.getExamRubric(exam);
+
+    const rawTermName = String((exam && exam.termName) || '').trim();
+    const termNumMatch = rawTermName.match(/term\s*(\d+)/i) || rawTermName.match(/(\d+)/);
+    const termDisplay = termNumMatch ? termNumMatch[1] : (rawTermName || '1');
+    const yearDisplay = (String((exam && exam.date) || '').slice(0, 4)) || String(new Date().getFullYear());
+    const studentNameTitle = String(student.name || 'Student').trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const teacherNameTitle = String(norm.teacherName || '').trim() || 'Teacher';
+
+    const evalRowsHtml = rubric.map(sec => {
+      const secEarned = (sec.criteria || []).reduce((a, c) => a + (Number(norm.criteriaScores[c.id]) || 0), 0);
+      const isCompact = (sec.criteria || []).length <= 1;
+      const critHtml = (sec.criteria || []).map(c => {
+        const earned = Number(norm.criteriaScores[c.id]) || 0;
+        const maxP = Number(c.max) || 0;
+        return `
+          <div class="rc-a4-crit-item">
+            <div class="rc-a4-crit-km-line">-${this.escapeHtml(c.km || '')}: <span class="rc-a4-pts-earned">${earned}pts</span> <span class="rc-a4-pts-max">/${maxP}pts</span></div>
+            ${c.en ? `<div class="rc-a4-crit-en-line">${this.escapeHtml(c.en)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+      return `
+        <div class="rc-a4-eval-row">
+          <div class="rc-a4-eval-box${isCompact ? ' compact' : ''}">
+            <div class="rc-a4-sec-title">${this.escapeHtml(sec.title)}</div>
+            ${critHtml}
+          </div>
+          <div class="rc-a4-score-box">${secEarned}</div>
+        </div>
+      `;
+    }).join('');
+
+    const softSkillRows = [
+      { key: 'problemSolving', km: 'ការដោះស្រាយបញ្ហា និងភាពអត់ធ្មត់', en: 'Problem-Solving & Patience' },
+      { key: 'teamwork', km: 'ការធ្វើការជាក្រុម និងទំនាក់ទំនង', en: 'Teamwork & Communication' },
+      { key: 'focus', km: 'ការយកចិត្តទុកដាក់ និងការចូលរួម', en: 'Focus & Class Participation' }
+    ];
+    const renderChk = (checked, km, en) => `
+      <span class="rc-a4-chk-opt">
+        <span class="rc-a4-chk-box">${checked ? '<span class="rc-a4-chk-mark">✓</span>' : ''}</span>
+        <span>${km}(${en})</span>
+      </span>
+    `;
+    const softSkillsHtml = softSkillRows.map(sk => {
+      const cur = (norm.softSkills && norm.softSkills[sk.key]) || 'excellent';
+      return `
+        <div>
+          <div class="rc-a4-soft-item-km">${sk.km}</div>
+          <div class="rc-a4-soft-item-en">${sk.en}</div>
+          <div class="rc-a4-soft-checks">
+            ${renderChk(cur === 'excellent', 'ល្អណាស់', 'Excellent')}
+            ${renderChk(cur === 'good', 'ល្អ', 'Good')}
+            ${renderChk(cur === 'needs_work', 'គួរកែលម្អ', 'Needs Work')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const watermarkBg = this.getReportCardWatermarkSvgUri();
+    const logoSrc = 'assets/favicon.svg';
+
+    return `
+      <div class="rc-a4-page" data-student-id="${this.escapeHtml(student.id)}">
+        <div class="rc-a4-bg-pattern" style="background-image:${watermarkBg};"></div>
+        <div class="rc-a4-right-tab">AAA ROBOTICS ${this.escapeHtml(yearDisplay)}</div>
+
+        <div class="rc-a4-inner">
+          <!-- Top Centered AAA Logo & REPORT CARD -->
+          <div class="rc-a4-top">
+            <img class="rc-a4-logo" src="${logoSrc}" alt="AAA Robotics" onerror="this.style.display='none'" />
+            <h1 class="rc-a4-title">REPORT CARD</h1>
+          </div>
+
+          <!-- 2x2 Underlined Meta Info Grid -->
+          <div class="rc-a4-meta-grid">
+            <div class="rc-a4-meta-line">
+              <span class="rc-a4-meta-label">Name:</span>
+              <span class="rc-a4-meta-val">${this.escapeHtml(studentNameTitle)}</span>
+            </div>
+            <div class="rc-a4-meta-line">
+              <span class="rc-a4-meta-label">Terms:</span>
+              <span class="rc-a4-meta-val">${this.escapeHtml(termDisplay)}</span>
+            </div>
+            <div class="rc-a4-meta-line">
+              <span class="rc-a4-meta-val">${this.escapeHtml(norm.courseTitle)}</span>
+            </div>
+            <div class="rc-a4-meta-line">
+              <span class="rc-a4-meta-label">Year:</span>
+              <span class="rc-a4-meta-val">${this.escapeHtml(yearDisplay)}</span>
+            </div>
+          </div>
+
+          <!-- Dark Navy Header Bar -->
+          <div class="rc-a4-header-bar">
+            <div class="rc-a4-th">Evaluation</div>
+            <div class="rc-a4-th">Total<br/>Score</div>
+            <div class="rc-a4-th">Teacher's<br/>Comments</div>
+          </div>
+
+          <!-- Main Evaluation Sections + Comments & Soft Skills -->
+          <div class="rc-a4-main-grid">
+            <div class="rc-a4-left-col">
+              ${evalRowsHtml}
+            </div>
+            <div class="rc-a4-right-col">
+              <div class="rc-a4-comments-box">${this.escapeHtml(norm.comments || '')}</div>
+              <div class="rc-a4-soft-panel">
+                <div class="rc-a4-soft-header">Behavior &amp; Soft Skills</div>
+                <div class="rc-a4-soft-body">
+                  ${softSkillsHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Grading System + Total Score & Grade -->
+          <div class="rc-a4-bottom-row">
+            <div class="rc-a4-grading-legend">
+              <div class="rc-a4-grading-title">ប្រព័ន្ធដាក់ពិន្ទុ <span>(Grading System)</span></div>
+              <table class="rc-a4-grading-table">
+                <tr><td>- A = 90–100</td><td class="rc-a4-grading-km">ល្អឥតខ្ចោះ <span class="rc-a4-grading-en">(Excellent)</span></td></tr>
+                <tr><td>- B = 80–89</td><td class="rc-a4-grading-km">ល្អណាស់ <span class="rc-a4-grading-en">(Very Good)</span></td></tr>
+                <tr><td>- C = 70–79</td><td class="rc-a4-grading-km">ល្អបង្គួរ <span class="rc-a4-grading-en">(Satisfactory)</span></td></tr>
+                <tr><td>- D = 60–69</td><td class="rc-a4-grading-km">ត្រូវការការពង្រឹងបន្ថែម <span class="rc-a4-grading-en">(Needs Improvement)</span></td></tr>
+                <tr><td>- E = 50–59</td><td class="rc-a4-grading-km">ខ្សោយ <span class="rc-a4-grading-en">(Poor)</span></td></tr>
+                <tr><td>- F = Below 50</td><td class="rc-a4-grading-km">ធ្លាក់ <span class="rc-a4-grading-en">(Fail)</span></td></tr>
+              </table>
+            </div>
+
+            <div class="rc-a4-total-card">
+              <div>
+                <div class="rc-a4-total-line">
+                  <span>ពិន្ទុសរុប:</span>
+                  <span class="rc-a4-total-num">${norm.totalScore}</span><span class="rc-a4-total-denom">/${norm.maxTotal}</span>
+                </div>
+                <div class="rc-a4-total-sub">Total Score</div>
+              </div>
+              <div>
+                <div class="rc-a4-total-line">
+                  <span>និទ្ទេស:</span>
+                  <span class="rc-a4-total-num">${this.escapeHtml(norm.grade)}</span>
+                </div>
+                <div class="rc-a4-total-sub">Grade</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer: Teacher Signature & Name + Robot Mascot -->
+          <div class="rc-a4-footer">
+            <div class="rc-a4-sig-col">
+              <div class="rc-a4-sig-row">
+                <div>
+                  <span class="rc-a4-sig-lbl-km">ហត្ថលេខាគ្រូ:</span>
+                  <span class="rc-a4-sig-lbl-en">Teacher Signature:</span>
+                </div>
+                <div class="rc-a4-sig-line"></div>
+              </div>
+              <div class="rc-a4-sig-row">
+                <div>
+                  <span class="rc-a4-sig-lbl-km">ឈ្មោះ:</span>
+                  <span class="rc-a4-sig-lbl-en">Name:</span>
+                </div>
+                <div class="rc-a4-sig-line">${this.escapeHtml(teacherNameTitle)}</div>
+              </div>
+            </div>
+            <div class="rc-a4-robot-wrap">
+              ${this.getReportCardRobotMascotSvg()}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  openExamReportCardModal(examId, studentId) {
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === examId);
+    const students = window.storageManager.getStudents() || [];
+    const student = students.find(s => s.id === studentId);
+    if (!exam || !student) return;
+
+    this._activeReportCardExamId = examId;
+    this._activeReportCardStudentId = studentId;
+
+    const titleEl = document.getElementById('rcPreviewModalTitle');
+    const subEl = document.getElementById('rcPreviewModalSub');
+    const host = document.getElementById('examReportCardSheetHost');
+    if (titleEl) titleEl.textContent = `Report Card — ${student.name} (${student.id})`;
+    if (subEl) subEl.textContent = `${exam.name} • A4 Portrait (210mm × 297mm)`;
+    if (host) host.innerHTML = this.buildA4ReportCardHtml(exam, student);
+
+    document.getElementById('examReportCardModal')?.classList.add('active');
+  }
+
+  openEvaluateFromReportCard() {
+    document.getElementById('examReportCardModal')?.classList.remove('active');
+    if (this._activeReportCardExamId && this._activeReportCardStudentId) {
+      this.openExamEvaluateModal(this._activeReportCardExamId, this._activeReportCardStudentId);
+    }
+  }
+
+  openA4ReportCardPrintWindow(pagesHtml, docTitle = 'AAA Robotics Report Card') {
+    const win = window.open('', '_blank', 'width=900,height=1120');
+    if (!win) {
+      this.showToast('Popup Blocked', 'Please allow popups to print A4 Report Cards, or use Download A4 PDF.', 'warning');
+      return;
+    }
+    const baseHref = window.location.href.replace(/[^/]*$/, '');
+    const styleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+      .map(l => `<link rel="stylesheet" href="${l.href}" />`).join('\n');
+    win.document.open();
+    win.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <base href="${baseHref}" />
+  <title>${this.escapeHtml(docTitle)}</title>
+  ${styleLinks}
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    html, body { margin: 0; padding: 0; background: #ffffff !important; }
+    .rc-a4-page {
+      margin: 0 !important;
+      box-shadow: none !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .rc-a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  </style>
+</head>
+<body>
+  ${pagesHtml}
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(() => { window.focus(); window.print(); }, 450);
+    });
+  <\/script>
+</body>
+</html>`);
+    win.document.close();
+  }
+
+  printActiveReportCard() {
+    const host = document.getElementById('examReportCardSheetHost');
+    if (!host || !host.innerHTML.trim()) return;
+    const titleEl = document.getElementById('rcPreviewModalTitle');
+    this.openA4ReportCardPrintWindow(host.innerHTML, titleEl ? titleEl.textContent : 'AAA Robotics Report Card');
+  }
+
+  printAllExamReportCards(examId) {
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === examId);
+    if (!exam) return;
+    const eligible = this.getExamEligibleStudents(exam);
+    if (eligible.length === 0) {
+      this.showToast('No Students', 'No enrolled students match this exam.', 'warning');
+      return;
+    }
+    const allPagesHtml = eligible.map(st => this.buildA4ReportCardHtml(exam, st)).join('\n');
+    this.openA4ReportCardPrintWindow(allPagesHtml, `${exam.name} — A4 Report Cards (${eligible.length})`);
+  }
+
+  async downloadActiveReportCardPDF() {
+    const host = document.getElementById('examReportCardSheetHost');
+    const pageEl = host ? host.querySelector('.rc-a4-page') : null;
+    if (!pageEl) return;
+
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._activeReportCardExamId);
+    const students = window.storageManager.getStudents() || [];
+    const student = students.find(s => s.id === this._activeReportCardStudentId);
+    const safeStu = String((student && student.name) || 'Student').replace(/[^a-zA-Z0-9]+/g, '_');
+    const safeExam = String((exam && exam.name) || 'Report_Card').replace(/[^a-zA-Z0-9]+/g, '_');
+    const filename = `AAA_Report_Card_${safeStu}_${safeExam}.pdf`;
+
+    if (typeof window.html2pdf !== 'function') {
+      this.printActiveReportCard();
+      return;
+    }
+
+    this.showToast('Generating A4 PDF...', 'Preparing high-resolution A4 Report Card PDF...', 'info');
+    try {
+      const clone = pageEl.cloneNode(true);
+      clone.style.margin = '0';
+      clone.style.boxShadow = 'none';
+      clone.style.transform = 'none';
+
+      const opt = {
+        margin: 0,
+        filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          letterRendering: true,
+          backgroundColor: '#ffffff'
+        },
+        jsPDF: {
+          unit: 'mm',
+          format: 'a4',
+          orientation: 'portrait'
+        }
+      };
+      await window.html2pdf().set(opt).from(clone).save();
+      try { this.playSound('success'); } catch (e) { }
+      this.showToast('A4 PDF Downloaded!', `Saved ${filename}`, 'success');
+    } catch (err) {
+      console.warn('[Report Card PDF] Fallback to print:', err);
+      this.printActiveReportCard();
+    }
   }
 
   // ==========================================================================

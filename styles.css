@@ -18641,4 +18641,898 @@ html[lang="km"] pre {
   }
 }
 
+/* ==========================================================================
+   EXAM RUBRIC EVALUATION & OFFICIAL A4 REPORT CARD (210mm x 297mm)
+   ========================================================================== */
+
+.rc-modal-card {
+  border-radius: 18px !important;
+  overflow: hidden;
+  width: 96% !important;
+}
+
+.rc-modal-header {
+  background: linear-gradient(135deg, #0e2439 0%, #16334f 100%) !important;
+  color: #ffffff !important;
+  padding: 1rem 1.35rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.rc-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-modal-close:hover {
+  background: #d2302c;
+}
+
+.rc-nav-pill-btn {
+  height: 32px;
+  padding: 0 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.rc-nav-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.rc-nav-pill-btn.primary {
+  background: #d2302c;
+  border-color: #d2302c;
+}
+
+.rc-nav-pill-btn.primary:hover {
+  background: #b52420;
+}
+
+.rc-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.35rem !important;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rc-total-pill {
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.rc-total-pill.warn {
+  background: #fef2f2;
+  color: #d2302c;
+  border-color: #fca5a5;
+}
+
+/* Exam Card Search & Rubric Pills */
+.ec-student-search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.ec-stu-search-inp {
+  flex: 1 1 220px;
+  max-width: 340px;
+  height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ec-stu-search-inp:focus {
+  outline: none;
+  border-color: #d2302c;
+  box-shadow: 0 0 0 3px rgba(210, 48, 44, 0.12);
+}
+
+.ec-sec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.ec-sec-chip {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 0.14rem 0.45rem;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.ec-sec-chip b {
+  color: #d2302c;
+}
+
+.ec-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+}
+
+.ec-eval-btn {
+  padding: 0.32rem 0.68rem;
+  border-radius: 8px;
+  border: 1.5px solid #d2302c;
+  background: #fef2f2;
+  color: #d2302c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ec-eval-btn:hover {
+  background: #d2302c;
+  color: #ffffff;
+}
+
+.ec-rc-btn {
+  padding: 0.32rem 0.68rem;
+  border-radius: 8px;
+  border: none;
+  background: #0e2439;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ec-rc-btn:hover {
+  background: #1d3c5a;
+}
+
+/* Student Evaluation Modal Grid */
+.rc-eval-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.rc-eval-section-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.rc-eval-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.rc-eval-section-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0e2439;
+}
+
+.rc-eval-section-sub {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #d2302c;
+  background: #fef2f2;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+}
+
+.rc-eval-crit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed #f1f5f9;
+}
+
+.rc-eval-crit-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.rc-eval-crit-labels {
+  flex: 1;
+  min-width: 0;
+}
+
+.rc-eval-crit-km {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.rc-eval-crit-en {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.rc-eval-score-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.rc-eval-score-inp {
+  width: 68px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #d2302c;
+}
+
+.rc-eval-score-inp:focus {
+  outline: none;
+  border-color: #d2302c;
+  box-shadow: 0 0 0 3px rgba(210, 48, 44, 0.14);
+}
+
+.rc-eval-max-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.rc-soft-group {
+  margin-bottom: 0.7rem;
+}
+
+.rc-soft-group:last-child {
+  margin-bottom: 0;
+}
+
+.rc-soft-title-km {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.rc-soft-title-en {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.rc-soft-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.rc-soft-pill {
+  padding: 0.38rem 0.35rem;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.14s ease;
+}
+
+.rc-soft-pill.active {
+  background: #fef2f2;
+  border-color: #d2302c;
+  color: #d2302c;
+  box-shadow: 0 2px 6px rgba(210, 48, 44, 0.16);
+}
+
+.rc-eval-live-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.rc-live-score-big {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #d2302c;
+}
+
+.rc-live-grade-badge {
+  font-size: 0.88rem;
+  font-weight: 900;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  background: #0e2439;
+  color: #ffffff;
+}
+
+/* Rubric Editor Rows */
+.rc-rubric-sec-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.rc-rubric-crit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 74px 28px;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.45rem;
+}
+
+/* ==========================================================================
+   EXACT A4 PORTRAIT REPORT CARD SHEET (210mm x 297mm)
+   ========================================================================== */
+
+.rc-preview-modal-card {
+  max-width: 900px !important;
+  width: 96% !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+.rc-preview-scroll-body {
+  background: #e2e8f0 !important;
+  padding: 1.25rem !important;
+  max-height: 82vh;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.rc-preview-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.rc-a4-page {
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  height: 297mm;
+  background-color: #ffffff;
+  color: #0e2439;
+  padding: 11mm 14mm 11mm 14mm;
+  box-sizing: border-box;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Ruda', 'Dangrek', sans-serif;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+/* Subtle Tiled Robot Line-Art Watermark Background */
+.rc-a4-bg-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  z-index: 0;
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+
+.rc-a4-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+}
+
+/* Top Centered Logo + REPORT CARD Title */
+.rc-a4-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 5.5mm;
+}
+
+.rc-a4-logo {
+  width: 13.5mm;
+  height: 13.5mm;
+  border-radius: 3mm;
+  object-fit: cover;
+  margin-bottom: 2.5mm;
+  box-shadow: 0 2px 6px rgba(210, 48, 44, 0.22);
+}
+
+.rc-a4-title {
+  font-size: 24pt;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #0e2439;
+  line-height: 1.05;
+  margin: 0;
+}
+
+/* 2x2 Underlined Meta Info Grid */
+.rc-a4-meta-grid {
+  display: grid;
+  grid-template-columns: 1.72fr 0.92fr;
+  gap: 3.5mm 9mm;
+  margin-bottom: 5mm;
+}
+
+.rc-a4-meta-line {
+  display: flex;
+  align-items: baseline;
+  gap: 2.2mm;
+  border-bottom: 1.4pt solid #0e2439;
+  padding-bottom: 1.4mm;
+  font-size: 11.5pt;
+  color: #1e293b;
+}
+
+.rc-a4-meta-label {
+  font-weight: 500;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.rc-a4-meta-val {
+  font-weight: 800;
+  color: #0e2439;
+  font-size: 12pt;
+}
+
+/* Main Dark Navy Header Bar (Evaluation | Total Score | Teacher's Comments) */
+.rc-a4-header-bar {
+  display: grid;
+  grid-template-columns: 1.76fr 0.36fr 1.02fr;
+  gap: 2.2mm;
+  margin-bottom: 2.4mm;
+}
+
+.rc-a4-th {
+  background: #0e2439;
+  color: #ffffff;
+  font-size: 12.5pt;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2.8mm 2mm;
+  line-height: 1.18;
+}
+
+/* Main Evaluation + Comments Body (2x2 Paired Block Structure) */
+.rc-a4-main-grid {
+  display: grid;
+  grid-template-columns: 1.76fr 0.36fr 1.02fr;
+  gap: 2.2mm;
+  margin-bottom: 2.6mm;
+}
+
+.rc-a4-left-col {
+  grid-column: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4mm;
+}
+
+.rc-a4-eval-row {
+  display: grid;
+  grid-template-columns: 1.76fr 0.36fr;
+  gap: 2.2mm;
+}
+
+.rc-a4-eval-box {
+  border: 1pt solid #475569;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 2.8mm 3.4mm;
+  min-height: 29mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.rc-a4-eval-box.compact {
+  min-height: 22mm;
+}
+
+.rc-a4-sec-title {
+  font-size: 13pt;
+  font-weight: 800;
+  color: #0e2439;
+  margin-bottom: 1.6mm;
+  line-height: 1.15;
+}
+
+.rc-a4-crit-item {
+  margin-bottom: 1.5mm;
+}
+
+.rc-a4-crit-item:last-child {
+  margin-bottom: 0;
+}
+
+.rc-a4-crit-km-line {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 9.2pt;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.rc-a4-pts-earned {
+  font-family: 'Ruda', sans-serif;
+  font-weight: 800;
+  color: #c84b31;
+}
+
+.rc-a4-pts-max {
+  font-family: 'Ruda', sans-serif;
+  font-weight: 700;
+  color: #334155;
+}
+
+.rc-a4-crit-en-line {
+  font-family: 'Ruda', sans-serif;
+  font-size: 7pt;
+  color: #475569;
+  margin-left: 2mm;
+  line-height: 1.25;
+}
+
+.rc-a4-score-box {
+  border: 1pt solid #475569;
+  background: rgba(255, 255, 255, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16pt;
+  font-weight: 800;
+  color: #0e2439;
+}
+
+/* Right Column: Comments Box + Behavior & Soft Skills */
+.rc-a4-right-col {
+  grid-column: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4mm;
+}
+
+.rc-a4-comments-box {
+  flex: 1.28;
+  border: 1pt solid #475569;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 3.2mm 3.4mm;
+  font-family: 'Ruda', 'Dangrek', sans-serif;
+  font-size: 9.2pt;
+  line-height: 1.55;
+  color: #1e293b;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rc-a4-soft-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.rc-a4-soft-header {
+  background: #0e2439;
+  color: #ffffff;
+  font-size: 10pt;
+  font-weight: 800;
+  text-align: center;
+  padding: 2mm 1.5mm;
+}
+
+.rc-a4-soft-body {
+  flex: 1;
+  border: 1pt solid #475569;
+  border-top: none;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 2.2mm 2.5mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.8mm;
+}
+
+.rc-a4-soft-item-km {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 8.2pt;
+  color: #0e2439;
+  line-height: 1.25;
+}
+
+.rc-a4-soft-item-en {
+  font-family: 'Ruda', sans-serif;
+  font-size: 6.4pt;
+  color: #475569;
+  margin-bottom: 0.9mm;
+}
+
+.rc-a4-soft-checks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2mm;
+}
+
+.rc-a4-chk-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 1mm;
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 6.3pt;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.rc-a4-chk-box {
+  position: relative;
+  width: 3.1mm;
+  height: 3.1mm;
+  border: 0.85pt solid #1e293b;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rc-a4-chk-mark {
+  color: #d2302c;
+  font-size: 9.5pt;
+  font-weight: 900;
+  line-height: 1;
+  transform: translateY(-0.5mm);
+}
+
+/* Bottom Row: Grading System Legend (Left) + Total Score & Grade Box (Right) */
+.rc-a4-bottom-row {
+  display: grid;
+  grid-template-columns: 2.12fr 1.02fr;
+  gap: 2.2mm;
+  align-items: start;
+  margin-top: 1.5mm;
+}
+
+.rc-a4-grading-legend {
+  padding-top: 0.5mm;
+}
+
+.rc-a4-grading-title {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 9.8pt;
+  color: #0e2439;
+  margin-bottom: 1mm;
+}
+
+.rc-a4-grading-title span {
+  font-family: 'Ruda', sans-serif;
+  font-size: 8.5pt;
+  color: #475569;
+}
+
+.rc-a4-grading-table {
+  border-collapse: collapse;
+  font-size: 8pt;
+  color: #1e293b;
+}
+
+.rc-a4-grading-table td {
+  padding: 0.35mm 2.2mm 0.35mm 0;
+  line-height: 1.25;
+}
+
+.rc-a4-grading-km {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 8.2pt;
+}
+
+.rc-a4-grading-en {
+  font-family: 'Ruda', sans-serif;
+  font-size: 6.8pt;
+  color: #475569;
+}
+
+.rc-a4-total-card {
+  border: 1pt solid #475569;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 2.6mm 3.4mm;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2mm;
+}
+
+.rc-a4-total-line {
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-size: 13pt;
+  color: #0e2439;
+  line-height: 1.1;
+}
+
+.rc-a4-total-num {
+  font-family: 'Ruda', sans-serif;
+  font-size: 18pt;
+  font-weight: 900;
+  color: #c84b31;
+}
+
+.rc-a4-total-denom {
+  font-family: 'Ruda', sans-serif;
+  font-size: 16pt;
+  font-weight: 800;
+  color: #0e2439;
+}
+
+.rc-a4-total-sub {
+  font-family: 'Ruda', sans-serif;
+  font-size: 7.2pt;
+  color: #475569;
+  margin-top: -1.6mm;
+}
+
+/* Footer: Teacher Signature & Name + Cute Line-Art Robot Mascot */
+.rc-a4-footer {
+  margin-top: auto;
+  padding-top: 4mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6mm;
+}
+
+.rc-a4-sig-col {
+  width: 92mm;
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+}
+
+.rc-a4-sig-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5mm;
+}
+
+.rc-a4-sig-lbl-km {
+  font-family: 'Dangrek', 'Ruda', sans-serif;
+  font-weight: 400;
+  font-size: 10pt;
+  color: #0e2439;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.rc-a4-sig-lbl-en {
+  font-family: 'Ruda', sans-serif;
+  font-size: 7.2pt;
+  color: #475569;
+  display: block;
+}
+
+.rc-a4-sig-line {
+  flex: 1;
+  border-bottom: 1pt solid #0e2439;
+  padding-bottom: 1mm;
+  font-family: 'Ruda', sans-serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #0e2439;
+  min-height: 5.5mm;
+}
+
+.rc-a4-robot-wrap {
+  padding-right: 7mm;
+}
+
+/* Signature Vertical Red Right-Edge Ribbon Tab (AAA ROBOTICS 2026) */
+.rc-a4-right-tab {
+  position: absolute;
+  right: 0;
+  bottom: 11mm;
+  width: 7.2mm;
+  padding: 4.5mm 0;
+  background: #d2302c;
+  color: #ffffff;
+  border-radius: 2.5mm 0 0 2.5mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: 'Ruda', sans-serif;
+  font-size: 6.2pt;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  z-index: 2;
+}
+
+@media (max-width: 900px) {
+  .rc-eval-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .rc-rubric-crit-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rc-a4-page {
+    transform-origin: top center;
+  }
+}
+
+
 

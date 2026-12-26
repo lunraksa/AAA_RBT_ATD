@@ -4001,11 +4001,11 @@ class StorageManager {
 
     const updatedTermsList = Array.isArray(current.termsList)
       ? current.termsList.map(t => {
-          if (t && (t.name === current.currentTerm || t.status === 'active')) {
-            return { ...t, branchSchedules: schedules };
-          }
-          return t;
-        })
+        if (t && (t.name === current.currentTerm || t.status === 'active')) {
+          return { ...t, branchSchedules: schedules };
+        }
+        return t;
+      })
       : [];
 
     return this.saveTermControl({
@@ -4019,11 +4019,11 @@ class StorageManager {
     const current = this.getTermControl();
     const updatedTermsList = Array.isArray(current.termsList)
       ? current.termsList.map(t => {
-          if (t && (t.name === current.currentTerm || t.status === 'active')) {
-            return { ...t, branchSchedules: {} };
-          }
-          return t;
-        })
+        if (t && (t.name === current.currentTerm || t.status === 'active')) {
+          return { ...t, branchSchedules: {} };
+        }
+        return t;
+      })
       : [];
     return this.saveTermControl({
       branchSchedules: {},
@@ -4180,7 +4180,7 @@ class StorageManager {
     } else {
       exams.unshift(examData);
     }
-    localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+    this.safeSetItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
     if (window.firebaseClient && typeof window.firebaseClient.saveExam === 'function') {
       window.firebaseClient.saveExam(examData);
     }
@@ -4192,7 +4192,7 @@ class StorageManager {
     const targetId = String(examId).trim();
     let exams = this.getExams();
     exams = exams.filter(e => String(e.id || '').trim() !== targetId);
-    localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+    this.safeSetItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
     if (window.firebaseClient && typeof window.firebaseClient.deleteExam === 'function') {
       window.firebaseClient.deleteExam(targetId);
     }
@@ -4204,7 +4204,7 @@ class StorageManager {
     const exam = exams.find(e => e.id === examId);
     if (exam) {
       exam.grades = { ...(exam.grades || {}), ...gradesMap };
-      localStorage.setItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
+      this.safeSetItem(STORAGE_KEYS.EXAMS, JSON.stringify(exams));
       if (window.firebaseClient && typeof window.firebaseClient.saveGrades === 'function') {
         window.firebaseClient.saveGrades(examId, exam.grades);
       }
