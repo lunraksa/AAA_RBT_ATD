@@ -5122,11 +5122,11 @@ class AttendanceApp {
         }
 
         // 2. STRICT CRYPTOGRAPHIC PASSWORD VALIDATION + PERSISTENT EXPONENTIAL BRUTE-FORCE LOCKOUT
-        const expectedPassword = String(matchedAdmin.password || 'admin123').trim();
+        const expectedPassword = String(matchedAdmin.password || '').trim();
         const inputPass = rawPassword.trim();
-        const isPasswordValid = (inputPass.length > 0 && window.storageManager && typeof window.storageManager.verifyPasswordSecure === 'function')
+        const isPasswordValid = (expectedPassword.length > 0 && inputPass.length > 0 && window.storageManager && typeof window.storageManager.verifyPasswordSecure === 'function')
           ? await window.storageManager.verifyPasswordSecure(inputPass, expectedPassword)
-          : (inputPass.length > 0 && inputPass === expectedPassword);
+          : (expectedPassword.length > 0 && inputPass.length > 0 && inputPass === expectedPassword);
 
         if (!isPasswordValid) {
           const failInfo = this.recordFailedLoginAttempt(`Admin: ${matchedAdmin.name}`);
@@ -5233,6 +5233,7 @@ class AttendanceApp {
         isAdmin: isHeadSession ? true : isAdmin,
         isHeadAdmin: isHeadSession,
         explicitLogin: true,
+        securityEpoch: this.getRequiredSecurityEpoch(),
         photo: photoUrl,
         username: cleanUser,
         email: (matchedAdmin && matchedAdmin.email) || '',
@@ -5613,11 +5614,33 @@ class AttendanceApp {
     }
   }
 
-  // Real-time enforcement: if Head Administrator LUN RAKSA disables, deletes, force-logs-out, or edits role
+  getRequiredSecurityEpoch() {
+    const prefs = (window.storageManager && typeof window.storageManager.getSystemPreferences === 'function')
+      ? window.storageManager.getSystemPreferences()
+      : {};
+    return String(prefs.securityEpoch || 'SEC-20261226-ROTATE1');
+  }
+
+  enforceSecurityEpoch() {
+    const session = window.storageManager ? window.storageManager.getSession() : null;
+    if (!session) return false;
+    const requiredEpoch = this.getRequiredSecurityEpoch();
+    if (requiredEpoch && session.securityEpoch !== requiredEpoch) {
+      this.logoutUser({
+        confirmed: true,
+        reason: 'Security update: all administrator passwords were updated and active sessions were signed out. Please sign in with your new strong password.'
+      });
+      return true;
+    }
+    return false;
+  }
+
+  // Real-time enforcement: if Head Administrator LUN RAKSA disables, deletes, force-logs-out, rotates passwords, or edits role
   enforceRemoteAdminControl(remoteAdmins) {
+    if (this.enforceSecurityEpoch()) return;
     if (!Array.isArray(remoteAdmins) || remoteAdmins.length === 0) return;
     const session = window.storageManager ? window.storageManager.getSession() : null;
-    if (!session || this.isHeadAdmin(session)) return;
+    if (!session) return;
 
     const aliases = (window.storageManager && window.storageManager.getAdminAliasUsernames)
       ? window.storageManager.getAdminAliasUsernames(session.username || session.name)
@@ -5631,6 +5654,18 @@ class AttendanceApp {
       return aliases.includes(u) || (cleanName && n === cleanName);
     });
     if (matching.length === 0) return;
+
+    // Check per-account securityEpoch rotation (applies to ALL accounts including Head Admin)
+    const remoteEpoch = matching.map(a => a.securityEpoch).find(Boolean);
+    if (remoteEpoch && session.securityEpoch !== remoteEpoch) {
+      this.logoutUser({
+        confirmed: true,
+        reason: 'Your password was updated for security. Please sign in again with your new strong password.'
+      });
+      return;
+    }
+
+    if (this.isHeadAdmin(session)) return;
 
     const isDeleted = matching.some(a => a.deleted === true);
     const isDisabled = matching.some(a => a.disabled === true);
@@ -5752,6 +5787,10 @@ class AttendanceApp {
             );
           } catch (fbErr) { }
         }
+        window.storageManager.clearSession();
+        session = null;
+      } else if (session.securityEpoch !== this.getRequiredSecurityEpoch()) {
+        // Force fresh login after global security rotation / force-logout-all
         window.storageManager.clearSession();
         session = null;
       } else if (session.isAdmin && !this.isHeadAdmin(session)) {
@@ -6032,6 +6071,7 @@ class AttendanceApp {
       this.renderExamControlTab();
     } else if (type === 'settings') {
       this.applySystemPreferences();
+      if (this.enforceSecurityEpoch()) return;
       if (this.currentTab === 'settings') {
         this.renderSettingsTab();
       }

@@ -34,7 +34,7 @@ const DEFAULT_ADMINS = [
     email: 'raksa.lun@robotics.edu',
     phone: '+855 12 888 999',
     bio: 'Robotics & AI Department Head',
-    password: 'admin123',
+    password: 'sha256$0248fed81bc33c710391db61$fca192f927df1411362e1a30ca8a20f60d7ba5dea1fecc198060f5c2b10d0081',
     pin: '1234',
     isAdmin: true,
     isHeadAdmin: true
@@ -47,7 +47,7 @@ const DEFAULT_ADMINS = [
     email: 'pheaktra.rom@robotics.edu',
     phone: '+855 12 777 666',
     bio: 'Hardware & Microcontroller Specialist',
-    password: 'admin123',
+    password: 'sha256$f436772bbfaf0b092962cc24$d60633b2dc479a8df616f83a00eb5e34fb375a84f91e6c4f0cd9615b9100a112',
     pin: '1234',
     isAdmin: true
   },
@@ -59,7 +59,7 @@ const DEFAULT_ADMINS = [
     email: 'navorn.seang@robotics.edu',
     phone: '+855 12 555 444',
     bio: 'Database & Network Engineer',
-    password: 'admin123',
+    password: 'sha256$b086b20ef13f1c99ab7e80e3$4322b89eef3bbb349283b34cd98371814055ca909a24adf1fbec3010f4e8f7eb',
     pin: '1234',
     isAdmin: true
   },
@@ -71,7 +71,7 @@ const DEFAULT_ADMINS = [
     email: 'phynit.ny@robotics.edu',
     phone: '+855 12 333 222',
     bio: 'Academic Dean & STEM Lead',
-    password: 'admin123',
+    password: 'sha256$59586f5d886034256fd5e831$796655793c160dee0d73e6ed2735100854d3aab3c0742f043029c13997b3c116',
     pin: '1234',
     isAdmin: true
   },
@@ -83,7 +83,7 @@ const DEFAULT_ADMINS = [
     email: 'bleab@robotics.edu',
     phone: '+855 12 333 222',
     bio: 'Academic Dean & STEM Lead',
-    password: 'admin123',
+    password: 'sha256$4bc4481c812fba71091f5168$733aa278ffd41228df43122fe09451d667d18b875a1a53ba0bfc0b79c714a78d',
     pin: '1234',
     isAdmin: true
   },
@@ -95,7 +95,7 @@ const DEFAULT_ADMINS = [
     email: 'bleab@robotics.edu',
     phone: '+855 12 333 222',
     bio: 'Academic Dean & STEM Lead',
-    password: 'admin123',
+    password: 'sha256$4bc4481c812fba71091f5168$733aa278ffd41228df43122fe09451d667d18b875a1a53ba0bfc0b79c714a78d',
     pin: '1234',
     isAdmin: true
   },
@@ -107,7 +107,7 @@ const DEFAULT_ADMINS = [
     email: 'reach@robotics.edu',
     phone: '+855 12 777 888',
     bio: 'Robotics Department Administrator',
-    password: 'admin123',
+    password: 'sha256$01ab3b605ccb6bc591d5d2d8$cdc93703ab81efee4b12f61c2a7286b1c349d405587d8f35f2cbd99afb5c2c1f',
     pin: '1234',
     isAdmin: true
   },
@@ -119,7 +119,7 @@ const DEFAULT_ADMINS = [
     email: 'bunchhay@robotics.edu',
     phone: '+855 12 999 000',
     bio: 'Robotics & AI Department Administrator',
-    password: 'admin123',
+    password: 'sha256$d50a2175103d7a5ab7211119$b25d27a53d4a6dbe6455fa80b87de09396fa13edc55f02e5271144ea0c9b2505',
     pin: '1234',
     isAdmin: true
   },
@@ -131,7 +131,7 @@ const DEFAULT_ADMINS = [
     email: 'romdoul@robotics.edu',
     phone: '+855 12 444 555',
     bio: 'Robotics & Academic Administrator',
-    password: 'admin123',
+    password: 'sha256$6b515863704bfaf118567adf$6259eeb434fd131eaae76f468905412407c1a10b1abeb951e6e8ea2ec4095b28',
     pin: '1234',
     isAdmin: true
   },
@@ -143,7 +143,7 @@ const DEFAULT_ADMINS = [
     email: 'socheata@robotics.edu',
     phone: '+855 12 666 555',
     bio: 'Robotics & Academic Administrator',
-    password: 'admin123',
+    password: 'sha256$bfb50fb88175b8aed7b27300$0cbc4407a40953039c94a315fb42f8be234144fae1ab3e91408f4e1e31dde0ad',
     pin: '1234',
     isAdmin: true
   },
@@ -155,7 +155,7 @@ const DEFAULT_ADMINS = [
     email: 'sovanlyseth@robotics.edu',
     phone: '+855 12 555 666',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$520961cbd2f1f18e52587921$1479321c3f7a198c49451999e8d4a6a122f7a520fdd22332e108cc0982307785',
     pin: '1234',
     isAdmin: true
   },
@@ -167,7 +167,7 @@ const DEFAULT_ADMINS = [
     email: 'kimhuoy.chou@robotics.edu',
     phone: '+855 12 777 888',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$86e0e43506329c4ac1507b0d$532b39ad624dd595ddc7d2fdfb8256e43d5f43fe186e0a82270f668b07ffcc49',
     pin: '1234',
     isAdmin: true
   },
@@ -179,7 +179,7 @@ const DEFAULT_ADMINS = [
     email: 'kimhuoy.chou@robotics.edu',
     phone: '+855 12 777 888',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$86e0e43506329c4ac1507b0d$532b39ad624dd595ddc7d2fdfb8256e43d5f43fe186e0a82270f668b07ffcc49',
     pin: '1234',
     isAdmin: true
   },
@@ -191,7 +191,7 @@ const DEFAULT_ADMINS = [
     email: 'runsokheng@robotics.edu',
     phone: '+855 12 888 999',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$445374d229106a7e27f725a6$afdca847ef47fb5b8a516ebf84126a266eb457cb7b665786f087e5e26025e272',
     pin: '1234',
     isAdmin: true
   },
@@ -203,7 +203,7 @@ const DEFAULT_ADMINS = [
     email: 'runsokheng@robotics.edu',
     phone: '+855 12 888 999',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$445374d229106a7e27f725a6$afdca847ef47fb5b8a516ebf84126a266eb457cb7b665786f087e5e26025e272',
     pin: '1234',
     isAdmin: true
   },
@@ -215,7 +215,7 @@ const DEFAULT_ADMINS = [
     email: 'seanmonyneath@robotics.edu',
     phone: '+855 12 666 777',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$cb571f3fe90ac3b4fe448095$6be83b054e9ddb28dd8d9b4dc1bc0f69b3ada76166a4ed80d25a2eef817651be',
     pin: '1234',
     isAdmin: true
   },
@@ -227,7 +227,7 @@ const DEFAULT_ADMINS = [
     email: 'seanmonyneath@robotics.edu',
     phone: '+855 12 666 777',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$cb571f3fe90ac3b4fe448095$6be83b054e9ddb28dd8d9b4dc1bc0f69b3ada76166a4ed80d25a2eef817651be',
     pin: '1234',
     isAdmin: true
   },
@@ -239,7 +239,7 @@ const DEFAULT_ADMINS = [
     email: 'sronsovannary@robotics.edu',
     phone: '+855 12 555 888',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$7688a3f9abe9946bd63039e9$dd24186faaec4c0e362c9715333bc5e1c1be4e7f067b5d09afedf7bff1ee5c1d',
     pin: '1234',
     isAdmin: true
   },
@@ -251,7 +251,7 @@ const DEFAULT_ADMINS = [
     email: 'sronsovannary@robotics.edu',
     phone: '+855 12 555 888',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$7688a3f9abe9946bd63039e9$dd24186faaec4c0e362c9715333bc5e1c1be4e7f067b5d09afedf7bff1ee5c1d',
     pin: '1234',
     isAdmin: true
   },
@@ -263,7 +263,7 @@ const DEFAULT_ADMINS = [
     email: 'voleak.uong@robotics.edu',
     phone: '+855 12 333 777',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$0d2dc6808cf5ad617f941200$1d3874f81ca7b185a0e10da644434b2f9da639d299ea66d0df945937c4c0fb1b',
     pin: '1234',
     isAdmin: true
   },
@@ -275,7 +275,7 @@ const DEFAULT_ADMINS = [
     email: 'sreymech.ly@robotics.edu',
     phone: '+855 12 444 999',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$579b35953f57583dd6ae24d3$4d29e677b45b0ca6f5941734f7f93ab57ff76014079d7b09c7a81c78dfa0ecca',
     pin: '1234',
     isAdmin: true
   },
@@ -287,7 +287,19 @@ const DEFAULT_ADMINS = [
     email: 'hoeunraksa@robotics.edu',
     phone: '',
     bio: 'Robotics & STEM Department Administrator',
-    password: 'admin123',
+    password: 'sha256$0ba52dc14302f4935c872866$91a6099ee18b15431287a83739f6fa4f215bc56ef36e6b577e2f920507a6c9fc',
+    pin: '1234',
+    isAdmin: true
+  },
+  {
+    username: 'teavmuolsakda',
+    name: 'TEAV MUOLSAKDA',
+    role: 'Administrator & Robotics Lead',
+    photo: 'assets/favicon.svg',
+    email: 'teavmuolsakda@robotics.edu',
+    phone: '',
+    bio: 'Robotics & STEM Department Administrator',
+    password: 'sha256$2b62f62025cea3ba4b90a31b$7be5449c713db17a32564ff260a7720c64256f4d4857bd1e61de2f4a54e8d830',
     pin: '1234',
     isAdmin: true
   }
@@ -644,7 +656,7 @@ class StorageManager {
       email: (matchedAdmin && matchedAdmin.email) || session.email || adminConfig.email || 'raksa.lun@robotics.edu',
       phone: (matchedAdmin && matchedAdmin.phone) || session.phone || adminConfig.phone || '+855 12 888 999',
       bio: (matchedAdmin && matchedAdmin.bio) || session.bio || adminConfig.bio || 'Robotics & AI Department Head',
-      password: (matchedAdmin && matchedAdmin.password) || session.password || adminConfig.password || 'admin123',
+      password: (matchedAdmin && matchedAdmin.password) || '',
       pin: (matchedAdmin && matchedAdmin.pin) || session.pin || adminConfig.pin || '1234',
       isAdmin: session.isAdmin !== undefined ? session.isAdmin : true
     };
@@ -764,7 +776,8 @@ class StorageManager {
       studentIdPrefix: 'STU-',
       idleLogoutMinutes: 30,
       sessionTimeoutHours: 12,
-      readOnlyPasscode: 'AAA2026',
+      readOnlyPasscode: 'sha256$8781c9de5b20d64a813b1d84$ab87bfdfe6dfac5f967808c6efd96bd88c130cd52837c23096e2a6c0996278bb',
+      securityEpoch: 'SEC-20261226-ROTATE1',
       telegramNotifyCheckin: true,
       telegramNotifyLate: true,
       telegramNotifyAutoReport: true
@@ -899,7 +912,7 @@ class StorageManager {
       ...remoteAdmin,
       username: cleanU,
       name: String(remoteAdmin.name || cleanU).toUpperCase(),
-      password: remoteAdmin.password || 'admin123',
+      password: remoteAdmin.password || '',
       pin: remoteAdmin.pin || '1234',
       isAdmin: true
     };
@@ -1168,7 +1181,7 @@ class StorageManager {
         const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
         const hasCloudPhoto = a.photo && !String(a.photo).includes('favicon') && !String(a.photo).includes('robot');
         const resolvedPhoto = hasCloudPhoto ? a.photo : (customPhoto || a.photo);
-        return { ...a, photo: resolvedPhoto, password: a.password || 'admin123', pin: a.pin || '1234' };
+        return { ...a, photo: resolvedPhoto, password: a.password || '', pin: a.pin || '1234' };
       }
     }
 
@@ -1217,7 +1230,7 @@ class StorageManager {
       const customPhoto = u ? localStorage.getItem('custom_admin_avatar_' + u) : null;
       const hasCloudPhoto = found.photo && !String(found.photo).includes('favicon') && !String(found.photo).includes('robot');
       const resolvedPhoto = hasCloudPhoto ? found.photo : (customPhoto || found.photo);
-      return { ...found, photo: resolvedPhoto, password: found.password || 'admin123', pin: found.pin || '1234' };
+      return { ...found, photo: resolvedPhoto, password: found.password || '', pin: found.pin || '1234' };
     }
 
     return null;
@@ -1236,7 +1249,7 @@ class StorageManager {
       email: adminData.email || '',
       phone: adminData.phone || '',
       bio: adminData.bio || '',
-      password: adminData.password || 'admin123',
+      password: adminData.password || '',
       pin: adminData.pin || '1234',
       isAdmin: isHead ? true : (adminData.isAdmin !== false),
       isHeadAdmin: isHead,

@@ -527,7 +527,7 @@ app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
       (cloudAdmin && cloudAdmin.password) ||
       process.env.ADMIN_MASTER_PASSWORD ||
       (db.profile && db.profile.password) ||
-      'admin123'
+      ''
     ).trim();
 
     if (!verifyPasswordOnServer(cleanPass, expectedPass)) {
