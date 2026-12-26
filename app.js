@@ -10719,9 +10719,20 @@ class AttendanceApp {
       const rubricMaxTotal = rubric.reduce((sum, sec) => sum + (sec.criteria || []).reduce((s2, c) => s2 + (Number(c.max) || 0), 0), 0) || (exam.maxScore || 100);
       const examSearchVal = (this._examStudentSearches && this._examStudentSearches[exam.id]) || '';
       const examSearchLow = examSearchVal.trim().toLowerCase();
-      const visibleStudents = examSearchLow
+      const examStatusFilter = (this._examStatusFilters && this._examStatusFilters[exam.id]) || 'all';
+
+      const evaluatedCount = eligibleStudents.filter(s => this.normalizeStudentExamGrade(exam, s, grades[s.id]).isEvaluated).length;
+      const pendingCount = Math.max(0, eligibleStudents.length - evaluatedCount);
+
+      let visibleStudents = examSearchLow
         ? eligibleStudents.filter(s => `${s.name || ''} ${s.id || ''} ${s.branch || ''} ${s.class || ''}`.toLowerCase().includes(examSearchLow))
         : eligibleStudents;
+
+      if (examStatusFilter === 'pending') {
+        visibleStudents = visibleStudents.filter(s => !this.normalizeStudentExamGrade(exam, s, grades[s.id]).isEvaluated);
+      } else if (examStatusFilter === 'evaluated') {
+        visibleStudents = visibleStudents.filter(s => this.normalizeStudentExamGrade(exam, s, grades[s.id]).isEvaluated);
+      }
 
       return `
             <div class="ec-exam-card" style="background:#ffffff; border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
@@ -10731,6 +10742,7 @@ class AttendanceApp {
                     <span class="dash-trend-badge ec-pill-term" style="background:#fef2f2; color:#b82522; border:1px solid #fecaca; font-size:0.74rem; padding:0.2rem 0.55rem; font-weight:700;">${this.escapeHtml(examTermLabel)}</span>
                     <span class="dash-trend-badge ec-pill-type" style="background:#fef2f2; color:#0369a1; font-size:0.75rem; padding:0.2rem 0.55rem;">${this.escapeHtml(exam.type)}</span>
                     ${branchBadgeHtml}
+                    <span class="ec-progress-pill ${pendingCount === 0 && eligibleStudents.length > 0 ? 'done' : 'pending'}">Evaluated: ${evaluatedCount}/${eligibleStudents.length} • ${pendingCount} Pending</span>
                     <span class="ec-exam-meta-text" style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">Date: ${this.escapeHtml(exam.date)} • Class: ${this.escapeHtml(targetClass === 'all' ? 'All Classes' : targetClass)} • Max: ${rubricMaxTotal} pts</span>
                   </div>
                   <h3 class="ec-exam-title" style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0.35rem 0 0 0;">${this.escapeHtml(exam.name)}</h3>
@@ -10739,7 +10751,7 @@ class AttendanceApp {
                   <button class="btn btn-secondary" style="font-size:0.76rem; padding:0.4rem 0.68rem;" onclick="app.openExamRubricModal('${exam.id}')" title="Customize Evaluation Sections &amp; Points">
                     Edit Rubric
                   </button>
-                  <button class="btn btn-secondary" style="font-size:0.76rem; padding:0.4rem 0.68rem; background:#0e2439; color:#ffffff; border-color:#0e2439;" onclick="app.printAllExamReportCards('${exam.id}')" title="Print All Student A4 Report Cards">
+                  <button class="btn btn-secondary" style="font-size:0.76rem; padding:0.4rem 0.68rem; background:#0e2439; color:#ffffff; border-color:#0e2439;" onclick="app.printAllExamReportCards('${exam.id}')" title="Print All Evaluated Student A4 Report Cards">
                     Print All A4 Cards
                   </button>
                   <button class="btn btn-secondary ec-btn-delete" style="font-size:0.76rem; padding:0.4rem 0.65rem; color:#ef4444; border-color:#fca5a5;" onclick="app.handleDeleteExam('${exam.id}')" title="Delete Exam">
@@ -10751,13 +10763,15 @@ class AttendanceApp {
                 </div>
               </div>
 
-              <!-- Quick Student Search inside Exam -->
+              <!-- Quick Student Search & Pending/Evaluated Filter inside Exam -->
               <div class="ec-student-search-bar">
                 <input type="text" class="ec-stu-search-inp" value="${this.escapeHtml(examSearchVal)}"
                   placeholder="Search student name or ID in this exam..."
                   oninput="app.filterExamStudentRows('${exam.id}', this.value)" />
-                <div style="font-size:0.76rem; font-weight:700; color:#475569;">
-                  ${visibleStudents.length} / ${eligibleStudents.length} Students • Grading: A(90–100) B(80–89) C(70–79) D(60–69) E(50–59) F(&lt;50)
+                <div class="qt-day-pills" role="group" aria-label="Filter by evaluation status">
+                  <button type="button" class="qt-day-pill${examStatusFilter === 'all' ? ' active' : ''}" onclick="app.setExamStatusFilter('${exam.id}', 'all')">All (${eligibleStudents.length})</button>
+                  <button type="button" class="qt-day-pill${examStatusFilter === 'pending' ? ' active' : ''}" onclick="app.setExamStatusFilter('${exam.id}', 'pending')">Pending (${pendingCount})</button>
+                  <button type="button" class="qt-day-pill${examStatusFilter === 'evaluated' ? ' active' : ''}" onclick="app.setExamStatusFilter('${exam.id}', 'evaluated')">Evaluated (${evaluatedCount})</button>
                 </div>
               </div>
 
@@ -10778,20 +10792,24 @@ class AttendanceApp {
                   </thead>
                   <tbody>
                     ${visibleStudents.length === 0 ? `
-                      <tr><td colspan="8" style="text-align:center; padding:1.25rem; color:var(--text-secondary); font-size:0.825rem;">No enrolled students match this exam's filters (${this.escapeHtml(targetClass)} • ${this.escapeHtml(examBranch === 'all' ? 'All Branches' : examBranch)}).</td></tr>
+                      <tr><td colspan="8" style="text-align:center; padding:1.25rem; color:var(--text-secondary); font-size:0.825rem;">No students match the current filter.</td></tr>
                     ` : visibleStudents.map(s => {
         const norm = this.normalizeStudentExamGrade(exam, s, grades[s.id]);
-        const scoreVal = norm.totalScore;
-        const letterGrade = norm.grade;
-        const gradeColor = letterGrade === 'A' ? 'background:#dcfce7; color:#15803d;'
-          : letterGrade === 'B' ? 'background:#dbeafe; color:#1d4ed8;'
-            : letterGrade === 'C' ? 'background:#fef3c7; color:#b45309;'
-              : letterGrade === 'D' || letterGrade === 'E' ? 'background:#ffedd5; color:#c2410c;'
-                : 'background:#fee2e2; color:#b91c1c;';
+        const isEval = !!norm.isEvaluated;
+        const scoreVal = isEval ? norm.totalScore : '';
+        const letterGrade = isEval ? norm.grade : 'Pending';
+        const gradeColor = !isEval ? 'background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1;'
+          : letterGrade === 'A' ? 'background:#dcfce7; color:#15803d;'
+            : letterGrade === 'B' ? 'background:#dbeafe; color:#1d4ed8;'
+              : letterGrade === 'C' ? 'background:#fef3c7; color:#b45309;'
+                : letterGrade === 'D' || letterGrade === 'E' ? 'background:#ffedd5; color:#c2410c;'
+                  : 'background:#fee2e2; color:#b91c1c;';
 
-        const secChipsHtml = norm.sectionTotals.map(st =>
-          `<span class="ec-sec-chip" title="${this.escapeHtml(st.title)}: ${st.earned}/${st.max}">${this.escapeHtml(st.shortTitle)}: <b>${st.earned}</b>/${st.max}</span>`
-        ).join('');
+        const secChipsHtml = isEval
+          ? norm.sectionTotals.map(st =>
+              `<span class="ec-sec-chip" title="${this.escapeHtml(st.title)}: ${st.earned}/${st.max}">${this.escapeHtml(st.shortTitle)}: <b>${st.earned}</b>/${st.max}</span>`
+            ).join('')
+          : `<span class="ec-pending-chip">Waiting for exam evaluation</span>`;
 
         return `
                         <tr>
@@ -10803,17 +10821,17 @@ class AttendanceApp {
                             <div class="ec-sec-chips">${secChipsHtml}</div>
                           </td>
                           <td class="ec-td-score" style="width:92px;">
-                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input ec-score-input" value="${scoreVal}" min="0" max="${rubricMaxTotal}" style="padding:0.25rem 0.45rem; font-size:0.825rem; font-weight:800; text-align:center;" />
+                            <input type="number" id="grade_score_${exam.id}_${s.id}" class="form-input ec-score-input" value="${scoreVal}" placeholder="—" min="0" max="${rubricMaxTotal}" style="padding:0.25rem 0.45rem; font-size:0.825rem; font-weight:800; text-align:center;" />
                           </td>
                           <td class="ec-td-grade">
-                            <span class="badge-status ec-grade-pill" style="${gradeColor} font-size:0.78rem; padding:0.2rem 0.6rem; font-weight:800;">
+                            <span class="badge-status ec-grade-pill" style="${gradeColor} font-size:0.76rem; padding:0.2rem 0.6rem; font-weight:800;">
                               ${letterGrade}
                             </span>
                           </td>
                           <td>
                             <div class="ec-row-actions">
-                              <button type="button" class="ec-eval-btn" onclick="app.openExamEvaluateModal('${exam.id}', '${s.id}')">Evaluate</button>
-                              <button type="button" class="ec-rc-btn" onclick="app.openExamReportCardModal('${exam.id}', '${s.id}')">Report Card</button>
+                              <button type="button" class="ec-eval-btn" onclick="app.openExamEvaluateModal('${exam.id}', '${s.id}')">${isEval ? 'Edit Eval' : 'Evaluate'}</button>
+                              <button type="button" class="ec-rc-btn${!isEval ? ' is-pending' : ''}" onclick="app.openExamReportCardModal('${exam.id}', '${s.id}')" title="${isEval ? 'View &amp; Download A4 Report Card' : 'Evaluate student first after they complete the exam'}">Report Card</button>
                             </div>
                           </td>
                         </tr>
@@ -10945,21 +10963,26 @@ class AttendanceApp {
 
     students.forEach(s => {
       const scoreInput = document.getElementById(`grade_score_${examId}_${s.id}`);
-      if (scoreInput) {
+      if (scoreInput && String(scoreInput.value || '').trim() !== '') {
         const prev = existingGrades[s.id] || {};
         const score = Math.max(0, Math.min(Number(exam && exam.maxScore) || 100, parseInt(scoreInput.value, 10) || 0));
         const letterGrade = this.getOfficialLetterGrade(score);
         gradesMap[s.id] = {
           ...prev,
+          evaluated: true,
           score,
           grade: letterGrade
         };
       }
     });
 
+    if (Object.keys(gradesMap).length === 0) {
+      this.showToast('No Marks Entered Yet', 'All students are still pending. Click "Evaluate" once a student finishes their exam.', 'info');
+      return;
+    }
+
     window.storageManager.saveGrades(examId, gradesMap);
-    try { this.playSound('success'); } catch (err) { }
-    this.showToast('Exam Grades Saved!', 'Student marks updated successfully.', 'success');
+    this.showToast('Exam Grades Saved!', `Saved marks for ${Object.keys(gradesMap).length} evaluated student(s).`, 'success');
     this.renderExamControlTab();
   }
 
@@ -11262,6 +11285,10 @@ class AttendanceApp {
     const rubric = this.getExamRubric(exam, student, resolvedTemplateId);
     const savedCriteria = (saved && saved.criteriaScores && typeof saved.criteriaScores === 'object') ? saved.criteriaScores : null;
 
+    // A student is ONLY considered evaluated once the teacher actually saves exam marks (not pre-filled on new exam!)
+    const hasSavedCriteriaVal = !!(savedCriteria && Object.values(savedCriteria).some(v => v !== '' && v !== null && v !== undefined));
+    const isEvaluated = !!(saved && (saved.evaluated === true || hasSavedCriteriaVal || (saved.score !== undefined && saved.score !== null && saved.score !== '')));
+
     const criteriaScores = {};
     const sectionTotals = [];
     let totalScore = 0;
@@ -11269,27 +11296,28 @@ class AttendanceApp {
 
     rubric.forEach(sec => {
       let secEarned = 0;
+      let secHasAny = false;
       let secMax = 0;
       (sec.criteria || []).forEach(c => {
         const cMax = Math.max(0, Number(c.max) || 0);
         secMax += cMax;
-        let val;
-        const savedVal = savedCriteria
-          ? (savedCriteria[c.id] !== undefined ? savedCriteria[c.id] : (c.legacyId ? savedCriteria[c.legacyId] : undefined))
-          : undefined;
-        if (savedVal !== undefined && savedVal !== null && savedVal !== '') {
-          val = Math.min(cMax, Math.max(0, Number(savedVal) || 0));
-        } else if (saved && saved.score !== undefined && !savedCriteria) {
-          // Proportionally distribute legacy single-number score across criteria
-          const legacyPct = Math.min(1, Math.max(0, (Number(saved.score) || 0) / (Number(exam && exam.maxScore) || 100)));
-          val = Math.round(cMax * legacyPct);
-        } else if (sec.isAttendance) {
-          val = this.computeAutoAttendanceScore(student, cMax);
-        } else {
-          val = cMax;
+        let val = '';
+        if (isEvaluated) {
+          const savedVal = savedCriteria
+            ? (savedCriteria[c.id] !== undefined ? savedCriteria[c.id] : (c.legacyId ? savedCriteria[c.legacyId] : undefined))
+            : undefined;
+          if (savedVal !== undefined && savedVal !== null && savedVal !== '') {
+            val = Math.min(cMax, Math.max(0, Number(savedVal) || 0));
+            secEarned += val;
+            secHasAny = true;
+          } else if (saved && saved.score !== undefined && !savedCriteria) {
+            const legacyPct = Math.min(1, Math.max(0, (Number(saved.score) || 0) / (Number(exam && exam.maxScore) || 100)));
+            val = Math.round(cMax * legacyPct);
+            secEarned += val;
+            secHasAny = true;
+          }
         }
         criteriaScores[c.id] = val;
-        secEarned += val;
       });
       totalScore += secEarned;
       maxTotal += secMax;
@@ -11297,21 +11325,20 @@ class AttendanceApp {
         id: sec.id,
         title: sec.title,
         shortTitle: sec.shortTitle || String(sec.title || '').split(/\s+/)[0] || 'Sec',
-        earned: secEarned,
+        earned: secHasAny ? secEarned : null,
         max: secMax
       });
     });
 
-    // If user directly edited the quick Total input in the table without opening Evaluate, honor explicit saved.score when no criteriaScores exist
-    if (saved && !savedCriteria && saved.score !== undefined) {
+    if (isEvaluated && saved && !savedCriteria && saved.score !== undefined) {
       totalScore = Math.min(maxTotal || 100, Math.max(0, Number(saved.score) || 0));
     }
 
-    const grade = this.getOfficialLetterGrade(totalScore);
+    const grade = isEvaluated ? this.getOfficialLetterGrade(totalScore) : '';
     const softSkills = {
-      problemSolving: (saved && saved.softSkills && saved.softSkills.problemSolving) || 'excellent',
-      teamwork: (saved && saved.softSkills && saved.softSkills.teamwork) || 'good',
-      focus: (saved && saved.softSkills && saved.softSkills.focus) || 'excellent'
+      problemSolving: (saved && saved.softSkills && saved.softSkills.problemSolving) || (isEvaluated ? 'excellent' : ''),
+      teamwork: (saved && saved.softSkills && saved.softSkills.teamwork) || (isEvaluated ? 'good' : ''),
+      focus: (saved && saved.softSkills && saved.softSkills.focus) || (isEvaluated ? 'excellent' : '')
     };
     const activeAdmin = window.storageManager ? window.storageManager.getSession() : null;
     const defaultTeacherName = (activeAdmin && activeAdmin.name)
@@ -11319,10 +11346,11 @@ class AttendanceApp {
       : 'Lun Raksa';
 
     return {
+      isEvaluated,
       templateId: resolvedTemplateId,
       criteriaScores,
       sectionTotals,
-      totalScore,
+      totalScore: isEvaluated ? totalScore : null,
       maxTotal: maxTotal || 100,
       grade,
       softSkills,
@@ -11332,6 +11360,12 @@ class AttendanceApp {
         ? saved.courseTitle
         : this.getDefaultCourseTitleForStudent(exam, student, resolvedTemplateId)
     };
+  }
+
+  setExamStatusFilter(examId, statusVal) {
+    if (!this._examStatusFilters) this._examStatusFilters = {};
+    this._examStatusFilters[examId] = statusVal || 'all';
+    this.renderExamControlTab();
   }
 
   filterExamStudentRows(examId, val) {
@@ -11599,7 +11633,8 @@ class AttendanceApp {
         <div>
           ${rubric.map((sec) => {
             const secMax = (sec.criteria || []).reduce((a, c) => a + (Number(c.max) || 0), 0);
-            const secEarned = (sec.criteria || []).reduce((a, c) => a + (Number(d.criteriaScores[c.id]) || 0), 0);
+            const secHasAny = (sec.criteria || []).some(c => d.criteriaScores[c.id] !== '' && d.criteriaScores[c.id] !== null && d.criteriaScores[c.id] !== undefined);
+            const secEarned = (sec.criteria || []).reduce((a, c) => a + (d.criteriaScores[c.id] !== '' && d.criteriaScores[c.id] !== undefined ? (Number(d.criteriaScores[c.id]) || 0) : 0), 0);
             return `
               <div class="rc-eval-section-box rc-eval-card-grid">
                 <div class="rc-eval-card-main">
@@ -11607,7 +11642,10 @@ class AttendanceApp {
                     <span class="rc-eval-section-title">${this.escapeHtml(sec.title)}</span>
                     ${sec.isAttendance ? `<button type="button" class="tp-add-mini-btn" onclick="app.autoFillEvalAttendance('${sec.id}')">Auto Attendance</button>` : ''}
                   </div>
-                  ${(sec.criteria || []).map(c => `
+                  ${(sec.criteria || []).map(c => {
+                    const curVal = d.criteriaScores[c.id];
+                    const inpVal = (curVal !== '' && curVal !== null && curVal !== undefined) ? curVal : '';
+                    return `
                     <div class="rc-eval-crit-row">
                       <div class="rc-eval-crit-labels">
                         <div class="rc-eval-crit-km">-${this.escapeHtml(c.km || '')}</div>
@@ -11615,15 +11653,16 @@ class AttendanceApp {
                       </div>
                       <div class="rc-eval-score-box">
                         <input type="number" id="evalCrit_${c.id}" class="rc-eval-score-inp"
-                          min="0" max="${Number(c.max) || 10}" value="${Number(d.criteriaScores[c.id]) || 0}"
+                          min="0" max="${Number(c.max) || 10}" value="${inpVal}" placeholder="—"
                           oninput="app.onEvalCriterionInput('${c.id}', ${Number(c.max) || 10}, this.value)" />
                         <span class="rc-eval-max-lbl">/${Number(c.max) || 10}pts</span>
                       </div>
                     </div>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
                 <div class="rc-eval-card-subtotal" title="Section Subtotal">
-                  <span id="evalSecTotal_${sec.id}" class="rc-eval-sub-num">${secEarned}</span>
+                  <span id="evalSecTotal_${sec.id}" class="rc-eval-sub-num">${secHasAny ? secEarned : '—'}</span>
                   <span class="rc-eval-sub-max">/ ${secMax}</span>
                 </div>
               </div>
@@ -11687,8 +11726,13 @@ class AttendanceApp {
 
   onEvalCriterionInput(critId, maxPts, rawVal) {
     if (!this._evalDraft) return;
-    const clamped = Math.min(maxPts, Math.max(0, Number(rawVal) || 0));
-    this._evalDraft.criteriaScores[critId] = clamped;
+    const trimmed = String(rawVal || '').trim();
+    if (trimmed === '') {
+      this._evalDraft.criteriaScores[critId] = '';
+    } else {
+      const clamped = Math.min(maxPts, Math.max(0, Number(trimmed) || 0));
+      this._evalDraft.criteriaScores[critId] = clamped;
+    }
     const exams = window.storageManager.getExams() || [];
     const exam = exams.find(e => e.id === this._evalExamId);
     if (exam) this.updateEvalLiveTotals(exam);
@@ -11729,29 +11773,42 @@ class AttendanceApp {
     const rubric = this.getExamRubric(exam, stuObj, this._evalDraft.templateId);
     let grandEarned = 0;
     let grandMax = 0;
+    let anyFilled = false;
     rubric.forEach(sec => {
       let sEarned = 0;
       let sMax = 0;
+      let sHasAny = false;
       (sec.criteria || []).forEach(c => {
         sMax += (Number(c.max) || 0);
-        sEarned += (Number(this._evalDraft.criteriaScores[c.id]) || 0);
+        const v = this._evalDraft.criteriaScores[c.id];
+        if (v !== '' && v !== null && v !== undefined) {
+          sEarned += (Number(v) || 0);
+          sHasAny = true;
+          anyFilled = true;
+        }
       });
       grandEarned += sEarned;
       grandMax += sMax;
       const badge = document.getElementById(`evalSecTotal_${sec.id}`);
-      if (badge) badge.textContent = String(sEarned);
+      if (badge) badge.textContent = sHasAny ? String(sEarned) : '—';
     });
-    this._evalDraft.totalScore = grandEarned;
+    this._evalDraft.hasAnyScore = anyFilled;
+    this._evalDraft.totalScore = anyFilled ? grandEarned : null;
     this._evalDraft.maxTotal = grandMax || 100;
-    this._evalDraft.grade = this.getOfficialLetterGrade(grandEarned);
+    this._evalDraft.grade = anyFilled ? this.getOfficialLetterGrade(grandEarned) : '';
 
     const summaryBar = document.getElementById('evalLiveSummaryBar');
     if (summaryBar) {
-      summaryBar.innerHTML = `
-        <span style="font-size:0.8rem; font-weight:700; color:#475569;">Total:</span>
-        <span class="rc-live-score-big">${grandEarned} / ${grandMax || 100}</span>
-        <span class="rc-live-grade-badge">Grade ${this._evalDraft.grade}</span>
-      `;
+      summaryBar.innerHTML = anyFilled
+        ? `
+          <span style="font-size:0.8rem; font-weight:700; color:#475569;">Total:</span>
+          <span class="rc-live-score-big">${grandEarned} / ${grandMax || 100}</span>
+          <span class="rc-live-grade-badge">Grade ${this._evalDraft.grade}</span>
+        `
+        : `
+          <span style="font-size:0.8rem; font-weight:700; color:#64748b;">Status:</span>
+          <span class="rc-live-pending-badge">Pending — Enter scores after student completes exam</span>
+        `;
     }
   }
 
@@ -11763,12 +11820,27 @@ class AttendanceApp {
     if (!exam) return;
     this.updateEvalLiveTotals(exam);
 
+    if (!this._evalDraft.hasAnyScore) {
+      this.showToast('Scores Required', 'Please enter at least one exam score before saving this student’s evaluation.', 'warning');
+      return;
+    }
+
+    const cleanCriteria = {};
+    Object.entries(this._evalDraft.criteriaScores || {}).forEach(([k, v]) => {
+      cleanCriteria[k] = (v === '' || v === null || v === undefined) ? 0 : (Number(v) || 0);
+    });
+
     const payload = {
+      evaluated: true,
       templateId: this._evalDraft.templateId || 'level1',
-      score: this._evalDraft.totalScore,
-      grade: this._evalDraft.grade,
-      criteriaScores: { ...this._evalDraft.criteriaScores },
-      softSkills: { ...this._evalDraft.softSkills },
+      score: Number(this._evalDraft.totalScore) || 0,
+      grade: this._evalDraft.grade || this.getOfficialLetterGrade(Number(this._evalDraft.totalScore) || 0),
+      criteriaScores: cleanCriteria,
+      softSkills: {
+        problemSolving: (this._evalDraft.softSkills && this._evalDraft.softSkills.problemSolving) || 'excellent',
+        teamwork: (this._evalDraft.softSkills && this._evalDraft.softSkills.teamwork) || 'good',
+        focus: (this._evalDraft.softSkills && this._evalDraft.softSkills.focus) || 'excellent'
+      },
       comments: String(this._evalDraft.comments || '').trim(),
       remarks: String(this._evalDraft.comments || '').trim(),
       teacherName: String(this._evalDraft.teacherName || '').trim(),
@@ -11798,21 +11870,33 @@ class AttendanceApp {
     if (!exam) return;
     if (!alreadySaved && this._evalDraft) {
       this.updateEvalLiveTotals(exam);
-      window.storageManager.saveGrades(exam.id, {
-        [this._evalStudentId]: {
-          templateId: this._evalDraft.templateId || 'level1',
-          score: this._evalDraft.totalScore,
-          grade: this._evalDraft.grade,
-          criteriaScores: { ...this._evalDraft.criteriaScores },
-          softSkills: { ...this._evalDraft.softSkills },
-          comments: String(this._evalDraft.comments || '').trim(),
-          remarks: String(this._evalDraft.comments || '').trim(),
-          teacherName: String(this._evalDraft.teacherName || '').trim(),
-          courseTitle: String(this._evalDraft.courseTitle || '').trim(),
-          updatedAt: Date.now()
-        }
-      });
-      this.renderExamControlTab();
+      // Only auto-save on Prev/Next if the teacher actually entered scores (never mark untouched pending students as evaluated!)
+      if (this._evalDraft.hasAnyScore) {
+        const cleanCriteria = {};
+        Object.entries(this._evalDraft.criteriaScores || {}).forEach(([k, v]) => {
+          cleanCriteria[k] = (v === '' || v === null || v === undefined) ? 0 : (Number(v) || 0);
+        });
+        window.storageManager.saveGrades(exam.id, {
+          [this._evalStudentId]: {
+            evaluated: true,
+            templateId: this._evalDraft.templateId || 'level1',
+            score: Number(this._evalDraft.totalScore) || 0,
+            grade: this._evalDraft.grade || this.getOfficialLetterGrade(Number(this._evalDraft.totalScore) || 0),
+            criteriaScores: cleanCriteria,
+            softSkills: {
+              problemSolving: (this._evalDraft.softSkills && this._evalDraft.softSkills.problemSolving) || 'excellent',
+              teamwork: (this._evalDraft.softSkills && this._evalDraft.softSkills.teamwork) || 'good',
+              focus: (this._evalDraft.softSkills && this._evalDraft.softSkills.focus) || 'excellent'
+            },
+            comments: String(this._evalDraft.comments || '').trim(),
+            remarks: String(this._evalDraft.comments || '').trim(),
+            teacherName: String(this._evalDraft.teacherName || '').trim(),
+            courseTitle: String(this._evalDraft.courseTitle || '').trim(),
+            updatedAt: Date.now()
+          }
+        });
+        this.renderExamControlTab();
+      }
     }
     const list = this.getExamEligibleStudents(exam);
     if (list.length === 0) return;
@@ -12056,6 +12140,12 @@ class AttendanceApp {
     const student = students.find(s => s.id === studentId);
     if (!exam || !student) return;
 
+    const norm = this.normalizeStudentExamGrade(exam, student, (exam.grades || {})[studentId]);
+    if (!norm.isEvaluated) {
+      this.showToast('Not Evaluated Yet', `${student.name} has not been evaluated yet. Click "Evaluate" once they complete their exam.`, 'warning');
+      return;
+    }
+
     this._activeReportCardExamId = examId;
     this._activeReportCardStudentId = studentId;
 
@@ -12132,12 +12222,13 @@ class AttendanceApp {
     const exam = exams.find(e => e.id === examId);
     if (!exam) return;
     const eligible = this.getExamEligibleStudents(exam);
-    if (eligible.length === 0) {
-      this.showToast('No Students', 'No enrolled students match this exam.', 'warning');
+    const evaluatedStudents = eligible.filter(st => this.normalizeStudentExamGrade(exam, st, (exam.grades || {})[st.id]).isEvaluated);
+    if (evaluatedStudents.length === 0) {
+      this.showToast('No Evaluated Students Yet', 'Evaluate students after they complete their exam before printing A4 Report Cards.', 'warning');
       return;
     }
-    const allPagesHtml = eligible.map(st => this.buildA4ReportCardHtml(exam, st)).join('\n');
-    this.openA4ReportCardPrintWindow(allPagesHtml, `${exam.name} — A4 Report Cards (${eligible.length})`);
+    const allPagesHtml = evaluatedStudents.map(st => this.buildA4ReportCardHtml(exam, st)).join('\n');
+    this.openA4ReportCardPrintWindow(allPagesHtml, `${exam.name} — A4 Report Cards (${evaluatedStudents.length})`);
   }
 
   async downloadActiveReportCardPDF() {
