@@ -907,23 +907,62 @@ class AttendanceApp {
       });
     });
 
-    // Student ID Keypad Input (Enter Key Submit)
+    // Student Name / ID Fast Search + Autocomplete + Enter Key Submit
     const checkinIdInput = document.getElementById('checkinIdInput');
     const checkinSubmitBtn = document.getElementById('checkinSubmitBtn');
 
     const handleCheckin = () => {
       const inputVal = checkinIdInput ? checkinIdInput.value.trim() : '';
       const status = document.getElementById('checkinStatusSelect')?.value || 'present';
-      if (inputVal) {
-        this.processIdCheckin(inputVal, status);
-        if (checkinIdInput) checkinIdInput.value = '';
+      if (!inputVal) return;
+
+      // If an autocomplete match is highlighted (or single live match), check in that exact student ID
+      const matches = Array.isArray(this._checkinSuggestMatches) ? this._checkinSuggestMatches : [];
+      const activeIdx = typeof this._checkinSuggestIdx === 'number' ? this._checkinSuggestIdx : 0;
+      const targetVal = (matches.length > 0 && matches[activeIdx]) ? matches[activeIdx].id : inputVal;
+
+      this.processIdCheckin(targetVal, status);
+      if (checkinIdInput) {
+        checkinIdInput.value = '';
+        checkinIdInput.focus();
       }
+      this.closeCheckinSuggestions();
+      const clearBtn = document.getElementById('checkinIdClearBtn');
+      if (clearBtn) clearBtn.style.display = 'none';
     };
 
     if (checkinSubmitBtn) checkinSubmitBtn.addEventListener('click', handleCheckin);
     if (checkinIdInput) {
-      checkinIdInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') handleCheckin();
+      checkinIdInput.addEventListener('input', () => {
+        this.renderCheckinLiveSuggestions(checkinIdInput.value);
+      });
+      checkinIdInput.addEventListener('focus', () => {
+        if (checkinIdInput.value.trim()) {
+          this.renderCheckinLiveSuggestions(checkinIdInput.value);
+        }
+      });
+      checkinIdInput.addEventListener('keydown', (e) => {
+        const list = Array.isArray(this._checkinSuggestMatches) ? this._checkinSuggestMatches : [];
+        if (e.key === 'ArrowDown' && list.length > 0) {
+          e.preventDefault();
+          this._checkinSuggestIdx = ((this._checkinSuggestIdx || 0) + 1) % list.length;
+          this.highlightCheckinSuggestionItem();
+        } else if (e.key === 'ArrowUp' && list.length > 0) {
+          e.preventDefault();
+          this._checkinSuggestIdx = ((this._checkinSuggestIdx || 0) - 1 + list.length) % list.length;
+          this.highlightCheckinSuggestionItem();
+        } else if (e.key === 'Escape') {
+          this.closeCheckinSuggestions();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCheckin();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const wrap = checkinIdInput.closest('.ci-autocomplete-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+          this.closeCheckinSuggestions();
+        }
       });
     }
 
@@ -1248,33 +1287,376 @@ class AttendanceApp {
     }
   }
 
-  // Render Quick One-Tap Student Tiles Grid
+  // =========================================================================
+  // FAST CHECK-IN SEARCH, AUTOCOMPLETE & SMART ONE-TAP CARDS FILTERING
+  // =========================================================================
+
+  getTodayCheckedInMap() {
+    const map = new Map();
+    if (!window.storageManager || typeof window.storageManager.getLogs !== 'function') return map;
+    const todayIso = new Date().toISOString().split('T')[0];
+    const logs = window.storageManager.getLogs() || [];
+    logs.forEach(l => {
+      if (!l || !l.studentId) return;
+      const logDate = l.date || (l.timestamp ? String(l.timestamp).split('T')[0] : '');
+      if (logDate === todayIso && String(l.status || '').toLowerCase() !== 'absent') {
+        const key = String(l.studentId).trim().toUpperCase();
+        if (!map.has(key)) map.set(key, l);
+      }
+    });
+    return map;
+  }
+
+  getCheckinStudentTimeLabel(student) {
+    const raw = String((student && student.session) || 'Session 1').trim();
+    if (raw.toUpperCase() === '__UNASSIGNED__') return 'Unassigned';
+    if (window.storageManager && typeof window.storageManager.resolveSessionDisplayTitle === 'function') {
+      return window.storageManager.resolveSessionDisplayTitle(raw, (student && student.department) || 'Saturday');
+    }
+    return raw;
+  }
+
+  clearCheckinSearchInput() {
+    const inp = document.getElementById('checkinIdInput');
+    const clearBtn = document.getElementById('checkinIdClearBtn');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    if (clearBtn) clearBtn.style.display = 'none';
+    this.closeCheckinSuggestions();
+  }
+
+  closeCheckinSuggestions() {
+    const box = document.getElementById('checkinLiveSuggestions');
+    if (box) {
+      box.classList.remove('open');
+      box.innerHTML = '';
+    }
+    this._checkinSuggestMatches = [];
+    this._checkinSuggestIdx = 0;
+  }
+
+  highlightCheckinSuggestionItem() {
+    const box = document.getElementById('checkinLiveSuggestions');
+    if (!box) return;
+    const items = box.querySelectorAll('.ci-suggest-item');
+    items.forEach((el, idx) => {
+      const isAct = idx === (this._checkinSuggestIdx || 0);
+      el.classList.toggle('active', isAct);
+      if (isAct) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  renderCheckinLiveSuggestions(rawVal) {
+    const box = document.getElementById('checkinLiveSuggestions');
+    const clearBtn = document.getElementById('checkinIdClearBtn');
+    const q = String(rawVal || '').trim();
+    if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+    if (!box || !window.storageManager) return;
+
+    if (!q) {
+      this.closeCheckinSuggestions();
+      return;
+    }
+
+    const qLow = q.toLowerCase();
+    const qCleanNum = qLow.replace(/^stu-?/i, '').replace(/^0+/, '');
+    const tokens = qLow.split(/\s+/).filter(Boolean);
+    const students = window.storageManager.getStudents() || [];
+    const checkedToday = this.getTodayCheckedInMap();
+
+    const scored = [];
+    students.forEach(s => {
+      if (!s) return;
+      const sid = String(s.id || '').toLowerCase();
+      const sNum = sid.replace(/^stu-?/i, '').replace(/^0+/, '');
+      const nameLow = String(s.name || '').toLowerCase();
+      const branchLow = String(s.branch || 'Funmall').toLowerCase();
+      const classLow = String(s.class || '').toLowerCase();
+      const dayLow = String(s.department || 'Saturday').toLowerCase();
+      const timeLbl = this.getCheckinStudentTimeLabel(s);
+      const hay = `${sid} ${nameLow} ${branchLow} ${classLow} ${dayLow} ${timeLbl.toLowerCase()}`;
+
+      let score = -1;
+      if (sid === qLow || (qCleanNum && sNum === qCleanNum)) score = 100;
+      else if (nameLow === qLow) score = 95;
+      else if (nameLow.startsWith(qLow)) score = 85;
+      else if (nameLow.split(/\s+/).some(w => w.startsWith(qLow))) score = 75;
+      else if (sid.includes(qLow) || nameLow.includes(qLow)) score = 60;
+      else if (tokens.every(t => hay.includes(t))) score = 40;
+
+      if (score > 0) {
+        scored.push({ student: s, score, timeLbl });
+      }
+    });
+
+    scored.sort((a, b) => b.score - a.score || String(a.student.name || '').localeCompare(String(b.student.name || '')));
+    const top = scored.slice(0, 8);
+    this._checkinSuggestMatches = top.map(x => x.student);
+    this._checkinSuggestIdx = 0;
+
+    if (top.length === 0) {
+      box.innerHTML = `<div class="ci-suggest-empty">No student found matching "<strong>${this.escapeHtml(q)}</strong>"</div>`;
+      box.classList.add('open');
+      return;
+    }
+
+    const defaultAvatar = 'assets/default_robot_avatar.svg';
+    box.innerHTML = top.map(({ student, timeLbl }, idx) => {
+      const sidUpper = String(student.id || '').trim().toUpperCase();
+      const existingLog = checkedToday.get(sidUpper);
+      const isIn = !!existingLog;
+      const checkedTimeStr = isIn && existingLog.timestamp
+        ? new Date(existingLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      const safeIdJs = String(student.id || '').replace(/['\\]/g, '\\$&');
+      const dayTag = String(student.department || 'Saturday').slice(0, 3);
+      return `
+        <div class="ci-suggest-item${idx === 0 ? ' active' : ''}${isIn ? ' is-checked-in' : ''}" role="option"
+          onmousedown="event.preventDefault(); app.pickCheckinSuggestion('${safeIdJs}')">
+          <img class="ci-sug-avatar" src="${this.escapeHtml(student.photo || defaultAvatar)}" alt="" onerror="this.onerror=null;this.src='${defaultAvatar}';" />
+          <div class="ci-sug-body">
+            <div class="ci-sug-name">${this.escapeHtml(student.name || 'Unknown')}</div>
+            <div class="ci-sug-meta">
+              <code>${this.escapeHtml(student.id || '')}</code>
+              <span>• ${this.escapeHtml(student.class || 'N/A')}</span>
+              <span>• ${this.escapeHtml(student.branch || 'Funmall')}</span>
+              <span>• ${this.escapeHtml(dayTag)} ${this.escapeHtml(timeLbl)}</span>
+            </div>
+          </div>
+          ${isIn
+            ? `<span class="ci-sug-badge done">✓ ${this.escapeHtml(checkedTimeStr || 'In')}</span>`
+            : `<span class="ci-sug-badge go">Check In ↵</span>`}
+        </div>
+      `;
+    }).join('');
+    box.classList.add('open');
+  }
+
+  pickCheckinSuggestion(studentId) {
+    if (!studentId) return;
+    const status = document.getElementById('checkinStatusSelect')?.value || 'present';
+    this.processIdCheckin(studentId, status);
+    const inp = document.getElementById('checkinIdInput');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    const clearBtn = document.getElementById('checkinIdClearBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+    this.closeCheckinSuggestions();
+  }
+
+  onQuickTilesSearchInput(val) {
+    this._qtSearchQuery = String(val || '');
+    const clearBtn = document.getElementById('quickTilesSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = this._qtSearchQuery.trim() ? 'inline-flex' : 'none';
+    this.renderQuickStudentTiles();
+  }
+
+  clearQuickTilesSearch() {
+    this._qtSearchQuery = '';
+    const inp = document.getElementById('quickTilesSearchInput');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    const clearBtn = document.getElementById('quickTilesSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+    this.renderQuickStudentTiles();
+  }
+
+  setQuickTilesDayFilter(dayVal) {
+    this._qtDayFilter = dayVal || 'all';
+    document.querySelectorAll('#quickTilesDayPills .qt-day-pill').forEach(btn => {
+      btn.classList.toggle('active', String(btn.dataset.day) === String(this._qtDayFilter));
+    });
+    this.renderQuickStudentTiles();
+  }
+
+  toggleQuickTilesHideChecked() {
+    this._qtHideChecked = !this._qtHideChecked;
+    const btn = document.getElementById('quickTilesHideCheckedBtn');
+    if (btn) btn.classList.toggle('active', !!this._qtHideChecked);
+    this.renderQuickStudentTiles();
+  }
+
+  setQuickTilesLetterFilter(letter) {
+    this._qtLetterFilter = letter || 'ALL';
+    this.renderQuickStudentTiles();
+  }
+
+  resetQuickTilesFilters() {
+    this._qtSearchQuery = '';
+    this._qtDayFilter = 'all';
+    this._qtHideChecked = false;
+    this._qtLetterFilter = 'ALL';
+    const searchInp = document.getElementById('quickTilesSearchInput');
+    if (searchInp) searchInp.value = '';
+    const clearBtn = document.getElementById('quickTilesSearchClearBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+    const branchSel = document.getElementById('quickTilesBranchFilter');
+    if (branchSel) branchSel.value = 'all';
+    const timeSel = document.getElementById('quickTilesTimeFilter');
+    if (timeSel) timeSel.value = 'all';
+    const levelSel = document.getElementById('quickTilesLevelFilter');
+    if (levelSel) levelSel.value = 'all';
+    const hideBtn = document.getElementById('quickTilesHideCheckedBtn');
+    if (hideBtn) hideBtn.classList.remove('active');
+    document.querySelectorAll('#quickTilesDayPills .qt-day-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.day === 'all');
+    });
+    this.renderQuickStudentTiles();
+  }
+
+  // Render Quick One-Tap Student Tiles Grid (with instant Search, Day, Study Time, Level, Branch, Hide Checked-In & A–Z jump)
   renderQuickStudentTiles() {
     const grid = document.getElementById('quickStudentTilesGrid');
     if (!grid || !window.storageManager) return;
 
-    let students = window.storageManager.getStudents();
-    const branchFilter = document.getElementById('quickTilesBranchFilter')?.value || 'all';
-    if (branchFilter && branchFilter !== 'all') {
-      students = students.filter(s => (s.branch || 'Funmall') === branchFilter);
+    const allStudents = window.storageManager.getStudents() || [];
+    const checkedToday = this.getTodayCheckedInMap();
+
+    // Populate Study Time & Level filter selects dynamically without losing user's selection
+    const timeSel = document.getElementById('quickTilesTimeFilter');
+    if (timeSel) {
+      const prevTime = timeSel.value || 'all';
+      const timeMap = new Map();
+      allStudents.forEach(s => {
+        if (!s || String(s.session || '').toUpperCase() === '__UNASSIGNED__') return;
+        const lbl = this.getCheckinStudentTimeLabel(s);
+        const sig = window.storageManager.normalizeStudyTimeSignature
+          ? window.storageManager.normalizeStudyTimeSignature(lbl)
+          : lbl.toLowerCase().replace(/\s+/g, '');
+        if (sig && !timeMap.has(sig)) timeMap.set(sig, lbl);
+      });
+      const sortedTimes = Array.from(timeMap.entries()).sort((a, b) => {
+        const pa = this.parseStudyTimeRangeMinutes ? this.parseStudyTimeRangeMinutes(a[1]) : null;
+        const pb = this.parseStudyTimeRangeMinutes ? this.parseStudyTimeRangeMinutes(b[1]) : null;
+        return (pa ? pa.startMin : 9999) - (pb ? pb.startMin : 9999);
+      });
+      timeSel.innerHTML = `<option value="all">All Study Times</option>` +
+        sortedTimes.map(([sig, lbl]) => `<option value="${this.escapeHtml(sig)}">${this.escapeHtml(lbl)}</option>`).join('');
+      if (prevTime !== 'all' && timeMap.has(prevTime)) timeSel.value = prevTime;
     }
 
+    const levelSel = document.getElementById('quickTilesLevelFilter');
+    if (levelSel) {
+      const prevLevel = levelSel.value || 'all';
+      const levels = Array.from(new Set(allStudents.map(s => String((s && s.class) || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      levelSel.innerHTML = `<option value="all">All Levels</option>` +
+        levels.map(lv => `<option value="${this.escapeHtml(lv)}">${this.escapeHtml(lv)}</option>`).join('');
+      if (prevLevel !== 'all' && levels.includes(prevLevel)) levelSel.value = prevLevel;
+    }
+
+    const branchFilter = document.getElementById('quickTilesBranchFilter')?.value || 'all';
+    const timeFilter = document.getElementById('quickTilesTimeFilter')?.value || 'all';
+    const levelFilter = document.getElementById('quickTilesLevelFilter')?.value || 'all';
+    const dayFilter = this._qtDayFilter || 'all';
+    const hideChecked = !!this._qtHideChecked;
+    const rawQuery = (this._qtSearchQuery !== undefined ? this._qtSearchQuery : (document.getElementById('quickTilesSearchInput')?.value || '')).trim();
+    const queryLow = rawQuery.toLowerCase();
+    const queryTokens = queryLow ? queryLow.split(/\s+/).filter(Boolean) : [];
+    const activeLetter = this._qtLetterFilter || 'ALL';
+
+    // Apply all filters except A-Z letter first (so A-Z bar highlights available letters accurately!)
+    let preLetter = allStudents.filter(s => {
+      if (!s) return false;
+      if (branchFilter !== 'all' && String(s.branch || 'Funmall') !== branchFilter) return false;
+      if (dayFilter !== 'all' && String(s.department || 'Saturday').toLowerCase() !== dayFilter.toLowerCase()) return false;
+      if (levelFilter !== 'all' && String(s.class || '').trim() !== levelFilter) return false;
+      if (timeFilter !== 'all') {
+        const lbl = this.getCheckinStudentTimeLabel(s);
+        const sig = window.storageManager.normalizeStudyTimeSignature
+          ? window.storageManager.normalizeStudyTimeSignature(lbl)
+          : lbl.toLowerCase().replace(/\s+/g, '');
+        if (sig !== timeFilter) return false;
+      }
+      if (hideChecked && checkedToday.has(String(s.id || '').trim().toUpperCase())) return false;
+      if (queryTokens.length > 0) {
+        const timeLbl = this.getCheckinStudentTimeLabel(s);
+        const hay = `${s.name || ''} ${s.id || ''} ${s.branch || ''} ${s.class || ''} ${s.department || ''} ${timeLbl}`.toLowerCase();
+        if (!queryTokens.every(tok => hay.includes(tok))) return false;
+      }
+      return true;
+    });
+
+    // Build A-Z jump strip based on preLetter matches
+    const availableLetters = new Set();
+    preLetter.forEach(s => {
+      const ch = String(s.name || '').trim().charAt(0).toUpperCase();
+      if (ch >= 'A' && ch <= 'Z') availableLetters.add(ch);
+    });
+    const alphaBar = document.getElementById('quickTilesAlphaBar');
+    if (alphaBar) {
+      const effectiveLetter = (activeLetter !== 'ALL' && !availableLetters.has(activeLetter)) ? 'ALL' : activeLetter;
+      if (effectiveLetter !== activeLetter) this._qtLetterFilter = 'ALL';
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      alphaBar.innerHTML = `<button type="button" class="qt-alpha-btn${effectiveLetter === 'ALL' ? ' active' : ''}" onclick="app.setQuickTilesLetterFilter('ALL')">All</button>` +
+        letters.map(ch => {
+          const hasAny = availableLetters.has(ch);
+          return `<button type="button" class="qt-alpha-btn${effectiveLetter === ch ? ' active' : ''}${!hasAny ? ' disabled' : ''}" ${!hasAny ? 'disabled' : ''} onclick="app.setQuickTilesLetterFilter('${ch}')">${ch}</button>`;
+        }).join('');
+    }
+
+    const finalLetter = this._qtLetterFilter || 'ALL';
+    let students = finalLetter === 'ALL'
+      ? preLetter
+      : preLetter.filter(s => String(s.name || '').trim().charAt(0).toUpperCase() === finalLetter);
+
+    // Sort alphabetically by name when searching/filtering by letter, or keep clean A–Z for easy scanning
+    students = [...students].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+
+    const countBadge = document.getElementById('quickTilesCountBadge');
+    const resetBtn = document.getElementById('quickTilesResetBtn');
+    const checkedInVisible = students.filter(s => checkedToday.has(String(s.id || '').trim().toUpperCase())).length;
+    if (countBadge) {
+      countBadge.textContent = `${students.length} / ${allStudents.length} • ${checkedInVisible} Checked In`;
+    }
+    const hasActiveFilter = branchFilter !== 'all' || timeFilter !== 'all' || levelFilter !== 'all' || dayFilter !== 'all' || hideChecked || !!rawQuery || finalLetter !== 'ALL';
+    if (resetBtn) resetBtn.style.display = hasActiveFilter ? 'inline-flex' : 'none';
+
     if (students.length === 0) {
-      grid.innerHTML = '<p style="color:var(--text-muted); font-size:0.8rem;">No students registered for this branch filter.</p>';
+      grid.innerHTML = `
+        <div class="qt-empty-state">
+          <div style="font-weight:700; color:#334155; margin-bottom:0.25rem;">No matching students found</div>
+          <div style="font-size:0.78rem; color:#64748b; margin-bottom:0.55rem;">Try clearing your search or switching Day / Study Time / Branch filters.</div>
+          ${hasActiveFilter ? `<button type="button" class="qt-reset-pill-btn" onclick="app.resetQuickTilesFilters()">Show All Students</button>` : ''}
+        </div>
+      `;
       return;
     }
+
+    const activeStatus = document.getElementById('checkinStatusSelect')?.value || 'present';
+    const defaultAvatar = 'assets/default_robot_avatar.svg';
 
     grid.innerHTML = students.map(student => {
       const cleanName = (student.name || 'Unknown').trim();
       const branchName = student.branch || 'Funmall';
       const className = student.class || 'N/A';
-      const defaultAvatar = 'assets/default_robot_avatar.svg';
+      const dayShort = String(student.department || 'Saturday').slice(0, 3);
+      const timeLbl = this.getCheckinStudentTimeLabel(student);
+      const sidUpper = String(student.id || '').trim().toUpperCase();
+      const existingLog = checkedToday.get(sidUpper);
+      const isIn = !!existingLog;
+      const checkedTimeStr = isIn && existingLog.timestamp
+        ? new Date(existingLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      const safeIdJs = String(student.id || '').replace(/['\\]/g, '\\$&');
+      const safeStatusJs = String(activeStatus).replace(/['\\]/g, '\\$&');
+
       return `
-        <div class="quick-student-card" onclick="app.processIdCheckin('${student.id}', 'present')" title="${cleanName} (${student.id}) - ${className} • ${branchName}">
-          <img class="quick-student-avatar" src="${student.photo || defaultAvatar}" alt="${cleanName}" loading="lazy" onerror="this.onerror=null;this.src='${defaultAvatar}';" />
+        <div class="quick-student-card${isIn ? ' is-checked-in' : ''}" onclick="app.processIdCheckin('${safeIdJs}', document.getElementById('checkinStatusSelect')?.value || '${safeStatusJs}')" title="${this.escapeHtml(cleanName)} (${this.escapeHtml(student.id)}) - ${this.escapeHtml(className)} • ${this.escapeHtml(branchName)} • ${this.escapeHtml(dayShort)} ${this.escapeHtml(timeLbl)}">
+          <img class="quick-student-avatar" src="${this.escapeHtml(student.photo || defaultAvatar)}" alt="${this.escapeHtml(cleanName)}" loading="lazy" onerror="this.onerror=null;this.src='${defaultAvatar}';" />
           <div class="quick-student-info">
-            <strong title="${cleanName}">${cleanName}</strong>
-            <span title="${student.id} • ${className} • ${branchName}"><code>${student.id}</code> • ${className} • ${branchName}</span>
+            <div class="qt-card-name-row">
+              <strong title="${this.escapeHtml(cleanName)}">${this.escapeHtml(cleanName)}</strong>
+              ${isIn ? `<span class="qt-checked-badge" title="Checked in today at ${this.escapeHtml(checkedTimeStr)}">✓ ${this.escapeHtml(checkedTimeStr || 'In')}</span>` : ''}
+            </div>
+            <span title="${this.escapeHtml(student.id)} • ${this.escapeHtml(className)} • ${this.escapeHtml(branchName)}"><code>${this.escapeHtml(student.id)}</code> • ${this.escapeHtml(className)} • ${this.escapeHtml(branchName)}</span>
+            <span class="qt-card-schedule-sub">${this.escapeHtml(dayShort)} • ${this.escapeHtml(timeLbl)}</span>
           </div>
         </div>
       `;
@@ -1354,6 +1736,7 @@ class AttendanceApp {
       }
       this.updateLiveMatchCard(matchedStudent, 1.0, `ID Check-in • ${branchToRecord}`, res.log || logEntry);
       this.renderRecentFeed();
+      this.renderQuickStudentTiles();
       this.renderStats();
       this.render11WeekMatrix();
       this.renderAttendanceTable();
@@ -5305,7 +5688,7 @@ class AttendanceApp {
 
     if (checkinIdInput) {
       checkinIdInput.disabled = !this.isAdmin;
-      checkinIdInput.placeholder = this.isAdmin ? 'Enter ID (e.g. STU-001 or 001)' : 'Check-in locked (Read-Only User)';
+      checkinIdInput.placeholder = this.isAdmin ? 'Type Student Name or ID (e.g. Sok Serey, Vannroth, or 001)' : 'Check-in locked (Read-Only User)';
     }
     if (checkinSubmitBtn) {
       checkinSubmitBtn.disabled = !this.isAdmin;

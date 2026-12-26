@@ -26,7 +26,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261226_single_time_list">
+  <link rel="stylesheet" href="styles.css?v=20261226_fast_checkin_finder">
 
   <!-- Critical Inline Boot Splash Styles (Zero-Flash Instant Render on Refresh) -->
   <style id="bootSplashCriticalStyles">
@@ -527,13 +527,21 @@
 
                 <div class="id-checkin-box">
                   <div style="font-size:0.875rem; color:var(--text-secondary); margin-bottom:0.5rem; font-weight:600;">
-                    TYPE OR SCAN STUDENT ID / ROLL NUMBER:
+                    SEARCH STUDENT NAME OR ID / ROLL NUMBER:
                   </div>
-                  <div style="display:flex; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
-                    <input type="text" id="checkinIdInput" class="form-input"
-                      style="flex:1; min-width:180px; font-size:1.15rem; padding:0.75rem 1rem; font-family:monospace; font-weight:700; letter-spacing:0.05em;"
-                      placeholder="Enter ID (e.g. STU-001 or 001)" autofocus />
-                    <select id="checkinBranchSelect" class="form-select" style="font-weight:600; width:180px;"
+                  <div class="ci-input-toolbar">
+                    <div class="ci-autocomplete-wrap">
+                      <span class="ci-search-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      </span>
+                      <input type="text" id="checkinIdInput" class="form-input ci-main-search-input"
+                        placeholder="Type Student Name or ID (e.g. Sok Serey, Vannroth, or 001)"
+                        autocomplete="off" autofocus />
+                      <button type="button" id="checkinIdClearBtn" class="ci-clear-btn" style="display:none;"
+                        onclick="app.clearCheckinSearchInput()" title="Clear search" aria-label="Clear search">✕</button>
+                      <div id="checkinLiveSuggestions" class="ci-suggest-dropdown" role="listbox" aria-label="Matching students"></div>
+                    </div>
+                    <select id="checkinBranchSelect" class="form-select" style="font-weight:600; width:175px;"
                       onchange="app.handleCheckinBranchChange(this)" title="Select Check-in Branch">
                       <option value="auto">Auto (Student Branch)</option>
                       <option value="Funmall">Funmall</option>
@@ -543,20 +551,20 @@
                       <option value="OCIC">OCIC</option>
                       <option value="__new__">+ Create New Branch...</option>
                     </select>
-                    <select id="checkinStatusSelect" class="form-select" style="font-weight:600; width:155px;">
+                    <select id="checkinStatusSelect" class="form-select" style="font-weight:600; width:150px;">
                       <option value="present">Mark Present</option>
                       <option value="late">Mark Late</option>
                       <option value="makeup">Makeup Class</option>
                       <option value="absent">Mark Absent</option>
                     </select>
                     <button id="checkinSubmitBtn" class="btn btn-primary"
-                      style="padding:0.75rem 1.5rem; font-size:1rem;">
+                      style="padding:0.75rem 1.45rem; font-size:1rem;">
                       Check In
                     </button>
                   </div>
                   <div
                     style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.775rem; color:var(--text-muted);">
-                    <span>Press <strong>ENTER</strong> key after typing ID to record attendance immediately.</span>
+                    <span>Type a student's <strong>Name</strong> or <strong>ID</strong>, then click a match or press <strong>ENTER</strong> to check in immediately.</span>
                     <span id="activeCheckinBranchBadge"
                       style="background:#f1f5f9; padding:0.25rem 0.65rem; border-radius:8px; font-weight:700; color:var(--text-primary); border:1px solid #e2e8f0;">
                       Check-in Branch: <strong id="activeBranchLabel" style="color:var(--accent-blue);">Auto (Student
@@ -566,24 +574,75 @@
                 </div>
 
                 <!-- One-Tap Student Tiles Grid -->
-                <div style="margin-top:1.5rem;">
-                  <div
-                    style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+                <div style="margin-top:1.35rem;">
+                  <div class="qt-header-row">
                     <div>
-                      <h4 style="font-size:0.9rem; font-weight:700; color:var(--text-primary);">One-Tap Quick Attendance
+                      <h4 style="font-size:0.92rem; font-weight:700; color:var(--text-primary);">One-Tap Quick Attendance
                         Cards</h4>
-                      <span style="font-size:0.75rem; color:var(--text-secondary);">Click any student to mark
-                        attendance</span>
+                      <span style="font-size:0.75rem; color:var(--text-secondary);">Search or filter by day, time, level, or A–Z — click any student to check in</span>
                     </div>
-                    <div style="display:flex; align-items:center; gap:0.4rem;">
-                      <label style="font-size:0.75rem; font-weight:600; color:var(--text-secondary);">Branch:</label>
-                      <select id="quickTilesBranchFilter" class="form-select"
-                        style="font-size:0.75rem; padding:0.25rem 0.5rem; font-weight:600;"
-                        onchange="app.renderQuickStudentTiles()">
-                        <option value="all">All Branches</option>
-                      </select>
+                    <div class="qt-meta-right">
+                      <span id="quickTilesCountBadge" class="qt-count-pill">0 students</span>
+                      <button type="button" id="quickTilesResetBtn" class="qt-reset-link" style="display:none;"
+                        onclick="app.resetQuickTilesFilters()">Reset Filters</button>
                     </div>
                   </div>
+
+                  <!-- Fast Filter & Search Controls -->
+                  <div class="qt-filter-panel">
+                    <div class="qt-search-row">
+                      <div class="qt-search-wrap">
+                        <span class="qt-search-ico" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </span>
+                        <input type="text" id="quickTilesSearchInput" class="qt-search-input"
+                          placeholder="Find student name, ID, level, or branch..."
+                          oninput="app.onQuickTilesSearchInput(this.value)" autocomplete="off" />
+                        <button type="button" id="quickTilesSearchClearBtn" class="qt-search-clear" style="display:none;"
+                          onclick="app.clearQuickTilesSearch()" title="Clear search">✕</button>
+                      </div>
+
+                      <div class="qt-day-pills" id="quickTilesDayPills" role="group" aria-label="Filter by day">
+                        <button type="button" class="qt-day-pill active" data-day="all" onclick="app.setQuickTilesDayFilter('all')">All Days</button>
+                        <button type="button" class="qt-day-pill" data-day="Saturday" onclick="app.setQuickTilesDayFilter('Saturday')">Saturday</button>
+                        <button type="button" class="qt-day-pill" data-day="Sunday" onclick="app.setQuickTilesDayFilter('Sunday')">Sunday</button>
+                      </div>
+
+                      <button type="button" id="quickTilesHideCheckedBtn" class="qt-toggle-pill"
+                        onclick="app.toggleQuickTilesHideChecked()" title="Hide students who already checked in today">
+                        <span class="qt-toggle-dot"></span>
+                        <span>Hide Checked-In</span>
+                      </button>
+                    </div>
+
+                    <div class="qt-selects-row">
+                      <div class="qt-select-group">
+                        <label for="quickTilesBranchFilter">Branch</label>
+                        <select id="quickTilesBranchFilter" class="form-select qt-filter-select"
+                          onchange="app.renderQuickStudentTiles()">
+                          <option value="all">All Branches</option>
+                        </select>
+                      </div>
+                      <div class="qt-select-group">
+                        <label for="quickTilesTimeFilter">Study Time</label>
+                        <select id="quickTilesTimeFilter" class="form-select qt-filter-select"
+                          onchange="app.renderQuickStudentTiles()">
+                          <option value="all">All Study Times</option>
+                        </select>
+                      </div>
+                      <div class="qt-select-group">
+                        <label for="quickTilesLevelFilter">Level</label>
+                        <select id="quickTilesLevelFilter" class="form-select qt-filter-select"
+                          onchange="app.renderQuickStudentTiles()">
+                          <option value="all">All Levels</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <!-- A-Z Quick Letter Jump Strip -->
+                    <div id="quickTilesAlphaBar" class="qt-alpha-bar" aria-label="Jump by first letter"></div>
+                  </div>
+
                   <div id="quickStudentTilesGrid" class="quick-student-grid"></div>
                 </div>
               </div>
@@ -3046,12 +3105,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
   <!-- Firebase Configuration & Realtime Client -->
   <script src="firebase-config.js"></script>
-  <script src="firebase-client.js?v=20261226_single_time_list"></script>
+  <script src="firebase-client.js?v=20261226_fast_checkin_finder"></script>
   <script src="postgres-client.js"></script>
   <script src="db.js"></script>
-  <script src="storage.js?v=20261226_single_time_list"></script>
-  <script src="app.js?v=20261226_single_time_list"></script>
-  <script src="i18n.js?v=20261226_single_time_list"></script>
+  <script src="storage.js?v=20261226_fast_checkin_finder"></script>
+  <script src="app.js?v=20261226_fast_checkin_finder"></script>
+  <script src="i18n.js?v=20261226_fast_checkin_finder"></script>
 </body>
 
 </html>
