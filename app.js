@@ -10988,90 +10988,213 @@ class AttendanceApp {
     return 'F';
   }
 
-  getDefaultExamRubric(targetClass = '') {
-    return [
-      {
-        id: 'sec_build',
-        title: 'LEGO Build',
-        shortTitle: 'Build',
-        criteria: [
+  // All 6 Official AAA Robotics A4 Report Card Templates (Exact Khmer + English Rubrics)
+  getOfficialReportCardTemplates() {
+    const finalAssessCriteria = [
+      { id: 'c_s3_1', legacyId: 'c_type_1', km: 'ការប្រឡងទ្រឹស្តី (សំណួរពហុជ្រើសរើស)', en: 'Theoretical Exam (Multiple Choice)', max: 15 },
+      { id: 'c_s3_2', legacyId: 'c_type_2', km: 'ការប្រឡងអនុវត្តបង្កើតគម្រោង', en: 'Project-Based Assessment', max: 15 }
+    ];
+    const attendanceSection = {
+      id: 'sec_attendance',
+      title: 'Attendance',
+      shortTitle: 'Attend',
+      isAttendance: true,
+      criteria: [
+        { id: 'c_att_1', legacyId: 'c_att_1', km: 'ភាពទៀងទាត់នៃការចូលរៀន និងការគោរពពេលវេលា', en: 'Regular Attendance & Punctuality', max: 10 }
+      ]
+    };
+
+    return {
+      level1: {
+        id: 'level1',
+        label: 'Level 1: Logic & Simple Machines',
+        courseTitle: 'Level 1: Logic & Simple Machines',
+        sections: [
           {
-            id: 'c_build_1',
-            km: 'ការច្នៃប្រឌិតក្នុងការដំឡើង និងរចនា',
-            en: 'Creativity in Build & Design',
-            max: 10
+            id: 'sec_1', title: 'LEGO Build', shortTitle: 'LEGO',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការច្នៃប្រឌិតក្នុងការដំឡើង និងរចនា', en: 'Creativity in Build & Design', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ', en: 'Following Instructions & Explaining Functionality', max: 10 }
+            ]
           },
           {
-            id: 'c_build_2',
-            km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ',
-            en: 'Following Instructions & Explaining Functionality',
-            max: 10
-          }
-        ]
-      },
-      {
-        id: 'sec_coding',
-        title: 'WeDo Basic Coding',
-        shortTitle: 'Coding',
-        criteria: [
-          {
-            id: 'c_code_1',
-            km: 'ការតភ្ជាប់គ្រឿងបង្គំ និងប្រព័ន្ធកូដ',
-            en: 'Hardware & Software Integration',
-            max: 20
+            id: 'sec_2', title: 'WeDo Basic Coding', shortTitle: 'WeDo',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ការតភ្ជាប់គ្រឿងបង្គំ និងប្រព័ន្ធកូដ', en: 'Hardware & Software Integration', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'ការយល់ដឹងពីលំហូរកូដ (Logic) និងការពន្យល់', en: 'Logic Understanding & Code Explanation', max: 20 }
+            ]
           },
           {
-            id: 'c_code_2',
-            km: 'ការយល់ដឹងពីលំហូរកូដ (Logic) និងការពន្យល់',
-            en: 'Logic Understanding & Code Explanation',
-            max: 20
-          }
+            id: 'sec_3', title: 'Computer Typing', shortTitle: 'Typing',
+            criteria: [
+              { id: 'c_s3_1', legacyId: 'c_type_1', km: 'ល្បឿនវាយអក្សរ និងភាពត្រឹមត្រូវ', en: 'Typing Speed & Accuracy', max: 15 },
+              { id: 'c_s3_2', legacyId: 'c_type_2', km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ', en: 'Following Instructions & Explaining Functionality', max: 15 }
+            ]
+          },
+          attendanceSection
         ]
       },
-      {
-        id: 'sec_typing',
-        title: 'Computer Typing',
-        shortTitle: 'Typing',
-        criteria: [
+      level3: {
+        id: 'level3',
+        label: 'Level 3: Essential Electronics',
+        courseTitle: 'Level 3: Essential Electronics',
+        sections: [
           {
-            id: 'c_type_1',
-            km: 'ល្បឿនវាយអក្សរ និងភាពត្រឹមត្រូវ',
-            en: 'Typing Speed & Accuracy',
-            max: 15
+            id: 'sec_1', title: 'Introduction to Sensors', shortTitle: 'Sensors',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការយល់ដឹងពីដំណើរការរបស់សេនស័រ', en: 'Understanding Sensor Mechanics', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'ការយល់ដឹងពីមុខងាររបស់សេនស័រនីមួយៗ', en: 'Understanding Individual Sensor Functions', max: 10 }
+            ]
           },
           {
-            id: 'c_type_2',
-            km: 'ការយល់ដឹងពីការណែនាំ និងការពន្យល់ពីដំណើរការ',
-            en: 'Following Instructions & Explaining Functionality',
-            max: 15
-          }
+            id: 'sec_2', title: 'Hardware Connection', shortTitle: 'Hardware',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ការតភ្ជាប់សៀគ្វី និងការដំឡើង', en: 'Circuit Connection & Assembly', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'ការយល់ដឹងពីគោលការណ៍កូដ និងតក្កវិជ្ជា', en: 'Programming Concepts & Logic', max: 20 }
+            ]
+          },
+          { id: 'sec_3', title: 'Final Assessment', shortTitle: 'Final', criteria: finalAssessCriteria },
+          attendanceSection
         ]
       },
-      {
-        id: 'sec_attendance',
-        title: 'Attendance',
-        shortTitle: 'Attend',
-        isAttendance: true,
-        criteria: [
+      level5: {
+        id: 'level5',
+        label: 'Level 5: Scratch Animation & Games',
+        courseTitle: 'Level 5: Scratch Animation & Games',
+        sections: [
           {
-            id: 'c_att_1',
-            km: 'ភាពទៀងទាត់នៃការចូលរៀន និងការគោរពពេលវេលា',
-            en: 'Regular Attendance & Punctuality',
-            max: 10
-          }
+            id: 'sec_1', title: 'Scratch Programming', shortTitle: 'Scratch',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការយល់ដឹងពីចំណុចប្រទាក់ និងគោលការណ៍', en: 'Understanding Scratch Interface & Concepts', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'ការយល់ដឹងពីមូលដ្ឋានគ្រឹះនៃការសរសេរកូដជាប្លុក', en: 'Understanding basic block-based coding', max: 10 }
+            ]
+          },
+          {
+            id: 'sec_2', title: 'Coding & Project Development', shortTitle: 'Projects',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ការអនុវត្តបង្កើតគំនូរជីវចល Animation', en: 'Creating Short Animations', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'ការអនុវត្តបង្កើតហ្គេមអន្តរកម្ម Interactive Games', en: 'Building Interactive Games', max: 20 }
+            ]
+          },
+          { id: 'sec_3', title: 'Final Assessment', shortTitle: 'Final', criteria: finalAssessCriteria },
+          attendanceSection
+        ]
+      },
+      level6: {
+        id: 'level6',
+        label: 'Level 6: Python Programming for Kids',
+        courseTitle: 'Level 6: Python Programming for Kids',
+        sections: [
+          {
+            id: 'sec_1', title: 'Python Fundamentals', shortTitle: 'Python',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការយល់ដឹងពីគោលការណ៍ Python', en: 'Understanding Python Concepts', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'សារៈសំខាន់ និងការប្រើប្រាស់ Python', en: 'Applications & Benefits of Python', max: 10 }
+            ]
+          },
+          {
+            id: 'sec_2', title: 'Python Practical Projects', shortTitle: 'Projects',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ការយល់ដឹងពីប្រភេទទិន្នន័យនិងអញ្ញត្តិ', en: 'Understanding Data Types & Variables', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'សមត្ថភាពអនុវត្តលំហាត់កូដជាក់ស្ដែង', en: 'Practical Coding Exercises', max: 20 }
+            ]
+          },
+          { id: 'sec_3', title: 'Final Assessment', shortTitle: 'Final', criteria: finalAssessCriteria },
+          attendanceSection
+        ]
+      },
+      level7: {
+        id: 'level7',
+        label: 'Level 7: 3D Design with Tinkercad',
+        courseTitle: 'Level 7: 3D Design with Tinkercad',
+        sections: [
+          {
+            id: 'sec_1', title: 'Understanding 3D Modeling', shortTitle: '3D Model',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការយល់ដឹងពីគោលការណ៍រចនាម៉ូដែល 3D', en: 'Understanding principles of 3D modeling', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'សារៈសំខាន់ និងការប្រើប្រាស់ 3D ក្នុងជីវិតជាក់ស្ដែង', en: 'Applications & Importance of 3D', max: 10 }
+            ]
+          },
+          {
+            id: 'sec_2', title: 'Practical 3D Projects', shortTitle: 'Projects',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ជំនាញប្រើប្រាស់ឧបករណ៍ និងមុខងារ', en: 'Proficiency in Tools & Functions', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'សមត្ថភាពអនុវត្តលំហាត់ 3D ជាក់ស្ដែង', en: 'Practical 3D Exercises', max: 20 }
+            ]
+          },
+          { id: 'sec_3', title: 'Final Assessment', shortTitle: 'Final', criteria: finalAssessCriteria },
+          attendanceSection
+        ]
+      },
+      level8: {
+        id: 'level8',
+        label: 'Level 8: AI for Kids',
+        courseTitle: 'Level 8: AI for Kids',
+        sections: [
+          {
+            id: 'sec_1', title: 'AI Fundamental', shortTitle: 'AI',
+            criteria: [
+              { id: 'c_s1_1', legacyId: 'c_build_1', km: 'ការយល់ដឹងពីគោលគំនិត AI', en: 'Understanding AI Concept', max: 10 },
+              { id: 'c_s1_2', legacyId: 'c_build_2', km: 'ការអនុវត្ត និងអត្ថប្រយោជន៍នៃ AI', en: 'Applications & Benefits of AI', max: 10 }
+            ]
+          },
+          {
+            id: 'sec_2', title: 'AI Project', shortTitle: 'Projects',
+            criteria: [
+              { id: 'c_s2_1', legacyId: 'c_code_1', km: 'ភាពស្ទាត់ជំនាញលើឧបករណ៍ និងមុខងារ', en: 'Proficiency in Tools & Functions', max: 20 },
+              { id: 'c_s2_2', legacyId: 'c_code_2', km: 'ការអនុវត្តលំហាត់ AI ជាក់ស្ដែង', en: 'Practical AI Exercises', max: 20 }
+            ]
+          },
+          { id: 'sec_3', title: 'Final Assessment', shortTitle: 'Final', criteria: finalAssessCriteria },
+          attendanceSection
         ]
       }
-    ];
+    };
   }
 
-  getExamRubric(exam) {
+  detectTemplateIdForClass(className) {
+    const low = String(className || '').trim().toLowerCase();
+    if (!low) return 'level1';
+    if (low.includes('ai') || low.includes('level 8') || low.includes('level 08')) return 'level8';
+    if (low.includes('3d') || low.includes('tinkercad') || low.includes('level 7') || low.includes('level 07')) return 'level7';
+    if (low.includes('python') || low.includes('level 6') || low.includes('level 06')) return 'level6';
+    if (low.includes('scratch') || low.includes('level 5') || low.includes('level 05')) return 'level5';
+    if (low.includes('level 3') || low.includes('level 03') || low.includes('electronic')) return 'level3';
+    if (low.includes('level 1') || low.includes('level 01') || low.includes('wedo') || low.includes('lego')) return 'level1';
+    if (low.includes('level 4') || low.includes('level 04')) return 'level3';
+    if (low.includes('level 2') || low.includes('level 02')) return 'level1';
+    return 'level1';
+  }
+
+  getDefaultExamRubric(targetClass = '') {
+    const templates = this.getOfficialReportCardTemplates();
+    const tplId = this.detectTemplateIdForClass(targetClass);
+    const tpl = templates[tplId] || templates.level1;
+    return JSON.parse(JSON.stringify(tpl.sections));
+  }
+
+  getExamRubric(exam, student = null, explicitTemplateId = null) {
+    const templates = this.getOfficialReportCardTemplates();
+    if (explicitTemplateId && explicitTemplateId !== 'custom' && templates[explicitTemplateId]) {
+      return JSON.parse(JSON.stringify(templates[explicitTemplateId].sections));
+    }
+    if (explicitTemplateId !== 'custom' && student && (!exam || !exam.customRubricSaved)) {
+      const stuTplId = this.detectTemplateIdForClass(student.class || (exam && exam.targetClass));
+      if (templates[stuTplId]) {
+        return JSON.parse(JSON.stringify(templates[stuTplId].sections));
+      }
+    }
     if (exam && Array.isArray(exam.rubric) && exam.rubric.length > 0) {
       return exam.rubric;
     }
-    return this.getDefaultExamRubric(exam && exam.targetClass);
+    return this.getDefaultExamRubric((student && student.class) || (exam && exam.targetClass));
   }
 
-  getDefaultCourseTitleForStudent(exam, student) {
+  getDefaultCourseTitleForStudent(exam, student, explicitTemplateId = null) {
+    const templates = this.getOfficialReportCardTemplates();
+    if (explicitTemplateId && explicitTemplateId !== 'custom' && templates[explicitTemplateId]) {
+      return templates[explicitTemplateId].courseTitle;
+    }
     if (exam && exam.courseTitle && String(exam.courseTitle).trim()) {
       return String(exam.courseTitle).trim();
     }
@@ -11082,16 +11205,22 @@ class AttendanceApp {
       'level 01': 'Level 1: Logic & Simple Machines',
       'level 2': 'Level 2: Microcontrollers & Sensor Systems',
       'level 02': 'Level 2: Microcontrollers & Sensor Systems',
-      'level 3': 'Level 3: Autonomous Robotics & Coding',
-      'level 03': 'Level 3: Autonomous Robotics & Coding',
+      'level 3': 'Level 3: Essential Electronics',
+      'level 03': 'Level 3: Essential Electronics',
       'level 4': 'Level 4: Advanced Electronics & Automation',
       'level 04': 'Level 4: Advanced Electronics & Automation',
-      'level 5': 'Level 5: Smart Engineering & Robotics AI',
-      'level 05': 'Level 5: Smart Engineering & Robotics AI',
-      'python': 'Python: Programming & Algorithmic Logic',
-      'html': 'HTML & Web Design Fundamentals',
-      '3d': '3D Modeling & CAD Engineering',
-      'ai': 'Artificial Intelligence & Smart Systems'
+      'level 5': 'Level 5: Scratch Animation & Games',
+      'level 05': 'Level 5: Scratch Animation & Games',
+      'level 6': 'Level 6: Python Programming for Kids',
+      'level 06': 'Level 6: Python Programming for Kids',
+      'python': 'Level 6: Python Programming for Kids',
+      'level 7': 'Level 7: 3D Design with Tinkercad',
+      'level 07': 'Level 7: 3D Design with Tinkercad',
+      '3d': 'Level 7: 3D Design with Tinkercad',
+      'level 8': 'Level 8: AI for Kids',
+      'level 08': 'Level 8: AI for Kids',
+      'ai': 'Level 8: AI for Kids',
+      'html': 'HTML & Web Design Fundamentals'
     };
     if (presets[low]) return presets[low];
     const courses = (window.storageManager && window.storageManager.getCourses) ? window.storageManager.getCourses() : null;
@@ -11125,9 +11254,12 @@ class AttendanceApp {
     }
   }
 
-  normalizeStudentExamGrade(exam, student, rawGrade) {
-    const rubric = this.getExamRubric(exam);
+  normalizeStudentExamGrade(exam, student, rawGrade, overrideTemplateId = null) {
     const saved = (rawGrade && typeof rawGrade === 'object') ? rawGrade : null;
+    const resolvedTemplateId = overrideTemplateId
+      || (saved && saved.templateId)
+      || (exam && exam.customRubricSaved ? 'custom' : this.detectTemplateIdForClass((student && student.class) || (exam && exam.targetClass)));
+    const rubric = this.getExamRubric(exam, student, resolvedTemplateId);
     const savedCriteria = (saved && saved.criteriaScores && typeof saved.criteriaScores === 'object') ? saved.criteriaScores : null;
 
     const criteriaScores = {};
@@ -11142,8 +11274,11 @@ class AttendanceApp {
         const cMax = Math.max(0, Number(c.max) || 0);
         secMax += cMax;
         let val;
-        if (savedCriteria && savedCriteria[c.id] !== undefined && savedCriteria[c.id] !== null && savedCriteria[c.id] !== '') {
-          val = Math.min(cMax, Math.max(0, Number(savedCriteria[c.id]) || 0));
+        const savedVal = savedCriteria
+          ? (savedCriteria[c.id] !== undefined ? savedCriteria[c.id] : (c.legacyId ? savedCriteria[c.legacyId] : undefined))
+          : undefined;
+        if (savedVal !== undefined && savedVal !== null && savedVal !== '') {
+          val = Math.min(cMax, Math.max(0, Number(savedVal) || 0));
         } else if (saved && saved.score !== undefined && !savedCriteria) {
           // Proportionally distribute legacy single-number score across criteria
           const legacyPct = Math.min(1, Math.max(0, (Number(saved.score) || 0) / (Number(exam && exam.maxScore) || 100)));
@@ -11184,6 +11319,7 @@ class AttendanceApp {
       : 'Lun Raksa';
 
     return {
+      templateId: resolvedTemplateId,
       criteriaScores,
       sectionTotals,
       totalScore,
@@ -11192,7 +11328,9 @@ class AttendanceApp {
       softSkills,
       comments: (saved && (saved.comments !== undefined ? saved.comments : saved.remarks)) || '',
       teacherName: (saved && saved.teacherName) || defaultTeacherName,
-      courseTitle: (saved && saved.courseTitle) || this.getDefaultCourseTitleForStudent(exam, student)
+      courseTitle: (saved && saved.courseTitle && !overrideTemplateId)
+        ? saved.courseTitle
+        : this.getDefaultCourseTitleForStudent(exam, student, resolvedTemplateId)
     };
   }
 
@@ -11240,7 +11378,17 @@ class AttendanceApp {
       badge.classList.toggle('warn', grandMax !== 100);
     }
 
+    const templates = this.getOfficialReportCardTemplates();
+    const presetButtonsHtml = Object.values(templates).map(t =>
+      `<button type="button" class="tp-add-mini-btn" onclick="app.applyRubricPresetTemplate('${t.id}')">${this.escapeHtml(t.label)}</button>`
+    ).join('');
+
     body.innerHTML = `
+      <div style="margin-bottom:0.85rem; padding:0.7rem 0.85rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+        <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#475569; margin-bottom:0.45rem;">Load Official Level Report Card Template:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">${presetButtonsHtml}</div>
+      </div>
+
       <div class="form-group" style="margin-bottom:0.85rem;">
         <label style="font-size:0.75rem; font-weight:700; color:#475569;">Report Card Course / Level Header Title</label>
         <input type="text" id="rcRubricCourseTitleInp" class="form-input" value="${this.escapeHtml(this._rubricCourseTitleDraft || '')}"
@@ -11309,6 +11457,16 @@ class AttendanceApp {
     this.renderExamRubricModalBody();
   }
 
+  applyRubricPresetTemplate(tplId) {
+    const templates = this.getOfficialReportCardTemplates();
+    const tpl = templates[tplId];
+    if (!tpl) return;
+    this._rubricDraft = JSON.parse(JSON.stringify(tpl.sections));
+    this._rubricCourseTitleDraft = tpl.courseTitle;
+    this.renderExamRubricModalBody();
+    this.showToast('Template Loaded', `Loaded "${tpl.label}" rubric.`, 'info');
+  }
+
   resetExamRubricToDefault() {
     this._rubricDraft = this.getDefaultExamRubric();
     this.renderExamRubricModalBody();
@@ -11322,6 +11480,7 @@ class AttendanceApp {
     let grandMax = 0;
     this._rubricDraft.forEach(sec => (sec.criteria || []).forEach(c => { grandMax += (Number(c.max) || 0); }));
     exam.rubric = JSON.parse(JSON.stringify(this._rubricDraft));
+    exam.customRubricSaved = true;
     exam.maxScore = grandMax || 100;
     exam.courseTitle = String(this._rubricCourseTitleDraft || '').trim();
     window.storageManager.saveExam(exam);
@@ -11371,11 +11530,34 @@ class AttendanceApp {
     document.getElementById('examEvaluateModal')?.classList.add('active');
   }
 
+  switchEvalReportCardTemplate(tplId) {
+    const exams = window.storageManager.getExams() || [];
+    const exam = exams.find(e => e.id === this._evalExamId);
+    const students = window.storageManager.getStudents() || [];
+    const student = students.find(s => s.id === this._evalStudentId);
+    if (!exam || !student || !this._evalDraft) return;
+    const prevDraft = this._evalDraft;
+    const templates = this.getOfficialReportCardTemplates();
+    const nextNorm = this.normalizeStudentExamGrade(exam, student, {
+      criteriaScores: prevDraft.criteriaScores,
+      softSkills: prevDraft.softSkills,
+      comments: prevDraft.comments,
+      teacherName: prevDraft.teacherName
+    }, tplId);
+    if (templates[tplId]) {
+      nextNorm.courseTitle = templates[tplId].courseTitle;
+    }
+    this._evalDraft = JSON.parse(JSON.stringify(nextNorm));
+    this.renderExamEvaluateModalBody(exam, student);
+  }
+
   renderExamEvaluateModalBody(exam, student) {
     const body = document.getElementById('examEvaluateModalBody');
     if (!body || !this._evalDraft) return;
-    const rubric = this.getExamRubric(exam);
     const d = this._evalDraft;
+    const activeTplId = d.templateId || this.detectTemplateIdForClass(student.class || exam.targetClass);
+    const rubric = this.getExamRubric(exam, student, activeTplId);
+    const templates = this.getOfficialReportCardTemplates();
 
     const softSkillRows = [
       { key: 'problemSolving', km: 'ការដោះស្រាយបញ្ហា និងភាពអត់ធ្មត់', en: 'Problem-Solving & Patience' },
@@ -11388,36 +11570,62 @@ class AttendanceApp {
       { val: 'needs_work', label: 'គួរកែលម្អ (Needs Work)' }
     ];
 
+    const tplOptionsHtml = Object.values(templates).map(t =>
+      `<option value="${t.id}" ${activeTplId === t.id ? 'selected' : ''}>${this.escapeHtml(t.label)}</option>`
+    ).join('') + (exam.customRubricSaved ? `<option value="custom" ${activeTplId === 'custom' ? 'selected' : ''}>Custom Exam Rubric</option>` : '');
+
     body.innerHTML = `
+      <!-- Official Report Card Template Switcher Bar -->
+      <div class="rc-eval-tpl-bar">
+        <div class="rc-eval-tpl-left">
+          <label for="evalTemplateSelect" class="rc-eval-tpl-label">Report Card Template:</label>
+          <select id="evalTemplateSelect" class="form-select rc-eval-tpl-select" onchange="app.switchEvalReportCardTemplate(this.value)">
+            ${tplOptionsHtml}
+          </select>
+        </div>
+        <div class="rc-eval-tpl-meta">
+          <span>Student Class: <strong>${this.escapeHtml(student.class || 'Level 1')}</strong></span>
+        </div>
+      </div>
+
+      <!-- Report Card Style Navy Header Strip -->
+      <div class="rc-eval-navy-bar">
+        <div class="rc-eval-navy-th">Evaluation Criteria</div>
+        <div class="rc-eval-navy-th">Teacher's Comments &amp; Soft Skills</div>
+      </div>
+
       <div class="rc-eval-layout">
-        <!-- Left: 4 Evaluation Sections -->
+        <!-- Left: 4 Evaluation Sections Matching Official Report Card -->
         <div>
-          ${rubric.map((sec, sIdx) => {
+          ${rubric.map((sec) => {
             const secMax = (sec.criteria || []).reduce((a, c) => a + (Number(c.max) || 0), 0);
             const secEarned = (sec.criteria || []).reduce((a, c) => a + (Number(d.criteriaScores[c.id]) || 0), 0);
             return `
-              <div class="rc-eval-section-box">
-                <div class="rc-eval-section-head">
-                  <span class="rc-eval-section-title">${this.escapeHtml(sec.title)}</span>
-                  <div style="display:flex; align-items:center; gap:0.4rem;">
+              <div class="rc-eval-section-box rc-eval-card-grid">
+                <div class="rc-eval-card-main">
+                  <div class="rc-eval-section-head">
+                    <span class="rc-eval-section-title">${this.escapeHtml(sec.title)}</span>
                     ${sec.isAttendance ? `<button type="button" class="tp-add-mini-btn" onclick="app.autoFillEvalAttendance('${sec.id}')">Auto Attendance</button>` : ''}
-                    <span id="evalSecTotal_${sec.id}" class="rc-eval-section-sub">${secEarned} / ${secMax} pts</span>
                   </div>
+                  ${(sec.criteria || []).map(c => `
+                    <div class="rc-eval-crit-row">
+                      <div class="rc-eval-crit-labels">
+                        <div class="rc-eval-crit-km">-${this.escapeHtml(c.km || '')}</div>
+                        <div class="rc-eval-crit-en">${this.escapeHtml(c.en || '')}</div>
+                      </div>
+                      <div class="rc-eval-score-box">
+                        <input type="number" id="evalCrit_${c.id}" class="rc-eval-score-inp"
+                          min="0" max="${Number(c.max) || 10}" value="${Number(d.criteriaScores[c.id]) || 0}"
+                          oninput="app.onEvalCriterionInput('${c.id}', ${Number(c.max) || 10}, this.value)" />
+                        <span class="rc-eval-max-lbl">/${Number(c.max) || 10}pts</span>
+                      </div>
+                    </div>
+                  `).join('')}
                 </div>
-                ${(sec.criteria || []).map(c => `
-                  <div class="rc-eval-crit-row">
-                    <div class="rc-eval-crit-labels">
-                      <div class="rc-eval-crit-km">${this.escapeHtml(c.km || '')}</div>
-                      <div class="rc-eval-crit-en">${this.escapeHtml(c.en || '')}</div>
-                    </div>
-                    <div class="rc-eval-score-box">
-                      <input type="number" id="evalCrit_${c.id}" class="rc-eval-score-inp"
-                        min="0" max="${Number(c.max) || 10}" value="${Number(d.criteriaScores[c.id]) || 0}"
-                        oninput="app.onEvalCriterionInput('${c.id}', ${Number(c.max) || 10}, this.value)" />
-                      <span class="rc-eval-max-lbl">/ ${Number(c.max) || 10} pts</span>
-                    </div>
-                  </div>
-                `).join('')}
+                <div class="rc-eval-card-subtotal" title="Section Subtotal">
+                  <span id="evalSecTotal_${sec.id}" class="rc-eval-sub-num">${secEarned}</span>
+                  <span class="rc-eval-sub-max">/ ${secMax}</span>
+                </div>
               </div>
             `;
           }).join('')}
@@ -11435,9 +11643,7 @@ class AttendanceApp {
           </div>
 
           <div class="rc-eval-section-box">
-            <div class="rc-eval-section-head">
-              <span class="rc-eval-section-title">Behavior &amp; Soft Skills</span>
-            </div>
+            <div class="rc-eval-soft-navy">Behavior &amp; Soft Skills</div>
             ${softSkillRows.map(sk => `
               <div class="rc-soft-group">
                 <div class="rc-soft-title-km">${sk.km}</div>
@@ -11455,7 +11661,7 @@ class AttendanceApp {
 
           <div class="rc-eval-section-box">
             <div class="rc-eval-section-head">
-              <span class="rc-eval-section-title">Report Card Details</span>
+              <span class="rc-eval-section-title">Report Card Header &amp; Signature</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
               <div>
@@ -11473,7 +11679,7 @@ class AttendanceApp {
         </div>
       </div>
     `;
-    this.updateEvalLiveTotals(exam);
+    this.updateEvalLiveTotals(exam, student);
   }
 
   onEvalCriterionInput(critId, maxPts, rawVal) {
@@ -11501,7 +11707,7 @@ class AttendanceApp {
     const students = window.storageManager.getStudents() || [];
     const student = students.find(s => s.id === this._evalStudentId);
     if (!exam || !student || !this._evalDraft) return;
-    const rubric = this.getExamRubric(exam);
+    const rubric = this.getExamRubric(exam, student, this._evalDraft.templateId);
     const sec = rubric.find(s => s.id === secId || s.isAttendance);
     if (!sec) return;
     (sec.criteria || []).forEach(c => {
@@ -11510,13 +11716,14 @@ class AttendanceApp {
       const inp = document.getElementById(`evalCrit_${c.id}`);
       if (inp) inp.value = String(autoVal);
     });
-    this.updateEvalLiveTotals(exam);
+    this.updateEvalLiveTotals(exam, student);
     this.showToast('Attendance Calculated', 'Filled attendance score from the 11-session Attendance Matrix.', 'info');
   }
 
-  updateEvalLiveTotals(exam) {
+  updateEvalLiveTotals(exam, student = null) {
     if (!this._evalDraft || !exam) return;
-    const rubric = this.getExamRubric(exam);
+    const stuObj = student || ((window.storageManager && window.storageManager.getStudents) ? (window.storageManager.getStudents() || []).find(s => s.id === this._evalStudentId) : null);
+    const rubric = this.getExamRubric(exam, stuObj, this._evalDraft.templateId);
     let grandEarned = 0;
     let grandMax = 0;
     rubric.forEach(sec => {
@@ -11529,7 +11736,7 @@ class AttendanceApp {
       grandEarned += sEarned;
       grandMax += sMax;
       const badge = document.getElementById(`evalSecTotal_${sec.id}`);
-      if (badge) badge.textContent = `${sEarned} / ${sMax} pts`;
+      if (badge) badge.textContent = String(sEarned);
     });
     this._evalDraft.totalScore = grandEarned;
     this._evalDraft.maxTotal = grandMax || 100;
@@ -11538,9 +11745,9 @@ class AttendanceApp {
     const summaryBar = document.getElementById('evalLiveSummaryBar');
     if (summaryBar) {
       summaryBar.innerHTML = `
-        <span style="font-size:0.78rem; font-weight:700; color:#475569;">Total Score:</span>
+        <span style="font-size:0.78rem; font-weight:700; color:#475569;">ពិន្ទុសរុប (Total Score):</span>
         <span class="rc-live-score-big">${grandEarned} / ${grandMax || 100}</span>
-        <span class="rc-live-grade-badge">Grade: ${this._evalDraft.grade}</span>
+        <span class="rc-live-grade-badge">និទ្ទេស (Grade): ${this._evalDraft.grade}</span>
       `;
     }
   }
@@ -11554,6 +11761,7 @@ class AttendanceApp {
     this.updateEvalLiveTotals(exam);
 
     const payload = {
+      templateId: this._evalDraft.templateId || 'level1',
       score: this._evalDraft.totalScore,
       grade: this._evalDraft.grade,
       criteriaScores: { ...this._evalDraft.criteriaScores },
@@ -11567,8 +11775,6 @@ class AttendanceApp {
 
     window.storageManager.saveGrades(exam.id, { [this._evalStudentId]: payload });
     this.renderExamControlTab();
-
-    try { this.playSound('success'); } catch (e) { }
 
     if (afterAction === 'preview') {
       document.getElementById('examEvaluateModal')?.classList.remove('active');
@@ -11591,6 +11797,7 @@ class AttendanceApp {
       this.updateEvalLiveTotals(exam);
       window.storageManager.saveGrades(exam.id, {
         [this._evalStudentId]: {
+          templateId: this._evalDraft.templateId || 'level1',
           score: this._evalDraft.totalScore,
           grade: this._evalDraft.grade,
           criteriaScores: { ...this._evalDraft.criteriaScores },
@@ -11664,7 +11871,7 @@ class AttendanceApp {
   buildA4ReportCardHtml(exam, student) {
     const grades = (exam && exam.grades) || {};
     const norm = this.normalizeStudentExamGrade(exam, student, grades[student.id]);
-    const rubric = this.getExamRubric(exam);
+    const rubric = this.getExamRubric(exam, student, norm.templateId);
 
     const rawTermName = String((exam && exam.termName) || '').trim();
     const termNumMatch = rawTermName.match(/term\s*(\d+)/i) || rawTermName.match(/(\d+)/);
