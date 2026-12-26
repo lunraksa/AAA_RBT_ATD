@@ -15581,7 +15581,7 @@ class AttendanceApp {
                 </select>
               </div>
 
-              ${isHead ? `
+              ${isViewerHeadAdmin ? `
               <div>
                 <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Read-Only Viewer Passcode (User Login)</label>
                 <div style="display:flex; gap:0.5rem;">
