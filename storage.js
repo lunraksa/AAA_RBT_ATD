@@ -517,7 +517,7 @@ class StorageManager {
       return { valid: false, reason: 'unauthenticated' };
     }
     const now = Date.now();
-    if (sessionObj.expiresAt && now > Number(sessionObj.expiresAt)) {
+    if (Number(sessionObj.expiresAt) > 0 && now > Number(sessionObj.expiresAt)) {
       return { valid: false, reason: 'expired' };
     }
     if (sessionObj.sessionSig) {
@@ -525,13 +525,25 @@ class StorageManager {
       if (!this.constantTimeEqual(sessionObj.sessionSig, expected)) {
         return { valid: false, reason: 'tampered' };
       }
-    } else if (sessionObj.loginTimestamp && (now - Number(sessionObj.loginTimestamp)) > 12 * 60 * 60 * 1000) {
-      return { valid: false, reason: 'expired' };
     }
     return { valid: true };
   }
 
-  // Authentication & Session Management (Persisted across tabs and refreshes)
+  renewSessionIfValid(sessionObj) {
+    if (!sessionObj || typeof sessionObj !== 'object') return null;
+    const check = this.verifySessionIntegrity(sessionObj);
+    if (!check.valid) return null;
+    const prefs = this.getSystemPreferences();
+    const rawHours = prefs.sessionTimeoutHours !== undefined ? Number(prefs.sessionTimeoutHours) : 720;
+    const nextExpiresAt = rawHours <= 0 ? 0 : (Date.now() + rawHours * 60 * 60 * 1000);
+    return this.saveSession({
+      ...sessionObj,
+      expiresAt: nextExpiresAt,
+      lastActiveAt: Date.now()
+    });
+  }
+
+  // Authentication & Session Management (Persisted across tabs, browser restarts, and days)
   getSession() {
     try {
       const sess = sessionStorage.getItem(STORAGE_KEYS.AUTH);
@@ -555,17 +567,22 @@ class StorageManager {
     delete updated.password;
     delete updated.pin;
     if (!updated.loginTimestamp) updated.loginTimestamp = Date.now();
+    if (updated.keepSignedIn === undefined) updated.keepSignedIn = true;
     const prefs = this.getSystemPreferences();
-    const timeoutHours = Math.max(1, Math.min(24, Number(prefs.sessionTimeoutHours || 12)));
-    if (!updated.expiresAt) {
-      updated.expiresAt = Number(updated.loginTimestamp) + timeoutHours * 60 * 60 * 1000;
+    const rawHours = prefs.sessionTimeoutHours !== undefined ? Number(prefs.sessionTimeoutHours) : 720;
+    if (updated.expiresAt === undefined) {
+      updated.expiresAt = rawHours <= 0 ? 0 : (Date.now() + rawHours * 60 * 60 * 1000);
     }
     updated.sessionSig = this.computeSessionIntegrity(updated);
     const serialized = JSON.stringify(updated);
     try {
       sessionStorage.setItem(STORAGE_KEYS.AUTH, serialized);
     } catch (e) { }
-    this.safeSetItem(STORAGE_KEYS.AUTH, serialized);
+    if (updated.keepSignedIn !== false) {
+      this.safeSetItem(STORAGE_KEYS.AUTH, serialized);
+    } else {
+      try { localStorage.removeItem(STORAGE_KEYS.AUTH); } catch (e) { }
+    }
     return updated;
   }
 
@@ -774,8 +791,9 @@ class StorageManager {
       schoolName: 'AAA Robotics Attendance',
       brandShortName: 'AAA RBT',
       studentIdPrefix: 'STU-',
-      idleLogoutMinutes: 30,
-      sessionTimeoutHours: 12,
+      idleLogoutMinutes: 0,
+      sessionTimeoutHours: 720,
+      keepSignedInV1Migrated: true,
       readOnlyPasscode: 'sha256$8781c9de5b20d64a813b1d84$ab87bfdfe6dfac5f967808c6efd96bd88c130cd52837c23096e2a6c0996278bb',
       securityEpoch: 'SEC-20261226-ROTATE1',
       telegramNotifyCheckin: true,
@@ -783,8 +801,8 @@ class StorageManager {
       telegramNotifyAutoReport: true
     };
     const saved = settings.preferences || {};
-    // One-time migration: upgrade legacy 08:30-17:00 lock to 24-hour Saturday & Sunday check-in
-    if (!saved.weekend24hMigrated) {
+    // One-time migration: upgrade legacy 08:30-17:00 lock & 12h/30m auto-logout to Keep Signed In across days
+    if (!saved.weekend24hMigrated || !saved.keepSignedInV1Migrated) {
       const migrated = {
         ...defaults,
         ...saved,
@@ -792,7 +810,10 @@ class StorageManager {
         enforceCheckinHours: false,
         checkinStartTime: '00:00',
         checkinEndTime: '23:59',
-        weekend24hMigrated: true
+        weekend24hMigrated: true,
+        idleLogoutMinutes: !saved.keepSignedInV1Migrated ? 0 : (saved.idleLogoutMinutes !== undefined ? saved.idleLogoutMinutes : 0),
+        sessionTimeoutHours: !saved.keepSignedInV1Migrated ? 720 : (saved.sessionTimeoutHours !== undefined ? saved.sessionTimeoutHours : 720),
+        keepSignedInV1Migrated: true
       };
       try {
         settings.preferences = migrated;

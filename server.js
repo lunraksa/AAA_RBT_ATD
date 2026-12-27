@@ -116,7 +116,7 @@ function signSessionToken(payload) {
   const data = Buffer.from(JSON.stringify({
     ...payload,
     iat: Date.now(),
-    exp: Date.now() + 12 * 60 * 60 * 1000 // 12 hours
+    exp: Date.now() + 30 * 24 * 60 * 60 * 1000 // 30 days persistent session
   })).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
   return `${data}.${sig}`;
@@ -545,7 +545,7 @@ app.post('/api/auth/login', loginRateLimiter, async (req, res) => {
   const isProd = process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${12 * 60 * 60}${isProd ? '; Secure' : ''}`
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${30 * 24 * 60 * 60}${isProd ? '; Secure' : ''}`
   );
 
   res.json({

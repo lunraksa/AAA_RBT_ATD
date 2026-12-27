@@ -16,7 +16,7 @@ class PostgresClient {
   getAuthHeaders(extra = {}) {
     const headers = { ...extra };
     try {
-      const token = sessionStorage.getItem('aaa_rbt_auth_token');
+      const token = sessionStorage.getItem('aaa_rbt_auth_token') || localStorage.getItem('aaa_rbt_auth_token');
       if (token) headers['Authorization'] = `Bearer ${token}`;
     } catch (e) {}
     return headers;

@@ -4899,7 +4899,7 @@ class AttendanceApp {
   getAuthHeaders(extra = {}) {
     const headers = { ...extra };
     try {
-      const token = sessionStorage.getItem('aaa_rbt_auth_token');
+      const token = sessionStorage.getItem('aaa_rbt_auth_token') || localStorage.getItem('aaa_rbt_auth_token');
       if (token) headers['Authorization'] = `Bearer ${token}`;
     } catch (e) { }
     return headers;
@@ -5226,6 +5226,8 @@ class AttendanceApp {
       }
 
       const isHeadSession = this.isHeadAdmin({ username: cleanUser, name: displayName });
+      const keepSignedInEl = document.getElementById('loginKeepSignedIn');
+      const keepSignedIn = keepSignedInEl ? keepSignedInEl.checked !== false : true;
       const loginNow = Date.now();
       const session = {
         name: displayName,
@@ -5233,6 +5235,7 @@ class AttendanceApp {
         isAdmin: isHeadSession ? true : isAdmin,
         isHeadAdmin: isHeadSession,
         explicitLogin: true,
+        keepSignedIn,
         securityEpoch: this.getRequiredSecurityEpoch(),
         photo: photoUrl,
         username: cleanUser,
@@ -5271,6 +5274,9 @@ class AttendanceApp {
         }).then(r => r.ok ? r.json() : null).then(authData => {
           if (authData && authData.token) {
             try { sessionStorage.setItem('aaa_rbt_auth_token', authData.token); } catch (e) { }
+            if (keepSignedIn) {
+              try { localStorage.setItem('aaa_rbt_auth_token', authData.token); } catch (e) { }
+            }
           }
         }).catch(() => { });
       } catch (authErr) { }
@@ -5803,6 +5809,10 @@ class AttendanceApp {
     }
 
     if (session) {
+      // Automatically renew sliding session window when a legitimately signed-in admin returns on a new day
+      if (typeof window.storageManager.renewSessionIfValid === 'function') {
+        session = window.storageManager.renewSessionIfValid(session) || session;
+      }
       if (overlay) {
         overlay.classList.remove('active');
         overlay.style.setProperty('display', 'none', 'important');
@@ -5968,6 +5978,7 @@ class AttendanceApp {
 
     // Clear server-side HttpOnly session cookie & token
     try { sessionStorage.removeItem('aaa_rbt_auth_token'); } catch (e) { }
+    try { localStorage.removeItem('aaa_rbt_auth_token'); } catch (e) { }
     try {
       fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => { });
     } catch (e) { }
@@ -15565,19 +15576,21 @@ class AttendanceApp {
               <div>
                 <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Auto-Logout After Inactivity</label>
                 <select id="settingsIdleLogoutSelect" class="form-select" onchange="app.saveSecuritySettings()">
+                  <option value="0" ${Number(prefs.idleLogoutMinutes || 0) === 0 ? 'selected' : ''}>Disabled (Keep Signed In Across Days)</option>
                   <option value="15" ${Number(prefs.idleLogoutMinutes) === 15 ? 'selected' : ''}>15 Minutes (Shared Classroom PC)</option>
-                  <option value="30" ${Number(prefs.idleLogoutMinutes) === 30 ? 'selected' : ''}>30 Minutes (Recommended)</option>
+                  <option value="30" ${Number(prefs.idleLogoutMinutes) === 30 ? 'selected' : ''}>30 Minutes</option>
                   <option value="60" ${Number(prefs.idleLogoutMinutes) === 60 ? 'selected' : ''}>60 Minutes</option>
-                  <option value="0" ${Number(prefs.idleLogoutMinutes || 0) === 0 ? 'selected' : ''}>Disabled (Stay Signed In)</option>
                 </select>
               </div>
 
               <div>
-                <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Max Session Lifetime</label>
+                <label style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Keep Signed In Duration</label>
                 <select id="settingsSessionTimeoutSelect" class="form-select" onchange="app.saveSecuritySettings()">
-                  <option value="8" ${Number(prefs.sessionTimeoutHours || 12) === 8 ? 'selected' : ''}>8 Hours (Single Shift)</option>
-                  <option value="12" ${Number(prefs.sessionTimeoutHours || 12) === 12 ? 'selected' : ''}>12 Hours (Recommended)</option>
-                  <option value="24" ${Number(prefs.sessionTimeoutHours || 12) === 24 ? 'selected' : ''}>24 Hours</option>
+                  <option value="720" ${(prefs.sessionTimeoutHours === undefined ? 720 : Number(prefs.sessionTimeoutHours)) === 720 ? 'selected' : ''}>30 Days (Auto-Renew Daily — Recommended)</option>
+                  <option value="0" ${Number(prefs.sessionTimeoutHours) === 0 ? 'selected' : ''}>Keep Signed In Until Manual Logout</option>
+                  <option value="168" ${Number(prefs.sessionTimeoutHours) === 168 ? 'selected' : ''}>7 Days</option>
+                  <option value="24" ${Number(prefs.sessionTimeoutHours) === 24 ? 'selected' : ''}>24 Hours</option>
+                  <option value="12" ${Number(prefs.sessionTimeoutHours) === 12 ? 'selected' : ''}>12 Hours (Single Day)</option>
                 </select>
               </div>
 
@@ -15980,11 +15993,25 @@ class AttendanceApp {
   saveSecuritySettings() {
     if (!this.checkAdminPermission('update security settings')) return;
     if (!window.storageManager) return;
-    const idleMinutes = parseInt(document.getElementById('settingsIdleLogoutSelect')?.value || '30', 10) || 0;
-    const sessionTimeoutHours = parseInt(document.getElementById('settingsSessionTimeoutSelect')?.value || '12', 10) || 12;
-    window.storageManager.saveSystemPreferences({ idleLogoutMinutes: idleMinutes, sessionTimeoutHours });
+    const idleVal = document.getElementById('settingsIdleLogoutSelect')?.value;
+    const timeoutVal = document.getElementById('settingsSessionTimeoutSelect')?.value;
+    const idleMinutes = idleVal !== undefined ? (parseInt(idleVal, 10) || 0) : 0;
+    const sessionTimeoutHours = timeoutVal !== undefined ? (parseInt(timeoutVal, 10) || 0) : 720;
+    window.storageManager.saveSystemPreferences({
+      idleLogoutMinutes: idleMinutes,
+      sessionTimeoutHours,
+      keepSignedInV1Migrated: true
+    });
+    // Also refresh current session expiry immediately
+    const curSess = window.storageManager.getSession();
+    if (curSess && typeof window.storageManager.renewSessionIfValid === 'function') {
+      window.storageManager.renewSessionIfValid(curSess);
+    }
     this.setupIdleLogoutTimer(idleMinutes);
-    this.showToast('Security Updated', idleMinutes > 0 ? `Auto-logout: ${idleMinutes} min • Session limit: ${sessionTimeoutHours}h.` : `Session limit: ${sessionTimeoutHours}h (Idle lock off).`, 'success');
+    const durLabel = sessionTimeoutHours <= 0
+      ? 'Until Logout'
+      : (sessionTimeoutHours >= 24 ? `${Math.round(sessionTimeoutHours / 24)} Days` : `${sessionTimeoutHours}h`);
+    this.showToast('Security Updated', idleMinutes > 0 ? `Idle lock: ${idleMinutes} min • Keep signed in: ${durLabel}.` : `Keep signed in: ${durLabel} (Idle lock off).`, 'success');
   }
 
   async saveReadOnlyPasscode() {
