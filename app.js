@@ -15133,7 +15133,7 @@ class AttendanceApp {
   switchSettingsSubTab(subTab) {
     const requested = subTab || 'attendance';
     const headOnlyTabs = ['security', 'branding', 'integrations', 'backup'];
-    if (headOnlyTabs.includes(requested) && !this.isCurrentSessionHeadAdmin()) {
+    if (headOnlyTabs.includes(requested) && !this.isHeadAdmin()) {
       this.activeSettingsSubTab = 'attendance';
       this.renderSettingsTab();
       return;
@@ -15172,7 +15172,7 @@ class AttendanceApp {
     }
     if (!container || !window.storageManager) return;
 
-    const isHeadAdminViewer = this.isCurrentSessionHeadAdmin();
+    const isHeadAdminViewer = this.isHeadAdmin();
     const headOnlyTabs = ['security', 'branding', 'integrations', 'backup'];
     const rawSub = this.activeSettingsSubTab || 'attendance';
     const activeSub = (!isHeadAdminViewer && headOnlyTabs.includes(rawSub)) ? 'attendance' : rawSub;
