@@ -15131,7 +15131,14 @@ class AttendanceApp {
   }
 
   switchSettingsSubTab(subTab) {
-    this.activeSettingsSubTab = subTab || 'attendance';
+    const requested = subTab || 'attendance';
+    const headOnlyTabs = ['security', 'branding', 'integrations', 'backup'];
+    if (headOnlyTabs.includes(requested) && !this.isCurrentSessionHeadAdmin()) {
+      this.activeSettingsSubTab = 'attendance';
+      this.renderSettingsTab();
+      return;
+    }
+    this.activeSettingsSubTab = requested;
     this.renderSettingsTab();
   }
 
@@ -15165,7 +15172,13 @@ class AttendanceApp {
     }
     if (!container || !window.storageManager) return;
 
-    const activeSub = this.activeSettingsSubTab || 'attendance';
+    const isHeadAdminViewer = this.isCurrentSessionHeadAdmin();
+    const headOnlyTabs = ['security', 'branding', 'integrations', 'backup'];
+    const rawSub = this.activeSettingsSubTab || 'attendance';
+    const activeSub = (!isHeadAdminViewer && headOnlyTabs.includes(rawSub)) ? 'attendance' : rawSub;
+    if (!isHeadAdminViewer && headOnlyTabs.includes(this.activeSettingsSubTab)) {
+      this.activeSettingsSubTab = 'attendance';
+    }
     const prefs = window.storageManager.getSystemPreferences ? window.storageManager.getSystemPreferences() : {};
     const tg = window.storageManager.getTelegramSettings ? window.storageManager.getTelegramSettings() : {};
     const tgActive = Boolean(tg && tg.enabled && tg.botToken && tg.chatId);
@@ -15194,7 +15207,7 @@ class AttendanceApp {
     const storageKB = Math.round(storageBytes / 1024);
     const storagePct = Math.min(100, Math.round((storageKB / 5120) * 100));
 
-    const tabs = [
+    const allTabs = [
       {
         id: 'attendance',
         label: 'Attendance Rules',
@@ -15203,24 +15216,29 @@ class AttendanceApp {
       {
         id: 'security',
         label: 'Admin & Security',
+        headOnly: true,
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>'
       },
       {
         id: 'branding',
         label: 'Branding & Levels',
+        headOnly: true,
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>'
       },
       {
         id: 'integrations',
         label: 'Telegram & Sheets',
+        headOnly: true,
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
       },
       {
         id: 'backup',
         label: 'Backup & Diagnostics',
+        headOnly: true,
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>'
       }
     ];
+    const tabs = isHeadAdminViewer ? allTabs : allTabs.filter(t => !t.headOnly);
 
     const tabButtonsHtml = tabs.map(t => {
       const isAct = t.id === activeSub;
@@ -15918,14 +15936,18 @@ class AttendanceApp {
           </h3>
           <p class="st-page-sub" style="font-size:0.82rem; color:#64748b; margin:0.2rem 0 0 0;">Configure your system preferences and attendance rules</p>
         </div>
-        <button type="button" class="btn btn-primary st-head-backup-btn" onclick="app.exportFullSystemBackup()" style="font-size:0.8rem; font-weight:700;">
-          Download Full Backup (.json)
-        </button>
+        ${isHeadAdminViewer ? `
+          <button type="button" class="btn btn-primary st-head-backup-btn" onclick="app.exportFullSystemBackup()" style="font-size:0.8rem; font-weight:700;">
+            Download Full Backup (.json)
+          </button>
+        ` : ''}
       </div>
 
-      <div class="settings-subtabs-bar" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.25rem;">
-        ${tabButtonsHtml}
-      </div>
+      ${tabs.length > 1 ? `
+        <div class="settings-subtabs-bar" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+          ${tabButtonsHtml}
+        </div>
+      ` : ''}
 
       ${bodyHtml}
     `;
@@ -15991,7 +16013,7 @@ class AttendanceApp {
   }
 
   saveSecuritySettings() {
-    if (!this.checkAdminPermission('update security settings')) return;
+    if (!this.requireHeadAdmin('update security settings')) return;
     if (!window.storageManager) return;
     const idleVal = document.getElementById('settingsIdleLogoutSelect')?.value;
     const timeoutVal = document.getElementById('settingsSessionTimeoutSelect')?.value;
@@ -16035,7 +16057,7 @@ class AttendanceApp {
   }
 
   saveBrandingSettings() {
-    if (!this.checkAdminPermission('update academy branding')) return;
+    if (!this.requireHeadAdmin('update academy branding')) return;
     if (!window.storageManager) return;
     const schoolName = (document.getElementById('settingsSchoolName')?.value || '').trim() || 'AAA Robotics Attendance';
     const brandShortName = (document.getElementById('settingsBrandShort')?.value || '').trim() || 'AAA RBT';
@@ -16055,12 +16077,13 @@ class AttendanceApp {
   }
 
   openTelegramModal() {
+    if (!this.requireHeadAdmin('manage Telegram & Sheets integrations')) return;
     this.activeSettingsSubTab = 'integrations';
     this.switchTab('settings');
   }
 
   saveTelegramConfigFromSettings() {
-    if (!this.checkAdminPermission('save Telegram alert settings')) return;
+    if (!this.requireHeadAdmin('save Telegram alert settings')) return;
     if (!window.storageManager) return;
     const enabled = Boolean(document.getElementById('settingsTgEnabledToggle')?.checked);
     const botToken = (document.getElementById('settingsTgBotToken')?.value || '').trim();
@@ -16100,7 +16123,7 @@ class AttendanceApp {
   }
 
   saveTelegramEventSettings() {
-    if (!this.checkAdminPermission('update Telegram notifications')) return;
+    if (!this.requireHeadAdmin('update Telegram notifications')) return;
     if (!window.storageManager) return;
     const notifyCheckin = document.getElementById('settingsTgCheckinToggle')?.checked !== false;
     const notifyLate = document.getElementById('settingsTgLateToggle')?.checked !== false;
@@ -16112,7 +16135,7 @@ class AttendanceApp {
   }
 
   archiveOldLogsBeforeDate() {
-    if (!this.checkAdminPermission('archive old attendance logs')) return;
+    if (!this.requireHeadAdmin('archive old attendance logs')) return;
     if (!window.storageManager) return;
     const cutoff = document.getElementById('settingsArchiveCutoffDate')?.value;
     if (!cutoff) {
@@ -16157,6 +16180,7 @@ class AttendanceApp {
   }
 
   exportFullSystemBackup() {
+    if (!this.requireHeadAdmin('download full system backups')) return;
     try {
       const backupKeys = [
         'face_attendance_students',
@@ -16205,7 +16229,7 @@ class AttendanceApp {
   }
 
   importFullSystemBackup(event) {
-    if (!this.checkAdminPermission('restore a system backup')) {
+    if (!this.requireHeadAdmin('restore a system backup')) {
       if (event && event.target) event.target.value = '';
       return;
     }
