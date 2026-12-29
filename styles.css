@@ -20356,15 +20356,23 @@ body.auth-locked .mobile-bottom-nav {
     width: 100% !important;
   }
 
-  #course-pane .course-banner-actions .btn {
+  #course-pane .course-banner-actions .btn,
+  #course-pane .course-btn-edit-lvl,
+  #course-pane .course-btn-del-lvl {
     width: 100% !important;
+    max-width: none !important;
     min-width: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
     justify-content: center !important;
-    height: 36px !important;
-    padding: 0.42rem 0.6rem !important;
-    font-size: 0.76rem !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0.45rem 0.7rem !important;
+    border-radius: 11px !important;
+    font-size: 0.78rem !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
+    box-sizing: border-box !important;
   }
 
   /* Transform 11-Session Curriculum Table into Sleek Native Mobile Session Cards */
