@@ -19801,6 +19801,355 @@ body.auth-locked .mobile-bottom-nav {
   user-select: none !important;
 }
 
+/* ==========================================================================
+   MASTER MOBILE RESPONSIVE VIEWPORT CONTAINMENT & HIERARCHY POLISH
+   Ensures all text, images, controls, and containers stay 100% inside viewport
+   ========================================================================== */
+@media (max-width: 768px) {
+  html,
+  body {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+  }
+
+  .app-container,
+  .main-wrapper,
+  .main-content,
+  .tab-pane,
+  .dashboard-grid,
+  .dashboard-grid > *,
+  .pro-card,
+  .pro-card > *,
+  .dd-panel-card,
+  .id-checkin-box,
+  .qt-filter-panel,
+  .lb-finder-panel,
+  .ec-exam-card,
+  .ec-term-bar,
+  .tp-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.85rem !important;
+  }
+
+  /* Dynamic fluid media containment */
+  .main-content img,
+  .main-content video,
+  .main-content canvas {
+    max-width: 100% !important;
+  }
+
+  /* Clean text wrapping without breaking hierarchy */
+  .pro-card-header,
+  .qt-header-row,
+  .dd-panel-head,
+  .ec-exam-header,
+  .ec-term-bar-left,
+  .ec-term-controls-row {
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+    align-items: flex-start !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pro-card-header > div,
+  .qt-header-row > div,
+  .dd-panel-head > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .pro-card-header h3,
+  .qt-header-row h4,
+  .qt-header-row span,
+  .dd-panel-head h4,
+  .dd-panel-head p,
+  .ec-exam-title,
+  .id-checkin-box span,
+  .ha-command-banner h3,
+  .ha-command-banner p {
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+    max-width: 100% !important;
+  }
+
+  /* Check In Toolbar — 100% inside mobile viewport */
+  .ci-input-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 0.7rem !important;
+  }
+
+  .ci-autocomplete-wrap {
+    grid-column: 1 / -1 !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #checkinBranchSelect,
+  #checkinStatusSelect {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #checkinSubmitBtn {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.55rem 0.9rem !important;
+    height: 38px !important;
+    font-size: 0.84rem !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Fix search icon overlap on ALL search inputs on mobile */
+  .ci-search-icon {
+    left: 0.72rem !important;
+  }
+
+  #checkinIdInput,
+  .ci-main-search-input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.45rem 2.25rem 0.45rem 2.35rem !important;
+    height: 38px !important;
+    font-size: 13px !important;
+  }
+
+  .qt-search-ico {
+    left: 0.72rem !important;
+  }
+
+  #quickTilesSearchInput,
+  .qt-search-input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 2.15rem 0 2.25rem !important;
+    height: 36px !important;
+    font-size: 13px !important;
+  }
+
+  .lb-search-ico {
+    left: 0.75rem !important;
+  }
+
+  .lb-finder-search-input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 2.15rem 0 2.3rem !important;
+    height: 38px !important;
+    font-size: 13px !important;
+  }
+
+  .ci-suggest-dropdown {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* One-Tap Quick Attendance Cards Filter Panel */
+  .qt-filter-panel {
+    padding: 0.65rem !important;
+    gap: 0.5rem !important;
+    overflow: hidden !important;
+  }
+
+  .qt-search-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.48rem !important;
+    width: 100% !important;
+  }
+
+  .qt-search-wrap {
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .qt-day-pills {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .qt-day-pill {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 0.25rem !important;
+    font-size: 0.72rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+
+  .qt-toggle-pill {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: center !important;
+    height: 34px !important;
+    font-size: 0.75rem !important;
+  }
+
+  .qt-selects-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.45rem !important;
+    width: 100% !important;
+  }
+
+  .qt-select-group,
+  .qt-filter-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .qt-alpha-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  .qt-alpha-btn {
+    flex: 0 0 auto !important;
+  }
+
+  .quick-student-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .quick-student-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .quick-student-info {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+
+  .quick-student-info strong,
+  .quick-student-info span,
+  .qt-card-schedule-sub {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Logbook, Exams, Matrix, Tables, Settings & Portfolio Containment */
+  .table-container,
+  .rs-table-scroll,
+  .ec-table-scroll,
+  .lb-strip-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
+  }
+
+  .ec-term-select,
+  .ec-stu-search-inp {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .ec-student-search-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+  }
+
+  .rc-eval-card-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .rc-eval-card-subtotal {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    border-left: none !important;
+    border-top: 1px dashed #cbd5e1 !important;
+    padding: 0.45rem 0.7rem !important;
+  }
+
+  .rc-eval-crit-row {
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+  }
+
+  .rc-soft-btn-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.3rem !important;
+  }
+
+  .ha-security-grid,
+  .settings-cards-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Modals fit cleanly inside mobile viewport */
+  .modal-card,
+  .rc-modal-card,
+  .rc-preview-modal-card {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: 92dvh !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .quick-student-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .ci-input-toolbar {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
 
 
 
